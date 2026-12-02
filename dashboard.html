@@ -521,14 +521,151 @@
 
   </main>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase.js"></script>
+
   <script>
+    "use strict";
+
     document.getElementById("currentYear").textContent =
       new Date().getFullYear();
 
+    (async function initializeDashboard() {
+      const supabase = window.igeeSupabase;
+
+      function goToLogin() {
+        window.location.replace("login.html");
+      }
+
+      if (!supabase) {
+        alert("Connection error. Please refresh the page.");
+        goToLogin();
+        return;
+      }
+
+      // Hide dashboard content while authentication is checked.
+      document.body.style.visibility = "hidden";
+
+      try {
+        // Get the current authenticated user from Supabase.
+        const { data: userData, error: userError } =
+          await supabase.auth.getUser();
+
+        if (userError || !userData.user) {
+          goToLogin();
+          return;
+        }
+
+        const user = userData.user;
+
+        // Require verified email.
+        if (!user.email_confirmed_at) {
+          await supabase.auth.signOut();
+          goToLogin();
+          return;
+        }
+
+        // Load the player's profile.
+        const { data: profile, error: profileError } =
+          await supabase
+            .from("profiles")
+            .select(
+              "full_name, nickname, player_id, avatar_path"
+            )
+            .eq("id", user.id)
+            .maybeSingle();
+
+        if (profileError) {
+          console.error("Profile loading error:", profileError);
+        }
+
+        const avatar = document.querySelector(".avatar");
+        const profileName =
+          document.querySelector(".profile-info h2");
+        const gamingName =
+          document.querySelector(".profile-info p");
+        const playerId =
+          document.querySelector(".player-id");
+
+        if (profile) {
+          if (profileName) {
+            profileName.textContent =
+              profile.full_name || "IGEE ARENA Player";
+          }
+
+          if (gamingName) {
+            gamingName.textContent =
+              "Gaming Name: " +
+              (profile.nickname || "Player");
+          }
+
+          if (playerId) {
+            playerId.textContent =
+              "PLAYER ID: " +
+              (profile.player_id || "Pending");
+          }
+
+          // Load private profile picture securely.
+          if (avatar && profile.avatar_path) {
+            const { data: imageData, error: imageError } =
+              await supabase.storage
+                .from("profile-photos")
+                .createSignedUrl(profile.avatar_path, 3600);
+
+            if (!imageError && imageData?.signedUrl) {
+              const image = document.createElement("img");
+
+              image.src = imageData.signedUrl;
+              image.alt = "Player profile picture";
+
+              image.style.cssText =
+                "width:100%;height:100%;object-fit:cover;" +
+                "border-radius:50%;";
+
+              avatar.textContent = "";
+              avatar.appendChild(image);
+            }
+          } else if (avatar) {
+            avatar.textContent =
+              (profile.full_name || "P").charAt(0).toUpperCase();
+          }
+        }
+
+        // Show the authenticated player's dashboard.
+        document.body.style.visibility = "visible";
+
+      } catch (error) {
+        console.error("Dashboard initialization error:", error);
+        goToLogin();
+      }
+    })();
+
+    // Real Supabase sign-out.
     document.getElementById("logoutBtn").addEventListener(
       "click",
-      function() {
-        window.location.href = "login.html";
+      async function() {
+        const button = this;
+
+        button.disabled = true;
+        button.textContent = "SIGNING OUT...";
+
+        const supabase = window.igeeSupabase;
+
+        try {
+          const { error } = await supabase.auth.signOut();
+
+          if (error) throw error;
+
+          window.location.replace("login.html");
+
+        } catch (error) {
+          console.error("Sign-out error:", error);
+
+          alert("Could not sign out. Please try again.");
+
+          button.disabled = false;
+          button.textContent = "SIGN OUT";
+        }
       }
     );
   </script>
