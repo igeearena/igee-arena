@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -151,9 +152,21 @@
       padding: 12px;
       border-radius: 8px;
       font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .login-message.error {
+      display: block;
       background: #30251a;
       border: 1px solid #8d6835;
       color: #f4d49a;
+    }
+
+    .login-message.success {
+      display: block;
+      background: #123323;
+      border: 1px solid #278451;
+      color: #9af0b9;
     }
 
     .login-register {
@@ -198,7 +211,7 @@
       <div class="login-heading">
         <span class="eyebrow">WELCOME BACK</span>
         <h1>SIGN IN</h1>
-        <p>Enter your details to return to the arena.</p>
+        <p>Enter your phone number and password to return to the arena.</p>
       </div>
 
       <form id="loginForm">
@@ -251,13 +264,16 @@
           </a>
         </div>
 
-        <button class="login-submit" type="submit">
+        <button class="login-submit" id="loginButton" type="submit">
           SIGN IN
         </button>
 
-        <div class="login-message" id="loginMessage">
-          Sign-in will be available after secure account integration.
-        </div>
+        <div
+          class="login-message"
+          id="loginMessage"
+          role="status"
+          aria-live="polite"
+        ></div>
 
       </form>
 
@@ -274,28 +290,114 @@
     </section>
   </main>
 
+  <!-- Load Supabase before the login code -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase.js"></script>
+
   <script>
+    const supabase = window.igeeSupabase;
+
+    const loginForm = document.getElementById("loginForm");
+    const phoneInput = document.getElementById("loginPhone");
     const passwordInput = document.getElementById("loginPassword");
     const togglePassword = document.getElementById("togglePassword");
+    const loginButton = document.getElementById("loginButton");
+    const loginMessage = document.getElementById("loginMessage");
+
+    function showMessage(message, type = "error") {
+      loginMessage.textContent = message;
+      loginMessage.className = "login-message " + type;
+    }
 
     togglePassword.addEventListener("click", function () {
       const isHidden = passwordInput.type === "password";
 
       passwordInput.type = isHidden ? "text" : "password";
       togglePassword.textContent = isHidden ? "HIDE" : "SHOW";
+
       togglePassword.setAttribute(
         "aria-label",
         isHidden ? "Hide password" : "Show password"
       );
     });
 
-    document.getElementById("loginForm").addEventListener("submit", function (event) {
+    loginForm.addEventListener("submit", async function (event) {
       event.preventDefault();
 
-      const message = document.getElementById("loginMessage");
-      message.style.display = "block";
-      message.textContent =
-        "Secure sign-in is being prepared. Please check back after backend integration.";
+      if (!supabase) {
+        showMessage("Connection error. Please refresh and try again.");
+        return;
+      }
+
+      const phone = phoneInput.value.trim();
+      const password = passwordInput.value;
+
+      if (!/^[0-9]{10}$/.test(phone)) {
+        showMessage("Enter a valid 10-digit Nigerian phone number.");
+        return;
+      }
+
+      if (!password) {
+        showMessage("Please enter your password.");
+        return;
+      }
+
+      loginButton.disabled = true;
+      loginButton.textContent = "SIGNING IN...";
+      loginMessage.className = "login-message";
+      loginMessage.textContent = "";
+
+      try {
+        const { data, error } = await supabase.functions.invoke(
+          "phone-login",
+          {
+            body: {
+              phone: phone,
+              password: password
+            }
+          }
+        );
+
+        if (error) {
+          console.error("Phone login error:", error);
+          throw new Error(
+            "Unable to sign in. Check your details and try again."
+          );
+        }
+
+        if (
+          !data ||
+          !data.session ||
+          !data.session.access_token ||
+          !data.session.refresh_token
+        ) {
+          throw new Error("The login service returned an invalid session.");
+        }
+
+        const { error: sessionError } = await supabase.auth.setSession({
+          access_token: data.session.access_token,
+          refresh_token: data.session.refresh_token
+        });
+
+        if (sessionError) {
+          console.error("Session error:", sessionError);
+          throw new Error("Your session could not be established. Try again.");
+        }
+
+        showMessage("Login successful! Opening your arena...", "success");
+
+        window.location.replace("dashboard.html");
+
+      } catch (error) {
+        console.error("Login failed:", error);
+
+        showMessage(
+          error.message || "Something went wrong. Please try again."
+        );
+
+        loginButton.disabled = false;
+        loginButton.textContent = "SIGN IN";
+      }
     });
   </script>
 </body>
