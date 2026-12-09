@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -329,7 +330,9 @@
           <h1 id="playerName">Loading profile...</h1>
           <p>Player ID: <strong id="playerId">Loading...</strong></p>
           <p>IGEE ARENA Competitor</p>
-          <span class="status" id="profileStatus">CONNECTING PROFILE</span>
+          <span class="status" id="profileStatus">
+            CONNECTING PROFILE
+          </span>
         </div>
 
       </div>
@@ -454,7 +457,7 @@
 
   </main>
 
-  <!-- Supabase library must load before js/supabase.js -->
+  <!-- Load Supabase before the IGEE ARENA configuration -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/supabase.js"></script>
 
@@ -463,6 +466,8 @@
       "use strict";
 
       const client = window.igeeSupabase;
+
+      const AVATAR_BUCKET = "profile-photos";
 
       const elements = {
         playerName: document.getElementById("playerName"),
@@ -485,40 +490,128 @@
         elements.profileStatus.textContent = "PROFILE ERROR";
       }
 
+      function showAvatarFallback() {
+        elements.avatarImage.style.display = "none";
+        elements.avatarFallback.style.display = "block";
+        elements.avatarImage.removeAttribute("src");
+      }
+
+      function displayAvatar(imageUrl) {
+        if (!imageUrl) {
+          showAvatarFallback();
+          return;
+        }
+
+        elements.avatarImage.onload = function () {
+          elements.avatarImage.style.display = "block";
+          elements.avatarFallback.style.display = "none";
+        };
+
+        elements.avatarImage.onerror = function () {
+          console.error("IGEE ARENA: Profile image could not be displayed.");
+          showAvatarFallback();
+        };
+
+        elements.avatarImage.src = imageUrl;
+      }
+
+      async function loadProfilePicture(avatarPath) {
+        showAvatarFallback();
+
+        if (!avatarPath || typeof avatarPath !== "string") {
+          console.log("IGEE ARENA: No profile picture has been saved.");
+          return;
+        }
+
+        // If the database already contains a complete image URL,
+        // use that URL directly.
+        if (/^https?:\/\//i.test(avatarPath)) {
+          displayAvatar(avatarPath);
+          return;
+        }
+
+        // Otherwise, retrieve the private image from Supabase Storage.
+        try {
+          let storagePath = avatarPath.trim();
+
+          // Remove the bucket name if it was accidentally
+          // included at the beginning of the stored path.
+          storagePath = storagePath.replace(
+            new RegExp("^" + AVATAR_BUCKET + "/"),
+            ""
+          );
+
+          const {
+            data: imageData,
+            error: imageError
+          } = await client.storage
+            .from(AVATAR_BUCKET)
+            .createSignedUrl(storagePath, 3600);
+
+          if (imageError) {
+            throw imageError;
+          }
+
+          if (!imageData || !imageData.signedUrl) {
+            throw new Error("Supabase did not return an image URL.");
+          }
+
+          displayAvatar(imageData.signedUrl);
+
+        } catch (error) {
+          console.error(
+            "IGEE ARENA profile picture error:",
+            error
+          );
+
+          showAvatarFallback();
+        }
+      }
+
       try {
-        if (!client) {
+        if (!client || !client.auth) {
           throw new Error(
             "Supabase connection could not be initialized. Check js/supabase.js."
           );
         }
 
+        // Confirm that the player has an active login session.
         const {
-          data: { session },
+          data: sessionData,
           error: sessionError
         } = await client.auth.getSession();
 
         if (sessionError) throw sessionError;
 
-        if (!session) {
+        if (!sessionData || !sessionData.session) {
           window.location.replace("login.html");
           return;
         }
 
+        // Confirm the authenticated user.
         const {
-          data: { user },
+          data: userData,
           error: userError
         } = await client.auth.getUser();
 
         if (userError) throw userError;
+
+        const user = userData && userData.user;
 
         if (!user) {
           window.location.replace("login.html");
           return;
         }
 
-        const { data: profile, error: profileError } = await client
+        // Retrieve this player's profile from the profiles table.
+        const {
+          data: profile,
+          error: profileError
+        } = await client
           .from("profiles")
-          .select("full_name, nickname, player_id, avatar_path, created_at")
+          .select(
+            "full_name, nickname, player_id, avatar_path, created_at"
+          )
           .eq("id", user.id)
           .maybeSingle();
 
@@ -530,24 +623,24 @@
           );
         }
 
+        // Display player information.
         const fullName =
           profile.full_name ||
           user.user_metadata?.full_name ||
           "IGEE ARENA PLAYER";
 
         const gamingName =
-          profile.nickname ||
-          "Player";
+          profile.nickname || "Player";
 
         const playerId =
-          profile.player_id ||
-          "Not assigned";
+          profile.player_id || "Not assigned";
 
         elements.playerName.textContent = fullName;
         elements.playerId.textContent = playerId;
         elements.profilePlayerId.textContent = playerId;
         elements.gamingName.textContent = gamingName;
 
+        // Display membership date.
         if (profile.created_at) {
           const date = new Date(profile.created_at);
 
@@ -563,27 +656,16 @@
           elements.memberSince.textContent = "Not available";
         }
 
-        // Display an avatar when avatar_path is already a full image URL.
-        // Storage paths are not converted until the correct bucket is confirmed.
-        if (
-          profile.avatar_path &&
-          /^https?:\/\//i.test(profile.avatar_path)
-        ) {
-          elements.avatarImage.src = profile.avatar_path;
-          elements.avatarImage.onload = function () {
-            elements.avatarImage.style.display = "block";
-            elements.avatarFallback.style.display = "none";
-          };
-          elements.avatarImage.onerror = function () {
-            elements.avatarImage.style.display = "none";
-            elements.avatarFallback.style.display = "block";
-          };
-        }
+        // Load the profile picture from Supabase Storage.
+        await loadProfilePicture(profile.avatar_path);
 
+        // Profile information has loaded successfully.
         elements.profileStatus.textContent = "PROFILE CONNECTED";
         elements.profileNotice.classList.remove("error");
         elements.profileNotice.textContent =
           "Your player information has been loaded securely from your IGEE ARENA account.";
+
+        console.log("IGEE ARENA: Player profile loaded successfully.");
 
       } catch (error) {
         console.error("IGEE ARENA profile error:", error);
