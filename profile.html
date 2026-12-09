@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -86,11 +85,21 @@
       border: 3px solid #9a78f5;
       background: #302451;
       font-size: 32px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
     }
 
     .profile-info h1 {
       margin: 0 0 8px;
       font-size: 25px;
+      overflow-wrap: anywhere;
     }
 
     .profile-info p {
@@ -119,6 +128,12 @@
       color: #dfd2ff;
       font-size: 12px;
       line-height: 1.6;
+    }
+
+    .notice.error {
+      background: #3a2028;
+      border-color: #914052;
+      color: #ffb6c2;
     }
 
     .section-title {
@@ -280,10 +295,7 @@
         grid-template-columns: repeat(4, 1fr);
       }
 
-      .main-actions {
-        grid-template-columns: repeat(2, 1fr);
-      }
-
+      .main-actions,
       .actions {
         grid-template-columns: repeat(2, 1fr);
       }
@@ -307,22 +319,24 @@
 
     <section class="hero">
       <div class="profile-top">
-        <div class="avatar">👤</div>
+
+        <div class="avatar" id="avatar">
+          <span id="avatarFallback">👤</span>
+          <img id="avatarImage" alt="Player profile picture">
+        </div>
 
         <div class="profile-info">
-          <h1 id="playerName">PLAYER PROFILE</h1>
-          <p>Player ID: <strong id="playerId">Not assigned</strong></p>
+          <h1 id="playerName">Loading profile...</h1>
+          <p>Player ID: <strong id="playerId">Loading...</strong></p>
           <p>IGEE ARENA Competitor</p>
-          <span class="status">PROFILE PREVIEW</span>
+          <span class="status" id="profileStatus">CONNECTING PROFILE</span>
         </div>
+
       </div>
     </section>
 
-    <div class="notice">
-      <strong>Profile preview:</strong>
-      Player information and statistics will be loaded
-      securely from your IGEE ARENA account after
-      backend integration.
+    <div class="notice" id="profileNotice">
+      Connecting securely to your IGEE ARENA account...
     </div>
 
     <section class="profile-actions">
@@ -370,25 +384,27 @@
     <h2 class="section-title">PLAYER INFORMATION</h2>
 
     <section class="info-card">
+
       <div class="info-row">
         <span>Gaming Name</span>
-        <strong id="gamingName">Not connected</strong>
+        <strong id="gamingName">Loading...</strong>
       </div>
 
       <div class="info-row">
         <span>Player ID</span>
-        <strong id="profilePlayerId">Not assigned</strong>
+        <strong id="profilePlayerId">Loading...</strong>
       </div>
 
       <div class="info-row">
         <span>Current Ranking</span>
-        <strong>Not available</strong>
+        <strong>Not available yet</strong>
       </div>
 
       <div class="info-row">
         <span>Member Since</span>
-        <strong>Not available</strong>
+        <strong id="memberSince">Loading...</strong>
       </div>
+
     </section>
 
     <h2 class="section-title">MATCH HISTORY</h2>
@@ -438,9 +454,146 @@
 
   </main>
 
+  <!-- Supabase library must load before js/supabase.js -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase.js"></script>
+
   <script>
-    document.getElementById("year").textContent =
-      new Date().getFullYear();
+    (async function () {
+      "use strict";
+
+      const client = window.igeeSupabase;
+
+      const elements = {
+        playerName: document.getElementById("playerName"),
+        playerId: document.getElementById("playerId"),
+        profilePlayerId: document.getElementById("profilePlayerId"),
+        gamingName: document.getElementById("gamingName"),
+        memberSince: document.getElementById("memberSince"),
+        profileStatus: document.getElementById("profileStatus"),
+        profileNotice: document.getElementById("profileNotice"),
+        avatarImage: document.getElementById("avatarImage"),
+        avatarFallback: document.getElementById("avatarFallback")
+      };
+
+      document.getElementById("year").textContent =
+        new Date().getFullYear();
+
+      function showError(message) {
+        elements.profileNotice.textContent = message;
+        elements.profileNotice.classList.add("error");
+        elements.profileStatus.textContent = "PROFILE ERROR";
+      }
+
+      try {
+        if (!client) {
+          throw new Error(
+            "Supabase connection could not be initialized. Check js/supabase.js."
+          );
+        }
+
+        const {
+          data: { session },
+          error: sessionError
+        } = await client.auth.getSession();
+
+        if (sessionError) throw sessionError;
+
+        if (!session) {
+          window.location.replace("login.html");
+          return;
+        }
+
+        const {
+          data: { user },
+          error: userError
+        } = await client.auth.getUser();
+
+        if (userError) throw userError;
+
+        if (!user) {
+          window.location.replace("login.html");
+          return;
+        }
+
+        const { data: profile, error: profileError } = await client
+          .from("profiles")
+          .select("full_name, nickname, player_id, avatar_path, created_at")
+          .eq("id", user.id)
+          .maybeSingle();
+
+        if (profileError) throw profileError;
+
+        if (!profile) {
+          throw new Error(
+            "Your account is signed in, but its player profile could not be found."
+          );
+        }
+
+        const fullName =
+          profile.full_name ||
+          user.user_metadata?.full_name ||
+          "IGEE ARENA PLAYER";
+
+        const gamingName =
+          profile.nickname ||
+          "Player";
+
+        const playerId =
+          profile.player_id ||
+          "Not assigned";
+
+        elements.playerName.textContent = fullName;
+        elements.playerId.textContent = playerId;
+        elements.profilePlayerId.textContent = playerId;
+        elements.gamingName.textContent = gamingName;
+
+        if (profile.created_at) {
+          const date = new Date(profile.created_at);
+
+          elements.memberSince.textContent =
+            Number.isNaN(date.getTime())
+              ? "Not available"
+              : date.toLocaleDateString("en-NG", {
+                  day: "numeric",
+                  month: "long",
+                  year: "numeric"
+                });
+        } else {
+          elements.memberSince.textContent = "Not available";
+        }
+
+        // Display an avatar when avatar_path is already a full image URL.
+        // Storage paths are not converted until the correct bucket is confirmed.
+        if (
+          profile.avatar_path &&
+          /^https?:\/\//i.test(profile.avatar_path)
+        ) {
+          elements.avatarImage.src = profile.avatar_path;
+          elements.avatarImage.onload = function () {
+            elements.avatarImage.style.display = "block";
+            elements.avatarFallback.style.display = "none";
+          };
+          elements.avatarImage.onerror = function () {
+            elements.avatarImage.style.display = "none";
+            elements.avatarFallback.style.display = "block";
+          };
+        }
+
+        elements.profileStatus.textContent = "PROFILE CONNECTED";
+        elements.profileNotice.classList.remove("error");
+        elements.profileNotice.textContent =
+          "Your player information has been loaded securely from your IGEE ARENA account.";
+
+      } catch (error) {
+        console.error("IGEE ARENA profile error:", error);
+
+        showError(
+          error.message ||
+          "Unable to load your player profile. Please refresh and try again."
+        );
+      }
+    })();
   </script>
 
 </body>
