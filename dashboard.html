@@ -1,11 +1,10 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#080817">
-  <title>Player Dashboard | IGEE ARENA</title>
+  <title>Player Profile | IGEE ARENA</title>
   <link rel="stylesheet" href="css/style.css">
 
   <style>
@@ -18,505 +17,440 @@
       font-family: Arial, sans-serif;
     }
 
-    a { text-decoration: none; color: inherit; }
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
 
-    .dashboard {
-      max-width: 1250px;
+    .page {
+      max-width: 1000px;
       margin: auto;
       padding: 20px;
     }
 
-    .dash-header {
+    .header {
       display: flex;
-      align-items: center;
       justify-content: space-between;
-      gap: 15px;
-      padding: 15px 0 25px;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 0 22px;
       border-bottom: 1px solid #292943;
     }
 
-    .dash-header .brand {
+    .brand {
       display: flex;
       align-items: center;
       gap: 10px;
       font-weight: 900;
     }
 
-    .dash-header .brand-mark {
-      display: grid;
-      place-items: center;
+    .brand-mark {
       width: 38px;
       height: 38px;
+      display: grid;
+      place-items: center;
       border-radius: 10px;
       background: linear-gradient(135deg, #8b5cf6, #397bff);
     }
 
-    .header-actions {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .header-link {
+    .back-link {
       color: #c5b5ff;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: bold;
     }
 
-    .logout-btn {
-      background: #211d39;
-      border: 1px solid #514078;
-      color: white;
-      padding: 10px 14px;
-      border-radius: 7px;
-      cursor: pointer;
+    .hero {
+      margin-top: 25px;
+      padding: 25px 18px;
+      background:
+        radial-gradient(circle at top right, #39266b, transparent 55%),
+        #111126;
+      border: 1px solid #30294c;
+      border-radius: 15px;
     }
 
-    .welcome {
-      padding: 30px 0 20px;
-    }
-
-    .welcome h1 {
-      font-size: clamp(24px, 5vw, 34px);
-      margin: 0 0 9px;
-    }
-
-    .welcome p {
-      color: #aaaac5;
-      font-size: 14px;
-      line-height: 1.6;
-    }
-
-    .profile-panel {
+    .profile-top {
       display: flex;
       align-items: center;
-      gap: 15px;
-      padding: 20px;
-      margin: 20px 0;
-      border-radius: 14px;
-      background: linear-gradient(120deg, #191532, #111126);
-      border: 1px solid #39305f;
+      gap: 18px;
+      flex-wrap: wrap;
     }
 
     .avatar {
-      width: 62px;
-      height: 62px;
-      border-radius: 50%;
+      width: 85px;
+      height: 85px;
       display: grid;
       place-items: center;
-      background: linear-gradient(135deg, #8b5cf6, #397bff);
-      font-size: 23px;
-      font-weight: bold;
+      border-radius: 50%;
+      border: 3px solid #9a78f5;
+      background: #302451;
+      font-size: 32px;
+      overflow: hidden;
+      flex-shrink: 0;
     }
 
-    .profile-info h2 {
-      margin: 0 0 7px;
-      font-size: 18px;
+    .avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 50%;
+      display: none;
+    }
+
+    .profile-info h1 {
+      margin: 0 0 8px;
+      font-size: 25px;
+      overflow-wrap: anywhere;
     }
 
     .profile-info p {
-      margin: 0;
+      margin: 5px 0;
       color: #aaaac5;
       font-size: 12px;
     }
 
-    .player-id {
+    .status {
       display: inline-block;
-      margin-top: 8px;
-      color: #c5b5ff;
-      font-size: 12px;
+      margin-top: 7px;
+      padding: 6px 10px;
+      border-radius: 5px;
+      background: #153b2c;
+      color: #77e8a8;
+      font-size: 10px;
       font-weight: bold;
     }
 
-    .section-title {
-      font-size: 18px;
-      margin: 30px 0 15px;
-    }
-
-    .wallet-card {
-      padding: 24px;
-      border-radius: 15px;
-      background: linear-gradient(120deg, #42217c, #202c69);
-      border: 1px solid #7953c9;
-    }
-
-    .wallet-label {
-      color: #ddd2ff;
-      font-size: 13px;
-    }
-
-    .wallet-balance {
-      font-size: clamp(27px, 6vw, 36px);
-      font-weight: 900;
-      margin: 12px 0 20px;
-    }
-
-    .wallet-note {
-      color: #ddd2ff;
-      font-size: 11px;
-      margin-top: 14px;
-      line-height: 1.5;
-    }
-
-    .wallet-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-
-    .action-btn {
-      display: inline-block;
-      padding: 12px 19px;
-      border-radius: 8px;
+    .notice {
+      padding: 13px;
+      margin: 17px 0;
+      background: #29213d;
+      border: 1px solid #614b91;
+      border-radius: 9px;
+      color: #dfd2ff;
       font-size: 12px;
-      font-weight: 900;
-      text-align: center;
+      line-height: 1.6;
     }
 
-    .primary-btn {
-      background: white;
-      color: #28154d;
+    .notice.error {
+      background: #3a2028;
+      border-color: #914052;
+      color: #ffb6c2;
     }
 
-    .secondary-btn {
-      border: 1px solid #d1c3ff;
-      color: white;
+    .section-title {
+      margin: 28px 0 15px;
+      font-size: 18px;
     }
 
-    .stats-grid,
-    .feature-grid {
+    .stats-grid {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 13px;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
     }
 
-    .stat-card,
-    .feature-card,
-    .activity-card {
+    .stat-card {
       padding: 18px;
-      border-radius: 12px;
       background: #111126;
       border: 1px solid #292943;
+      border-radius: 11px;
     }
 
     .stat-card span {
       display: block;
-      color: #aaaac5;
-      font-size: 12px;
+      color: #9292ae;
+      font-size: 11px;
       margin-bottom: 10px;
     }
 
     .stat-card strong {
       font-size: 23px;
+      color: #c5a9ff;
     }
 
-    .feature-card {
-      min-height: 125px;
-      transition: border-color .2s, box-shadow .2s;
+    .info-card {
+      padding: 18px;
+      background: #111126;
+      border: 1px solid #292943;
+      border-radius: 11px;
     }
 
-    .feature-card:hover {
-      border-color: #8b5cf6;
-    }
-
-    .feature-icon {
-      font-size: 25px;
-      margin-bottom: 12px;
-    }
-
-    .feature-card h3 {
-      font-size: 14px;
-      margin: 0 0 7px;
-    }
-
-    .feature-card p {
-      color: #aaaac5;
-      font-size: 11px;
-      line-height: 1.5;
-      margin: 0;
-    }
-
-    .world-chat-card {
-      background: linear-gradient(120deg, #21143f, #111126);
-      border: 1px solid #8055df;
-      position: relative;
-      overflow: hidden;
-    }
-
-    .world-chat-card:hover {
-      border-color: #b69aff;
-      box-shadow: 0 0 18px rgba(139, 92, 246, 0.16);
-    }
-
-    .world-chat-card .feature-icon {
-      color: #c4a5ff;
-    }
-
-    .private-chat-card {
-      background: linear-gradient(120deg, #17234a, #111126);
-      border: 1px solid #4568a8;
-    }
-
-    .private-chat-card:hover {
-      border-color: #83aaff;
-      box-shadow: 0 0 18px rgba(57, 123, 255, 0.15);
-    }
-
-    .announcement-card {
-      background: linear-gradient(120deg, #191532, #111126);
-      border: 1px solid #514078;
-      border-radius: 12px;
-      padding: 20px;
-    }
-
-    .announcement-label {
-      color: #c4a5ff;
-      font-size: 11px;
-      font-weight: bold;
-      letter-spacing: 1px;
-    }
-
-    .announcement-card h3 {
-      font-size: 16px;
-      margin: 10px 0 7px;
-    }
-
-    .announcement-card p {
-      color: #aaaac5;
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 0;
+      border-bottom: 1px solid #292943;
       font-size: 12px;
-      line-height: 1.7;
-      margin: 0;
     }
 
-    .announcement-empty {
-      text-align: center;
-      padding: 14px 5px;
+    .info-row:last-child {
+      border-bottom: none;
     }
 
-    .announcement-empty .announcement-icon {
-      font-size: 28px;
-      margin-bottom: 10px;
+    .info-row span {
+      color: #9292ae;
     }
 
-    .activity-card {
+    .info-row strong {
+      text-align: right;
+      overflow-wrap: anywhere;
+    }
+
+    .history-empty {
+      padding: 28px 15px;
+      background: #111126;
+      border: 1px solid #292943;
+      border-radius: 11px;
       color: #aaaac5;
+      text-align: center;
       font-size: 13px;
       line-height: 1.7;
     }
 
-    .empty-activity {
-      padding: 15px 0;
-      text-align: center;
+    .history-empty div {
+      font-size: 35px;
+      margin-bottom: 10px;
     }
 
-    .dash-footer {
+    .profile-actions {
+      margin-top: 22px;
+      padding: 18px;
+      background: #111126;
+      border: 1px solid #39305a;
+      border-radius: 12px;
+    }
+
+    .profile-actions h2 {
+      margin: 0 0 7px;
+      font-size: 17px;
+    }
+
+    .profile-actions p {
+      margin: 0 0 15px;
+      color: #aaaac5;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    .main-actions {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 11px;
+    }
+
+    .main-action-btn {
+      display: block;
+      padding: 15px;
+      border-radius: 9px;
       text-align: center;
+      font-size: 13px;
+      font-weight: bold;
+      transition: 0.2s;
+    }
+
+    .chat-btn {
+      background: linear-gradient(135deg, #713bd5, #4930a8);
+      border: 1px solid #9a78f5;
+      color: #fff;
+    }
+
+    .challenge-btn {
+      background: linear-gradient(135deg, #214c91, #2635a5);
+      border: 1px solid #557cff;
+      color: #fff;
+    }
+
+    .main-action-btn:active,
+    .action-btn:active {
+      transform: scale(0.98);
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .action-btn {
+      display: block;
+      padding: 13px;
+      border: 1px solid #493779;
+      border-radius: 8px;
+      background: #21183a;
+      color: #dfd2ff;
+      text-align: center;
+      font-size: 12px;
+      font-weight: bold;
+    }
+
+    .footer {
+      padding: 35px 0 15px;
       color: #77778f;
+      text-align: center;
       font-size: 11px;
-      padding: 35px 0 20px;
     }
 
-    @media(min-width: 700px) {
-      .stats-grid { grid-template-columns: repeat(4, 1fr); }
-      .feature-grid { grid-template-columns: repeat(3, 1fr); }
-    }
+    @media(min-width: 650px) {
+      .stats-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
 
-    @media(max-width: 420px) {
-      .dashboard { padding: 15px; }
-      .header-link { display: none; }
-      .profile-panel { padding: 15px; }
-      .wallet-card { padding: 19px; }
+      .main-actions,
+      .actions {
+        grid-template-columns: repeat(2, 1fr);
+      }
     }
   </style>
 </head>
 
 <body>
-  <main class="dashboard">
+  <main class="page">
 
-    <header class="dash-header">
+    <header class="header">
       <a href="index.html" class="brand">
         <span class="brand-mark">IA</span>
         <span>IGEE <strong>ARENA</strong></span>
       </a>
 
-      <div class="header-actions">
-        <a href="#features" class="header-link">EXPLORE</a>
-        <button class="logout-btn" id="logoutBtn" type="button">
-          SIGN OUT
-        </button>
-      </div>
+      <a href="dashboard.html" class="back-link">
+        MY DASHBOARD →
+      </a>
     </header>
 
-    <section class="welcome">
-      <span class="eyebrow">PLAYER CONTROL CENTRE</span>
-      <h1>WELCOME TO THE ARENA</h1>
-      <p>Your competition journey starts here. Prepare, challenge and rise.</p>
-    </section>
+    <section class="hero">
+      <div class="profile-top">
 
-    <section class="profile-panel">
-      <div class="avatar">P</div>
+        <div class="avatar" id="avatar">
+          <span id="avatarFallback">👤</span>
+          <img id="avatarImage" alt="Player profile picture">
+        </div>
 
-      <div class="profile-info">
-        <h2>Player Name</h2>
-        <p>Gaming Name: Your Gaming Name</p>
-        <span class="player-id">PLAYER ID: Pending account setup</span>
+        <div class="profile-info">
+          <h1 id="playerName">Loading profile...</h1>
+          <p>Player ID: <strong id="playerId">Loading...</strong></p>
+          <p>IGEE ARENA Competitor</p>
+          <span class="status" id="profileStatus">CONNECTING PROFILE</span>
+        </div>
+
       </div>
     </section>
 
-    <h2 class="section-title">YOUR WALLET</h2>
+    <div class="notice" id="profileNotice">
+      Connecting securely to your IGEE ARENA account...
+    </div>
 
-    <section class="wallet-card">
-      <div class="wallet-label">Available Balance</div>
-      <div class="wallet-balance">₦0.00</div>
-
-      <div class="wallet-actions">
-        <a href="wallet.html" class="action-btn primary-btn">DEPOSIT</a>
-        <a href="wallet.html" class="action-btn secondary-btn">WITHDRAW</a>
-      </div>
-
-      <p class="wallet-note">
-        Your available balance will appear here after secure wallet
-        integration. No real-money transactions are active yet.
+    <section class="profile-actions">
+      <h2>PLAYER ACTIONS</h2>
+      <p>
+        Connect with this player or challenge them to a
+        competitive match.
       </p>
+
+      <div class="main-actions">
+        <a href="private-chat.html" class="main-action-btn chat-btn">
+          💬 CHAT PLAYER
+        </a>
+
+        <a href="challenges.html" class="main-action-btn challenge-btn">
+          ⚔️ CHALLENGE
+        </a>
+      </div>
     </section>
 
-    <h2 class="section-title">YOUR ACTIVITY</h2>
+    <h2 class="section-title">PLAYER STATISTICS</h2>
 
     <section class="stats-grid">
       <div class="stat-card">
-        <span>Total Matches</span>
-        <strong>0</strong>
+        <span>TOTAL MATCHES</span>
+        <strong>—</strong>
       </div>
 
       <div class="stat-card">
-        <span>Matches Won</span>
-        <strong>0</strong>
+        <span>VICTORIES</span>
+        <strong>—</strong>
       </div>
 
       <div class="stat-card">
-        <span>Matches Lost</span>
-        <strong>0</strong>
+        <span>DEFEATS</span>
+        <strong>—</strong>
       </div>
 
       <div class="stat-card">
-        <span>Win Rate</span>
-        <strong>0%</strong>
+        <span>WIN RATE</span>
+        <strong>—</strong>
       </div>
     </section>
 
-    <section id="features">
-      <h2 class="section-title">ENTER THE ARENA</h2>
+    <h2 class="section-title">PLAYER INFORMATION</h2>
 
-      <div class="feature-grid">
+    <section class="info-card">
 
-        <a href="world-chat.html"
-           class="feature-card world-chat-card">
-          <div class="feature-icon">🌍</div>
-          <h3>WORLD CHAT</h3>
-          <p>
-            Join the global community. Chat with players,
-            the owner and authorized admins.
-          </p>
-        </a>
-
-        <a href="private-chat.html"
-           class="feature-card private-chat-card">
-          <div class="feature-icon">💬</div>
-          <h3>PRIVATE CHAT</h3>
-          <p>
-            Send private messages and connect one-to-one
-            with other IGEE ARENA players.
-          </p>
-        </a>
-
-        <a href="games.html" class="feature-card">
-          <div class="feature-icon">🎮</div>
-          <h3>GAMES</h3>
-          <p>Explore available competitive games.</p>
-        </a>
-
-        <a href="challenges.html" class="feature-card">
-          <div class="feature-icon">⚔️</div>
-          <h3>CHALLENGES</h3>
-          <p>Find opponents and compete.</p>
-        </a>
-
-        <a href="tournaments.html" class="feature-card">
-          <div class="feature-icon">🏆</div>
-          <h3>TOURNAMENTS</h3>
-          <p>Discover upcoming competitions.</p>
-        </a>
-
-        <a href="leaderboard.html" class="feature-card">
-          <div class="feature-icon">📊</div>
-          <h3>LEADERBOARD</h3>
-          <p>Track rankings and player performance.</p>
-        </a>
-
-        <a href="wallet.html" class="feature-card">
-          <div class="feature-icon">💳</div>
-          <h3>WALLET</h3>
-          <p>View wallet activity and payment history.</p>
-        </a>
-
-        <a href="profile.html" class="feature-card">
-          <div class="feature-icon">👤</div>
-          <h3>MY PROFILE</h3>
-          <p>Manage your player information.</p>
-        </a>
-
-        <a href="#referrals" class="feature-card">
-          <div class="feature-icon">🎁</div>
-          <h3>REFERRALS</h3>
-          <p>Invite friends and track rewards.</p>
-        </a>
-
-        <a href="#notifications" class="feature-card">
-          <div class="feature-icon">🔔</div>
-          <h3>NOTIFICATIONS</h3>
-          <p>Stay updated with arena activity.</p>
-        </a>
-
-        <a href="#support" class="feature-card">
-          <div class="feature-icon">🛟</div>
-          <h3>HELP & SUPPORT</h3>
-          <p>Get assistance with your account.</p>
-        </a>
-
+      <div class="info-row">
+        <span>Gaming Name</span>
+        <strong id="gamingName">Loading...</strong>
       </div>
+
+      <div class="info-row">
+        <span>Player ID</span>
+        <strong id="profilePlayerId">Loading...</strong>
+      </div>
+
+      <div class="info-row">
+        <span>Current Ranking</span>
+        <strong>Not available yet</strong>
+      </div>
+
+      <div class="info-row">
+        <span>Member Since</span>
+        <strong id="memberSince">Loading...</strong>
+      </div>
+
     </section>
 
-    <section id="announcements">
-      <h2 class="section-title">ARENA ANNOUNCEMENTS</h2>
+    <h2 class="section-title">MATCH HISTORY</h2>
 
-      <div class="announcement-card">
-        <div class="announcement-label">
-          ★ OFFICIAL IGEE ARENA UPDATES
-        </div>
-
-        <div class="announcement-empty">
-          <div class="announcement-icon">📢</div>
-          <h3>Stay Updated</h3>
-          <p>
-            Tournament announcements, competition news and important
-            updates from the owner and authorized admins will appear here.
-          </p>
-        </div>
-      </div>
+    <section class="history-empty">
+      <div>🎮</div>
+      <strong>No match history yet</strong>
+      <p>
+        Your completed matches, opponents and results
+        will appear here after verified matches are recorded.
+      </p>
     </section>
 
-    <h2 class="section-title">RECENT ACTIVITY</h2>
+    <h2 class="section-title">TOURNAMENT ACHIEVEMENTS</h2>
 
-    <section class="activity-card">
-      <div class="empty-activity">
-        No activity yet. Your match and transaction history
-        will appear here when your account is connected.
-      </div>
+    <section class="history-empty">
+      <div>🏆</div>
+      <strong>No achievements yet</strong>
+      <p>
+        Tournament placements and earned achievements
+        will appear here when available.
+      </p>
     </section>
 
-    <footer class="dash-footer">
+    <section class="actions">
+      <a href="games.html" class="action-btn">
+        EXPLORE GAMES
+      </a>
+
+      <a href="challenges.html" class="action-btn">
+        VIEW CHALLENGES
+      </a>
+
+      <a href="leaderboard.html" class="action-btn">
+        VIEW LEADERBOARD
+      </a>
+
+      <a href="tournaments.html" class="action-btn">
+        VIEW TOURNAMENTS
+      </a>
+    </section>
+
+    <footer class="footer">
       <p>IGEE ARENA — COMPETE WITH SKILL. WIN WITH HONOUR.</p>
-      <p>© <span id="currentYear"></span> IGEE ARENA. All rights reserved.</p>
+      <p>© <span id="year"></span> IGEE ARENA</p>
     </footer>
 
   </main>
@@ -525,149 +459,149 @@
   <script src="js/supabase.js"></script>
 
   <script>
-    "use strict";
+    (async function () {
+      "use strict";
 
-    document.getElementById("currentYear").textContent =
-      new Date().getFullYear();
+      const client = window.igeeSupabase;
 
-    (async function initializeDashboard() {
-      const supabase = window.igeeSupabase;
+      const elements = {
+        playerName: document.getElementById("playerName"),
+        playerId: document.getElementById("playerId"),
+        profilePlayerId: document.getElementById("profilePlayerId"),
+        gamingName: document.getElementById("gamingName"),
+        memberSince: document.getElementById("memberSince"),
+        profileStatus: document.getElementById("profileStatus"),
+        profileNotice: document.getElementById("profileNotice"),
+        avatarImage: document.getElementById("avatarImage"),
+        avatarFallback: document.getElementById("avatarFallback")
+      };
 
-      function goToLogin() {
-        window.location.replace("login.html");
+      document.getElementById("year").textContent =
+        new Date().getFullYear();
+
+      function showError(message) {
+        elements.profileNotice.textContent = message;
+        elements.profileNotice.classList.add("error");
+        elements.profileStatus.textContent = "PROFILE ERROR";
       }
-
-      if (!supabase) {
-        alert("Connection error. Please refresh the page.");
-        goToLogin();
-        return;
-      }
-
-      // Hide dashboard content while authentication is checked.
-      document.body.style.visibility = "hidden";
 
       try {
-        // Get the current authenticated user from Supabase.
-        const { data: userData, error: userError } =
-          await supabase.auth.getUser();
+        if (!client) {
+          throw new Error(
+            "Supabase connection could not be initialized. Check js/supabase.js."
+          );
+        }
 
-        if (userError || !userData.user) {
-          goToLogin();
+        const {
+          data: { session },
+          error: sessionError
+        } = await client.auth.getSession();
+
+        if (sessionError) throw sessionError;
+
+        if (!session) {
+          window.location.replace("login.html");
           return;
         }
 
-        const user = userData.user;
+        const {
+          data: { user },
+          error: userError
+        } = await client.auth.getUser();
 
-        // Require verified email.
-        if (!user.email_confirmed_at) {
-          await supabase.auth.signOut();
-          goToLogin();
+        if (userError) throw userError;
+
+        if (!user) {
+          window.location.replace("login.html");
           return;
         }
 
-        // Load the player's profile.
-        const { data: profile, error: profileError } =
-          await supabase
-            .from("profiles")
-            .select(
-              "full_name, nickname, player_id, avatar_path"
-            )
-            .eq("id", user.id)
-            .maybeSingle();
+        const { data: profile, error: profileError } = await client
+          .from("profiles")
+          .select("full_name, nickname, player_id, avatar_path, created_at")
+          .eq("id", user.id)
+          .maybeSingle();
 
-        if (profileError) {
-          console.error("Profile loading error:", profileError);
+        if (profileError) throw profileError;
+
+        if (!profile) {
+          throw new Error(
+            "Your account is signed in, but its player profile could not be found."
+          );
         }
 
-        const avatar = document.querySelector(".avatar");
-        const profileName =
-          document.querySelector(".profile-info h2");
+        const fullName =
+          profile.full_name ||
+          user.user_metadata?.full_name ||
+          "IGEE ARENA PLAYER";
+
         const gamingName =
-          document.querySelector(".profile-info p");
+          profile.nickname || "Player";
+
         const playerId =
-          document.querySelector(".player-id");
+          profile.player_id || "Not assigned";
 
-        if (profile) {
-          if (profileName) {
-            profileName.textContent =
-              profile.full_name || "IGEE ARENA Player";
-          }
+        elements.playerName.textContent = fullName;
+        elements.playerId.textContent = playerId;
+        elements.profilePlayerId.textContent = playerId;
+        elements.gamingName.textContent = gamingName;
 
-          if (gamingName) {
-            gamingName.textContent =
-              "Gaming Name: " +
-              (profile.nickname || "Player");
-          }
+        if (profile.created_at) {
+          const date = new Date(profile.created_at);
 
-          if (playerId) {
-            playerId.textContent =
-              "PLAYER ID: " +
-              (profile.player_id || "Pending");
-          }
+          elements.memberSince.textContent =
+            Number.isNaN(date.getTime())
+              ? "Not available"
+              : date.toLocaleDateString("en-NG", {
+                  day: "numeric",
+                  month: "long",
+                  year: "numeric"
+                });
+        } else {
+          elements.memberSince.textContent = "Not available";
+        }
 
-          // Load private profile picture securely.
-          if (avatar && profile.avatar_path) {
-            const { data: imageData, error: imageError } =
-              await supabase.storage
-                .from("profile-photos")
-                .createSignedUrl(profile.avatar_path, 3600);
+        // Load the player's existing picture from the same
+        // private Supabase Storage bucket used by dashboard.html.
+        if (profile.avatar_path) {
+          const { data: imageData, error: imageError } =
+            await client.storage
+              .from("profile-photos")
+              .createSignedUrl(profile.avatar_path, 3600);
 
-            if (!imageError && imageData?.signedUrl) {
-              const image = document.createElement("img");
+          if (imageError) {
+            console.error("Profile picture loading error:", imageError);
+          } else if (imageData?.signedUrl) {
+            elements.avatarImage.onload = function () {
+              elements.avatarImage.style.display = "block";
+              elements.avatarFallback.style.display = "none";
+            };
 
-              image.src = imageData.signedUrl;
-              image.alt = "Player profile picture";
+            elements.avatarImage.onerror = function () {
+              elements.avatarImage.style.display = "none";
+              elements.avatarFallback.style.display = "block";
+              console.error("Could not display the profile picture.");
+            };
 
-              image.style.cssText =
-                "width:100%;height:100%;object-fit:cover;" +
-                "border-radius:50%;";
-
-              avatar.textContent = "";
-              avatar.appendChild(image);
-            }
-          } else if (avatar) {
-            avatar.textContent =
-              (profile.full_name || "P").charAt(0).toUpperCase();
+            elements.avatarImage.src = imageData.signedUrl;
           }
         }
 
-        // Show the authenticated player's dashboard.
-        document.body.style.visibility = "visible";
+        elements.profileStatus.textContent = "PROFILE CONNECTED";
+        elements.profileNotice.classList.remove("error");
+        elements.profileNotice.textContent =
+          "Your player information has been loaded securely from your IGEE ARENA account.";
 
       } catch (error) {
-        console.error("Dashboard initialization error:", error);
-        goToLogin();
+        console.error("IGEE ARENA profile error:", error);
+
+        showError(
+          error.message ||
+          "Unable to load your player profile. Please refresh and try again."
+        );
       }
     })();
-
-    // Real Supabase sign-out.
-    document.getElementById("logoutBtn").addEventListener(
-      "click",
-      async function() {
-        const button = this;
-
-        button.disabled = true;
-        button.textContent = "SIGNING OUT...";
-
-        const supabase = window.igeeSupabase;
-
-        try {
-          const { error } = await supabase.auth.signOut();
-
-          if (error) throw error;
-
-          window.location.replace("login.html");
-
-        } catch (error) {
-          console.error("Sign-out error:", error);
-
-          alert("Could not sign out. Please try again.");
-
-          button.disabled = false;
-          button.textContent = "SIGN OUT";
-        }
-      }
-    );
   </script>
+
 </body>
 </html>
