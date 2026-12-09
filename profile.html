@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#080817">
-  <title>Player Profile | IGEE ARENA</title>
+  <title>My Profile | IGEE ARENA</title>
   <link rel="stylesheet" href="css/style.css">
 
   <style>
@@ -18,10 +18,7 @@
       font-family: Arial, sans-serif;
     }
 
-    a {
-      color: inherit;
-      text-decoration: none;
-    }
+    a { color: inherit; text-decoration: none; }
 
     .page {
       max-width: 1000px;
@@ -62,7 +59,7 @@
 
     .hero {
       margin-top: 25px;
-      padding: 25px 18px;
+      padding: 30px 22px;
       background:
         radial-gradient(circle at top right, #39266b, transparent 55%),
         #111126;
@@ -78,14 +75,14 @@
     }
 
     .avatar {
-      width: 85px;
-      height: 85px;
+      width: 105px;
+      height: 105px;
       display: grid;
       place-items: center;
       border-radius: 50%;
       border: 3px solid #9a78f5;
       background: #302451;
-      font-size: 32px;
+      font-size: 35px;
       overflow: hidden;
       flex-shrink: 0;
     }
@@ -98,36 +95,36 @@
     }
 
     .profile-info h1 {
-      margin: 0 0 8px;
+      margin: 0 0 9px;
       font-size: 25px;
       overflow-wrap: anywhere;
     }
 
     .profile-info p {
-      margin: 5px 0;
+      margin: 7px 0;
       color: #aaaac5;
-      font-size: 12px;
+      font-size: 13px;
     }
 
     .status {
       display: inline-block;
-      margin-top: 7px;
-      padding: 6px 10px;
-      border-radius: 5px;
+      margin-top: 9px;
+      padding: 8px 12px;
+      border-radius: 6px;
       background: #153b2c;
       color: #77e8a8;
-      font-size: 10px;
+      font-size: 11px;
       font-weight: bold;
     }
 
     .notice {
-      padding: 13px;
+      padding: 14px;
       margin: 17px 0;
       background: #29213d;
       border: 1px solid #614b91;
       border-radius: 9px;
       color: #dfd2ff;
-      font-size: 12px;
+      font-size: 13px;
       line-height: 1.6;
     }
 
@@ -139,57 +136,126 @@
 
     .section-title {
       margin: 28px 0 15px;
+      font-size: 19px;
+    }
+
+    .edit-card,
+    .info-card,
+    .history-empty,
+    .profile-actions {
+      padding: 20px;
+      background: #111126;
+      border: 1px solid #292943;
+      border-radius: 12px;
+    }
+
+    .edit-card h2,
+    .profile-actions h2 {
+      margin: 0 0 8px;
       font-size: 18px;
     }
 
-    .stats-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 12px;
+    .muted {
+      color: #aaaac5;
+      font-size: 13px;
+      line-height: 1.6;
     }
 
-    .stat-card {
-      padding: 18px;
-      background: #111126;
-      border: 1px solid #292943;
-      border-radius: 11px;
+    .form-group {
+      margin-top: 17px;
     }
 
-    .stat-card span {
+    .form-group label {
       display: block;
-      color: #9292ae;
-      font-size: 11px;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
+      color: #d8ceef;
+      font-size: 13px;
+      font-weight: bold;
     }
 
-    .stat-card strong {
-      font-size: 23px;
-      color: #c5a9ff;
+    .form-group input {
+      width: 100%;
+      padding: 14px;
+      border: 1px solid #39305f;
+      border-radius: 8px;
+      background: #080817;
+      color: #fff;
+      font-size: 15px;
+      outline: none;
     }
 
-    .info-card {
-      padding: 18px;
-      background: #111126;
-      border: 1px solid #292943;
-      border-radius: 11px;
+    .form-group input:focus {
+      border-color: #9a78f5;
     }
+
+    .form-group input[type="file"] {
+      padding: 11px;
+      font-size: 12px;
+    }
+
+    .photo-preview {
+      width: 95px;
+      height: 95px;
+      border-radius: 50%;
+      border: 3px solid #9a78f5;
+      object-fit: cover;
+      display: none;
+      margin-top: 12px;
+    }
+
+    .form-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 22px;
+    }
+
+    .btn {
+      border: 0;
+      border-radius: 8px;
+      padding: 13px 18px;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .save-btn {
+      background: linear-gradient(135deg, #713bd5, #4930a8);
+      color: white;
+    }
+
+    .cancel-btn {
+      background: #29213d;
+      border: 1px solid #614b91;
+      color: #dfd2ff;
+    }
+
+    .edit-toggle {
+      display: inline-block;
+      margin-top: 18px;
+      padding: 12px 17px;
+      border: 1px solid #9a78f5;
+      border-radius: 8px;
+      background: #21183a;
+      color: #fff;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .hidden { display: none !important; }
 
     .info-row {
       display: flex;
       justify-content: space-between;
       gap: 12px;
-      padding: 13px 0;
+      padding: 14px 0;
       border-bottom: 1px solid #292943;
-      font-size: 12px;
+      font-size: 13px;
     }
 
-    .info-row:last-child {
-      border-bottom: none;
-    }
+    .info-row:last-child { border-bottom: none; }
 
-    .info-row span {
-      color: #9292ae;
-    }
+    .info-row span { color: #9292ae; }
 
     .info-row strong {
       text-align: right;
@@ -197,10 +263,6 @@
     }
 
     .history-empty {
-      padding: 28px 15px;
-      background: #111126;
-      border: 1px solid #292943;
-      border-radius: 11px;
       color: #aaaac5;
       text-align: center;
       font-size: 13px;
@@ -214,67 +276,21 @@
 
     .profile-actions {
       margin-top: 22px;
-      padding: 18px;
-      background: #111126;
-      border: 1px solid #39305a;
-      border-radius: 12px;
+      border-color: #39305a;
     }
 
-    .profile-actions h2 {
-      margin: 0 0 7px;
-      font-size: 17px;
-    }
-
-    .profile-actions p {
-      margin: 0 0 15px;
-      color: #aaaac5;
-      font-size: 12px;
-      line-height: 1.6;
-    }
-
-    .main-actions {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 11px;
-    }
-
-    .main-action-btn {
-      display: block;
-      padding: 15px;
-      border-radius: 9px;
-      text-align: center;
-      font-size: 13px;
-      font-weight: bold;
-      transition: 0.2s;
-    }
-
-    .chat-btn {
-      background: linear-gradient(135deg, #713bd5, #4930a8);
-      border: 1px solid #9a78f5;
-      color: #fff;
-    }
-
-    .challenge-btn {
-      background: linear-gradient(135deg, #214c91, #2635a5);
-      border: 1px solid #557cff;
-      color: #fff;
-    }
-
-    .main-action-btn:active,
-    .action-btn:active {
-      transform: scale(0.98);
-    }
-
+    .main-actions,
     .actions {
       display: grid;
       grid-template-columns: 1fr;
-      gap: 10px;
-      margin-top: 20px;
+      gap: 11px;
+      margin-top: 15px;
     }
 
+    .main-action-btn,
     .action-btn {
       display: block;
-      padding: 13px;
+      padding: 14px;
       border: 1px solid #493779;
       border-radius: 8px;
       background: #21183a;
@@ -282,6 +298,18 @@
       text-align: center;
       font-size: 12px;
       font-weight: bold;
+    }
+
+    .chat-btn {
+      background: linear-gradient(135deg, #713bd5, #4930a8);
+      border-color: #9a78f5;
+      color: white;
+    }
+
+    .challenge-btn {
+      background: linear-gradient(135deg, #214c91, #2635a5);
+      border-color: #557cff;
+      color: white;
     }
 
     .footer {
@@ -292,14 +320,16 @@
     }
 
     @media(min-width: 650px) {
-      .stats-grid {
-        grid-template-columns: repeat(4, 1fr);
-      }
-
       .main-actions,
       .actions {
         grid-template-columns: repeat(2, 1fr);
       }
+    }
+
+    @media(max-width: 420px) {
+      .page { padding: 15px; }
+      .hero { padding: 24px 17px; }
+      .profile-info h1 { font-size: 21px; }
     }
   </style>
 </head>
@@ -329,24 +359,96 @@
         <div class="profile-info">
           <h1 id="playerName">Loading profile...</h1>
           <p>Player ID: <strong id="playerId">Loading...</strong></p>
-          <p>IGEE ARENA Competitor</p>
+          <p id="displayGamingName">Gaming Name: Loading...</p>
           <span class="status" id="profileStatus">
             CONNECTING PROFILE
           </span>
         </div>
 
       </div>
+
+      <button class="edit-toggle" id="editToggle" type="button">
+        ✏️ EDIT MY PROFILE
+      </button>
     </section>
 
     <div class="notice" id="profileNotice">
       Connecting securely to your IGEE ARENA account...
     </div>
 
+    <section class="edit-card hidden" id="editCard">
+      <h2>EDIT YOUR PROFILE</h2>
+      <p class="muted">
+        Change your name, gaming name or profile picture.
+        You can update these details again whenever you want.
+      </p>
+
+      <form id="profileForm">
+
+        <div class="form-group">
+          <label for="fullNameInput">Full Name</label>
+          <input
+            type="text"
+            id="fullNameInput"
+            maxlength="80"
+            required
+            placeholder="Enter your full name"
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="nicknameInput">Gaming Name</label>
+          <input
+            type="text"
+            id="nicknameInput"
+            maxlength="24"
+            required
+            placeholder="Enter your gaming name"
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="avatarInput">Change Profile Picture</label>
+          <input
+            type="file"
+            id="avatarInput"
+            accept="image/jpeg,image/png,image/webp"
+          >
+          <p class="muted">
+            Choose a JPG, PNG or WEBP image. Maximum size: 5MB.
+          </p>
+          <img
+            id="photoPreview"
+            class="photo-preview"
+            alt="New profile picture preview"
+          >
+        </div>
+
+        <div class="form-buttons">
+          <button
+            class="btn save-btn"
+            id="saveButton"
+            type="submit"
+          >
+            SAVE CHANGES
+          </button>
+
+          <button
+            class="btn cancel-btn"
+            id="cancelButton"
+            type="button"
+          >
+            CANCEL
+          </button>
+        </div>
+
+      </form>
+    </section>
+
     <section class="profile-actions">
       <h2>PLAYER ACTIONS</h2>
-      <p>
-        Connect with this player or challenge them to a
-        competitive match.
+      <p class="muted">
+        Connect with this player or challenge them to a competitive match.
       </p>
 
       <div class="main-actions">
@@ -362,35 +464,25 @@
 
     <h2 class="section-title">PLAYER STATISTICS</h2>
 
-    <section class="stats-grid">
-      <div class="stat-card">
-        <span>TOTAL MATCHES</span>
-        <strong>—</strong>
-      </div>
-
-      <div class="stat-card">
-        <span>VICTORIES</span>
-        <strong>—</strong>
-      </div>
-
-      <div class="stat-card">
-        <span>DEFEATS</span>
-        <strong>—</strong>
-      </div>
-
-      <div class="stat-card">
-        <span>WIN RATE</span>
-        <strong>—</strong>
-      </div>
+    <section class="history-empty">
+      <div>🎮</div>
+      <strong>Match statistics coming soon</strong>
+      <p>
+        Your verified match records will appear here.
+      </p>
     </section>
 
     <h2 class="section-title">PLAYER INFORMATION</h2>
 
     <section class="info-card">
+      <div class="info-row">
+        <span>Full Name</span>
+        <strong id="infoFullName">Loading...</strong>
+      </div>
 
       <div class="info-row">
         <span>Gaming Name</span>
-        <strong id="gamingName">Loading...</strong>
+        <strong id="infoGamingName">Loading...</strong>
       </div>
 
       <div class="info-row">
@@ -399,15 +491,9 @@
       </div>
 
       <div class="info-row">
-        <span>Current Ranking</span>
-        <strong>Not available yet</strong>
-      </div>
-
-      <div class="info-row">
         <span>Member Since</span>
         <strong id="memberSince">Loading...</strong>
       </div>
-
     </section>
 
     <h2 class="section-title">MATCH HISTORY</h2>
@@ -427,27 +513,15 @@
       <div>🏆</div>
       <strong>No achievements yet</strong>
       <p>
-        Tournament placements and earned achievements
-        will appear here when available.
+        Tournament placements and achievements will appear here.
       </p>
     </section>
 
     <section class="actions">
-      <a href="games.html" class="action-btn">
-        EXPLORE GAMES
-      </a>
-
-      <a href="challenges.html" class="action-btn">
-        VIEW CHALLENGES
-      </a>
-
-      <a href="leaderboard.html" class="action-btn">
-        VIEW LEADERBOARD
-      </a>
-
-      <a href="tournaments.html" class="action-btn">
-        VIEW TOURNAMENTS
-      </a>
+      <a href="games.html" class="action-btn">EXPLORE GAMES</a>
+      <a href="challenges.html" class="action-btn">VIEW CHALLENGES</a>
+      <a href="leaderboard.html" class="action-btn">VIEW LEADERBOARD</a>
+      <a href="tournaments.html" class="action-btn">VIEW TOURNAMENTS</a>
     </section>
 
     <footer class="footer">
@@ -457,7 +531,6 @@
 
   </main>
 
-  <!-- Load Supabase before the IGEE ARENA configuration -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/supabase.js"></script>
 
@@ -466,185 +539,139 @@
       "use strict";
 
       const client = window.igeeSupabase;
+      const BUCKET = "profile-photos";
+      const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
-      const AVATAR_BUCKET = "profile-photos";
-
-      const elements = {
+      const el = {
         playerName: document.getElementById("playerName"),
         playerId: document.getElementById("playerId"),
         profilePlayerId: document.getElementById("profilePlayerId"),
-        gamingName: document.getElementById("gamingName"),
+        displayGamingName: document.getElementById("displayGamingName"),
+        infoFullName: document.getElementById("infoFullName"),
+        infoGamingName: document.getElementById("infoGamingName"),
         memberSince: document.getElementById("memberSince"),
         profileStatus: document.getElementById("profileStatus"),
         profileNotice: document.getElementById("profileNotice"),
         avatarImage: document.getElementById("avatarImage"),
-        avatarFallback: document.getElementById("avatarFallback")
+        avatarFallback: document.getElementById("avatarFallback"),
+        editToggle: document.getElementById("editToggle"),
+        editCard: document.getElementById("editCard"),
+        profileForm: document.getElementById("profileForm"),
+        fullNameInput: document.getElementById("fullNameInput"),
+        nicknameInput: document.getElementById("nicknameInput"),
+        avatarInput: document.getElementById("avatarInput"),
+        photoPreview: document.getElementById("photoPreview"),
+        saveButton: document.getElementById("saveButton"),
+        cancelButton: document.getElementById("cancelButton")
       };
+
+      let currentUser = null;
+      let currentProfile = null;
+      let previewUrl = null;
 
       document.getElementById("year").textContent =
         new Date().getFullYear();
 
-      function showError(message) {
-        elements.profileNotice.textContent = message;
-        elements.profileNotice.classList.add("error");
-        elements.profileStatus.textContent = "PROFILE ERROR";
+      function showNotice(message, isError = false) {
+        el.profileNotice.textContent = message;
+        el.profileNotice.classList.toggle("error", isError);
       }
 
-      function showAvatarFallback() {
-        elements.avatarImage.style.display = "none";
-        elements.avatarFallback.style.display = "block";
-        elements.avatarImage.removeAttribute("src");
+      function showAvatarFallback(name) {
+        el.avatarImage.style.display = "none";
+        el.avatarImage.removeAttribute("src");
+        el.avatarFallback.style.display = "block";
+        el.avatarFallback.textContent =
+          (name || "P").trim().charAt(0).toUpperCase() || "P";
       }
 
-      function displayAvatar(imageUrl) {
-        if (!imageUrl) {
-          showAvatarFallback();
-          return;
-        }
+      async function displayAvatar(path, name) {
+        showAvatarFallback(name);
 
-        elements.avatarImage.onload = function () {
-          elements.avatarImage.style.display = "block";
-          elements.avatarFallback.style.display = "none";
-        };
+        if (!path) return;
 
-        elements.avatarImage.onerror = function () {
-          console.error("IGEE ARENA: Profile image could not be displayed.");
-          showAvatarFallback();
-        };
-
-        elements.avatarImage.src = imageUrl;
-      }
-
-      async function loadProfilePicture(avatarPath) {
-        showAvatarFallback();
-
-        if (!avatarPath || typeof avatarPath !== "string") {
-          console.log("IGEE ARENA: No profile picture has been saved.");
-          return;
-        }
-
-        // If the database already contains a complete image URL,
-        // use that URL directly.
-        if (/^https?:\/\//i.test(avatarPath)) {
-          displayAvatar(avatarPath);
-          return;
-        }
-
-        // Otherwise, retrieve the private image from Supabase Storage.
         try {
-          let storagePath = avatarPath.trim();
+          let imageUrl = "";
 
-          // Remove the bucket name if it was accidentally
-          // included at the beginning of the stored path.
-          storagePath = storagePath.replace(
-            new RegExp("^" + AVATAR_BUCKET + "/"),
-            ""
-          );
+          if (/^https?:\/\//i.test(path)) {
+            imageUrl = path;
+          } else {
+            const { data, error } = await client.storage
+              .from(BUCKET)
+              .createSignedUrl(path, 3600);
 
-          const {
-            data: imageData,
-            error: imageError
-          } = await client.storage
-            .from(AVATAR_BUCKET)
-            .createSignedUrl(storagePath, 3600);
+            if (error) throw error;
 
-          if (imageError) {
-            throw imageError;
+            imageUrl = data?.signedUrl || "";
           }
 
-          if (!imageData || !imageData.signedUrl) {
-            throw new Error("Supabase did not return an image URL.");
-          }
+          if (!imageUrl) return;
 
-          displayAvatar(imageData.signedUrl);
+          el.avatarImage.onload = function () {
+            el.avatarImage.style.display = "block";
+            el.avatarFallback.style.display = "none";
+          };
+
+          el.avatarImage.onerror = function () {
+            showAvatarFallback(name);
+          };
+
+          el.avatarImage.src = imageUrl;
 
         } catch (error) {
-          console.error(
-            "IGEE ARENA profile picture error:",
-            error
-          );
-
-          showAvatarFallback();
+          console.error("Avatar display error:", error);
+          showAvatarFallback(name);
         }
       }
 
-      try {
-        if (!client || !client.auth) {
-          throw new Error(
-            "Supabase connection could not be initialized. Check js/supabase.js."
-          );
+      function openEditor() {
+        el.fullNameInput.value = currentProfile.full_name || "";
+        el.nicknameInput.value = currentProfile.nickname || "Player";
+        el.avatarInput.value = "";
+        el.photoPreview.style.display = "none";
+
+        if (previewUrl) {
+          URL.revokeObjectURL(previewUrl);
+          previewUrl = null;
         }
 
-        // Confirm that the player has an active login session.
-        const {
-          data: sessionData,
-          error: sessionError
-        } = await client.auth.getSession();
+        el.editCard.classList.remove("hidden");
+        el.editCard.scrollIntoView({
+          behavior: "smooth",
+          block: "start"
+        });
+      }
 
-        if (sessionError) throw sessionError;
+      function closeEditor() {
+        el.editCard.classList.add("hidden");
+        el.profileForm.reset();
+        el.photoPreview.style.display = "none";
 
-        if (!sessionData || !sessionData.session) {
-          window.location.replace("login.html");
-          return;
+        if (previewUrl) {
+          URL.revokeObjectURL(previewUrl);
+          previewUrl = null;
         }
+      }
 
-        // Confirm the authenticated user.
-        const {
-          data: userData,
-          error: userError
-        } = await client.auth.getUser();
+      function renderProfile(profile) {
+        const fullName = profile.full_name || "IGEE ARENA PLAYER";
+        const gamingName = profile.nickname || "Player";
+        const playerId = profile.player_id || "Not assigned";
 
-        if (userError) throw userError;
+        el.playerName.textContent = fullName;
+        el.playerId.textContent = playerId;
+        el.profilePlayerId.textContent = playerId;
 
-        const user = userData && userData.user;
+        el.displayGamingName.textContent =
+          "Gaming Name: " + gamingName;
 
-        if (!user) {
-          window.location.replace("login.html");
-          return;
-        }
+        el.infoFullName.textContent = fullName;
+        el.infoGamingName.textContent = gamingName;
 
-        // Retrieve this player's profile from the profiles table.
-        const {
-          data: profile,
-          error: profileError
-        } = await client
-          .from("profiles")
-          .select(
-            "full_name, nickname, player_id, avatar_path, created_at"
-          )
-          .eq("id", user.id)
-          .maybeSingle();
-
-        if (profileError) throw profileError;
-
-        if (!profile) {
-          throw new Error(
-            "Your account is signed in, but its player profile could not be found."
-          );
-        }
-
-        // Display player information.
-        const fullName =
-          profile.full_name ||
-          user.user_metadata?.full_name ||
-          "IGEE ARENA PLAYER";
-
-        const gamingName =
-          profile.nickname || "Player";
-
-        const playerId =
-          profile.player_id || "Not assigned";
-
-        elements.playerName.textContent = fullName;
-        elements.playerId.textContent = playerId;
-        elements.profilePlayerId.textContent = playerId;
-        elements.gamingName.textContent = gamingName;
-
-        // Display membership date.
         if (profile.created_at) {
           const date = new Date(profile.created_at);
 
-          elements.memberSince.textContent =
+          el.memberSince.textContent =
             Number.isNaN(date.getTime())
               ? "Not available"
               : date.toLocaleDateString("en-NG", {
@@ -653,28 +680,215 @@
                   year: "numeric"
                 });
         } else {
-          elements.memberSince.textContent = "Not available";
+          el.memberSince.textContent = "Not available";
         }
 
-        // Load the profile picture from Supabase Storage.
-        await loadProfilePicture(profile.avatar_path);
+        displayAvatar(profile.avatar_path, fullName);
+      }
 
-        // Profile information has loaded successfully.
-        elements.profileStatus.textContent = "PROFILE CONNECTED";
-        elements.profileNotice.classList.remove("error");
-        elements.profileNotice.textContent =
-          "Your player information has been loaded securely from your IGEE ARENA account.";
+      try {
+        if (!client) {
+          throw new Error("Supabase connection is unavailable.");
+        }
 
-        console.log("IGEE ARENA: Player profile loaded successfully.");
+        const {
+          data: { user },
+          error: userError
+        } = await client.auth.getUser();
+
+        if (userError) throw userError;
+
+        if (!user) {
+          window.location.replace("login.html");
+          return;
+        }
+
+        currentUser = user;
+
+        const { data: profile, error: profileError } = await client
+          .from("profiles")
+          .select("full_name, nickname, player_id, avatar_path, created_at")
+          .eq("id", user.id)
+          .maybeSingle();
+
+        if (profileError) throw profileError;
+
+        if (!profile) {
+          throw new Error("Your player profile could not be found.");
+        }
+
+        currentProfile = profile;
+        renderProfile(profile);
+
+        el.profileStatus.textContent = "PROFILE CONNECTED";
+        showNotice(
+          "Your player information has been loaded securely. You can edit your name, gaming name and profile picture."
+        );
 
       } catch (error) {
-        console.error("IGEE ARENA profile error:", error);
+        console.error("Profile loading error:", error);
 
-        showError(
-          error.message ||
-          "Unable to load your player profile. Please refresh and try again."
+        el.profileStatus.textContent = "PROFILE ERROR";
+        showNotice(
+          error.message || "Unable to load your profile.",
+          true
         );
       }
+
+      el.editToggle.addEventListener("click", function () {
+        if (!currentProfile) return;
+        openEditor();
+      });
+
+      el.cancelButton.addEventListener("click", closeEditor);
+
+      el.avatarInput.addEventListener("change", function () {
+        const file = this.files?.[0];
+
+        if (!file) return;
+
+        const allowedTypes = [
+          "image/jpeg",
+          "image/png",
+          "image/webp"
+        ];
+
+        if (!allowedTypes.includes(file.type)) {
+          this.value = "";
+          showNotice("Please choose a JPG, PNG or WEBP image.", true);
+          return;
+        }
+
+        if (file.size > MAX_FILE_SIZE) {
+          this.value = "";
+          showNotice("Your picture must not exceed 5MB.", true);
+          return;
+        }
+
+        if (previewUrl) {
+          URL.revokeObjectURL(previewUrl);
+        }
+
+        previewUrl = URL.createObjectURL(file);
+        el.photoPreview.src = previewUrl;
+        el.photoPreview.style.display = "block";
+
+        showNotice("New profile picture selected. Save your changes to apply it.");
+      });
+
+      el.profileForm.addEventListener("submit", async function (event) {
+        event.preventDefault();
+
+        if (!currentUser || !currentProfile) return;
+
+        const fullName = el.fullNameInput.value.trim();
+        const nickname = el.nicknameInput.value.trim();
+        const imageFile = el.avatarInput.files?.[0] || null;
+
+        if (!fullName || !nickname) {
+          showNotice("Please enter both your full name and gaming name.", true);
+          return;
+        }
+
+        if (fullName.length > 80 || nickname.length > 24) {
+          showNotice("Your full name or gaming name is too long.", true);
+          return;
+        }
+
+        el.saveButton.disabled = true;
+        el.saveButton.textContent = "SAVING...";
+
+        let uploadedPath = null;
+
+        try {
+          let newAvatarPath = currentProfile.avatar_path || null;
+
+          if (imageFile) {
+            const extension = imageFile.type === "image/png"
+              ? "png"
+              : imageFile.type === "image/webp"
+                ? "webp"
+                : "jpg";
+
+            const uniqueName =
+              Date.now() + "-" +
+              Math.random().toString(36).slice(2) +
+              "." + extension;
+
+            uploadedPath = currentUser.id + "/" + uniqueName;
+
+            const { error: uploadError } = await client.storage
+              .from(BUCKET)
+              .upload(uploadedPath, imageFile, {
+                contentType: imageFile.type,
+                upsert: false
+              });
+
+            if (uploadError) throw uploadError;
+
+            newAvatarPath = uploadedPath;
+          }
+
+          const { data: updatedProfile, error: updateError } = await client
+            .from("profiles")
+            .update({
+              full_name: fullName,
+              nickname: nickname,
+              avatar_path: newAvatarPath
+            })
+            .eq("id", currentUser.id)
+            .select("full_name, nickname, player_id, avatar_path, created_at")
+            .single();
+
+          if (updateError) throw updateError;
+
+          const oldAvatarPath = currentProfile.avatar_path;
+
+          currentProfile = updatedProfile;
+          renderProfile(updatedProfile);
+
+          // Remove the previous uploaded picture after the new one is saved.
+          if (
+            imageFile &&
+            oldAvatarPath &&
+            oldAvatarPath !== uploadedPath &&
+            !/^https?:\/\//i.test(oldAvatarPath) &&
+            oldAvatarPath.startsWith(currentUser.id + "/")
+          ) {
+            const { error: deleteError } = await client.storage
+              .from(BUCKET)
+              .remove([oldAvatarPath]);
+
+            if (deleteError) {
+              console.warn("Old profile picture cleanup failed:", deleteError);
+            }
+          }
+
+          closeEditor();
+
+          showNotice("Your profile has been updated successfully.");
+
+        } catch (error) {
+          console.error("Profile update error:", error);
+
+          // Clean up a newly uploaded image if the profile update failed.
+          if (uploadedPath) {
+            await client.storage
+              .from(BUCKET)
+              .remove([uploadedPath]);
+          }
+
+          showNotice(
+            error.message || "Could not save your profile changes.",
+            true
+          );
+
+        } finally {
+          el.saveButton.disabled = false;
+          el.saveButton.textContent = "SAVE CHANGES";
+        }
+      });
+
     })();
   </script>
 
