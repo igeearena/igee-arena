@@ -541,3 +541,78 @@ begin
 end $$;
 revoke all on function public.create_public_challenge(text,numeric,text,text,uuid) from public,anon;
 grant execute on function public.create_public_challenge(text,numeric,text,text,uuid) to authenticated;
+
+
+-- Platform-published public challenge pool. The house publishes empty slots;
+-- each player independently funds their own slot when joining.
+create or replace function public.join_public_challenge(p_match_code text)
+returns jsonb language plpgsql security definer set search_path=public,pg_temp as $$
+declare c public.arena_public_challenges%rowtype; w public.wallet_accounts%rowtype; m uuid; p1 uuid; p2 uuid; nick text;
+begin
+ if auth.uid() is null then raise exception 'Sign in required'; end if;
+ select * into c from public.arena_public_challenges where match_code=upper(trim(p_match_code)) for update;
+ if not found or c.status<>'open' or c.expires_at<=now() then raise exception 'Challenge is no longer available'; end if;
+ if c.player_one_id=auth.uid() or c.player_two_id=auth.uid() then raise exception 'You already joined this challenge'; end if;
+ if c.invited_player_id is not null and c.invited_player_id<>auth.uid() then raise exception 'This challenge was created for another friend'; end if;
+ if c.visibility='friends' and c.created_by is not null and not exists(select 1 from public.player_friendships f
+  where f.player_low_id=least(auth.uid(),c.created_by) and f.player_high_id=greatest(auth.uid(),c.created_by)) then
+  raise exception 'This challenge is only for the creator’s friends'; end if;
+ select * into w from public.wallet_accounts where user_id=auth.uid() and currency='NGN' for update;
+ if not found or w.available_balance<c.stake_amount then raise exception 'Insufficient available wallet balance'; end if;
+ update public.wallet_accounts set available_balance=available_balance-c.stake_amount,
+  reserved_balance=reserved_balance+c.stake_amount,updated_at=now() where id=w.id;
+ if c.player_one_id is null then
+  update public.arena_public_challenges set player_one_id=auth.uid() where id=c.id;
+  insert into public.arena_challenge_reservations(challenge_id,player_id,wallet_id,amount)
+  values(c.id,auth.uid(),w.id,c.stake_amount);
+  insert into public.wallet_ledger(wallet_id,transaction_type,amount,available_delta,reserved_delta,match_id,idempotency_key,description)
+  values(w.id,'match_reserve',c.stake_amount,-c.stake_amount,c.stake_amount,null,
+   'public-challenge:'||c.id||':'||auth.uid(),'Stake reserved for challenge '||c.match_code);
+  return jsonb_build_object('challenge_id',c.id,'match_code',c.match_code,'status','waiting_for_opponent');
+ end if;
+ p1:=c.player_one_id;p2:=auth.uid();
+ insert into public.arena_challenge_reservations(challenge_id,player_id,wallet_id,amount)
+ values(c.id,auth.uid(),w.id,c.stake_amount);
+ insert into public.wallet_ledger(wallet_id,transaction_type,amount,available_delta,reserved_delta,match_id,idempotency_key,description)
+ values(w.id,'match_reserve',c.stake_amount,-c.stake_amount,c.stake_amount,null,
+  'public-challenge:'||c.id||':'||auth.uid(),'Stake reserved for challenge '||c.match_code);
+ insert into public.arena_matches(player_one_id,player_two_id,game_name,stake_amount,currency,match_status,funding_status,scheduled_at)
+ values(p1,p2,c.game_name,c.stake_amount,'NGN','scheduled','reserved',now()) returning id into m;
+ update public.arena_public_challenges set player_two_id=p2,status='filled',match_id=m,filled_at=now() where id=c.id;
+ update public.wallet_ledger set match_id=m where idempotency_key in
+ ('public-challenge:'||c.id||':'||p1,'public-challenge:'||c.id||':'||p2);
+ if c.created_by is not null then
+  select nickname into nick from public.profiles where id=p2;
+  insert into public.player_notifications(recipient_id,sender_id,match_id,notification_type,title,body)
+  values(p1,p2,m,'public_challenge_filled','Your challenge has been joined',
+   coalesce(nick,'Another player')||' joined your challenge '||c.match_code||'. Get ready.');
+ end if;
+ return jsonb_build_object('challenge_id',c.id,'match_code',c.match_code,'status','filled','match_id',m);
+end $$;
+
+create or replace function public.maintain_arena_challenge_pool()
+returns integer language plpgsql security definer set search_path=public,pg_temp as $$
+declare g text; s numeric; n integer:=0; code text; tries integer;
+begin
+ for g in select unnest(array['Dream League Soccer','Call of Duty Mobile','Free Fire','PUBG Mobile','Blood Strike','eFootball']) loop
+  for s in select unnest(array[1000::numeric,2000::numeric]) loop
+   if not exists(select 1 from public.arena_public_challenges c where c.created_by is null
+    and c.game_name=g and c.stake_amount=s and c.status='open' and c.expires_at>now()) then
+    tries:=0;
+    loop
+     code:='IG'||upper(substr(md5(gen_random_uuid()::text),1,6));
+     exit when not exists(select 1 from public.arena_public_challenges where match_code=code);
+     tries:=tries+1;if tries>10 then raise exception 'Could not generate platform Match ID';end if;
+    end loop;
+    insert into public.arena_public_challenges(match_code,game_name,stake_amount,currency,visibility,created_by,status,expires_at)
+    values(code,g,s,'NGN','public',null,'open',now()+interval '24 hours');
+    n:=n+1;
+   end if;
+  end loop;
+ end loop;
+ return n;
+end $$;
+revoke all on function public.maintain_arena_challenge_pool() from public,anon,authenticated;
+-- In production, schedule these two jobs with pg_cron after the migration is applied:
+-- select cron.schedule('igee-arena-maintain-public-challenge-pool','*/10 * * * *','select public.maintain_arena_challenge_pool();');
+-- select cron.schedule('igee-arena-expire-public-challenges','* * * * *','select public.expire_public_challenges();');
