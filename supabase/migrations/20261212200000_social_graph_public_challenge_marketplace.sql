@@ -296,3 +296,143 @@ revoke all on function public.send_friend_request(uuid) from public,anon;
 revoke all on function public.respond_friend_request(uuid,boolean) from public,anon;
 grant execute on function public.send_friend_request(uuid) to authenticated;
 grant execute on function public.respond_friend_request(uuid,boolean) to authenticated;
+
+
+-- Extended discovery, friend search, online presence, notifications and expiry handling.
+drop policy if exists "presence visible to signed in players" on public.player_presence;
+drop policy if exists "presence visible to self and friends" on public.player_presence;
+create policy "presence visible to self and friends" on public.player_presence
+for select to authenticated using (
+ user_id=auth.uid() or exists(select 1 from public.player_friendships f
+ where f.player_low_id=least(auth.uid(),user_id) and f.player_high_id=greatest(auth.uid(),user_id))
+);
+
+drop policy if exists "open challenges visible to players" on public.arena_public_challenges;
+drop policy if exists "visible challenges for players" on public.arena_public_challenges;
+create policy "visible challenges for players" on public.arena_public_challenges
+for select to authenticated using (
+ created_by=auth.uid() or player_one_id=auth.uid() or player_two_id=auth.uid()
+ or (status='open' and (visibility='public' or exists(
+  select 1 from public.player_friendships f where
+  f.player_low_id=least(auth.uid(),created_by) and f.player_high_id=greatest(auth.uid(),created_by)
+ )))
+);
+
+alter table public.player_notifications drop constraint if exists player_notifications_type_check;
+alter table public.player_notifications add constraint player_notifications_type_check
+check(notification_type=any(array['match_ready_ping','dls_challenge_invite','dls_challenge_accepted',
+'dls_challenge_declined','friend_request','friend_request_accepted','public_challenge_filled']));
+
+create or replace function public.list_public_challenges(p_game_name text default null,p_match_code text default null)
+returns table(challenge_id uuid,match_code text,game_name text,stake_amount numeric,visibility text,
+ creator_id uuid,creator_nickname text,player_one_id uuid,player_two_id uuid,players_joined integer,
+ status text,created_at timestamptz,expires_at timestamptz,match_id uuid)
+language plpgsql security definer set search_path=public,pg_temp as $$
+begin
+ if auth.uid() is null then raise exception 'Sign in required'; end if;
+ return query select c.id,c.match_code,c.game_name,c.stake_amount,c.visibility,c.created_by,
+ coalesce(p.nickname,'IGEE ARENA Player'),c.player_one_id,c.player_two_id,
+ ((c.player_one_id is not null)::int+(c.player_two_id is not null)::int),c.status,c.created_at,c.expires_at,c.match_id
+ from public.arena_public_challenges c left join public.profiles p on p.id=c.created_by
+ where c.status='open' and c.expires_at>now()
+ and (p_game_name is null or c.game_name=p_game_name)
+ and (p_match_code is null or c.match_code=upper(trim(p_match_code)))
+ and (c.visibility='public' or c.created_by=auth.uid() or exists(
+  select 1 from public.player_friendships f where f.player_low_id=least(auth.uid(),c.created_by)
+  and f.player_high_id=greatest(auth.uid(),c.created_by)))
+ order by c.created_at desc limit 100;
+end $$;
+
+create or replace function public.get_my_friends()
+returns table(friend_id uuid,nickname text,player_id text,presence_status text,current_game text,last_seen_at timestamptz)
+language plpgsql security definer set search_path=public,pg_temp as $$
+begin
+ if auth.uid() is null then raise exception 'Sign in required'; end if;
+ return query select p.id,p.nickname,p.player_id,
+ case when pr.updated_at<now()-interval '2 minutes' then 'offline' else coalesce(pr.presence_status,'offline') end,
+ case when pr.updated_at<now()-interval '2 minutes' then null else pr.current_game end,pr.last_seen_at
+ from public.player_friendships f
+ join public.profiles p on p.id=case when f.player_low_id=auth.uid() then f.player_high_id else f.player_low_id end
+ left join public.player_presence pr on pr.user_id=p.id
+ where f.player_low_id=auth.uid() or f.player_high_id=auth.uid()
+ order by (case when pr.updated_at>=now()-interval '2 minutes' then 0 else 1 end),p.nickname;
+end $$;
+
+create or replace function public.search_arena_players(p_search text)
+returns table(player_uuid uuid,nickname text,player_code text)
+language plpgsql security definer set search_path=public,pg_temp as $$
+declare q text:=trim(coalesce(p_search,''));
+begin
+ if auth.uid() is null then raise exception 'Sign in required'; end if;
+ if length(q)<3 then raise exception 'Enter at least 3 characters'; end if;
+ return query select p.id,p.nickname,p.player_id from public.profiles p
+ where p.id<>auth.uid() and ((q ~ '^[0-9]+$' and p.player_id=q)
+ or (q !~ '^[0-9]+$' and p.nickname ilike '%'||left(q,40)||'%'))
+ and not exists(select 1 from public.player_friendships f where
+ f.player_low_id=least(auth.uid(),p.id) and f.player_high_id=greatest(auth.uid(),p.id))
+ order by p.nickname limit 20;
+end $$;
+
+create or replace function public.get_my_friend_requests()
+returns table(request_id uuid,direction text,other_player_id uuid,other_nickname text,other_player_code text,created_at timestamptz)
+language plpgsql security definer set search_path=public,pg_temp as $$
+begin
+ if auth.uid() is null then raise exception 'Sign in required'; end if;
+ return query
+ select r.id,'incoming'::text,p.id,p.nickname,p.player_id,r.created_at
+ from public.player_friend_requests r join public.profiles p on p.id=r.sender_id
+ where r.recipient_id=auth.uid() and r.status='pending'
+ union all
+ select r.id,'outgoing'::text,p.id,p.nickname,p.player_id,r.created_at
+ from public.player_friend_requests r join public.profiles p on p.id=r.recipient_id
+ where r.sender_id=auth.uid() and r.status='pending' order by 6 desc;
+end $$;
+
+create or replace function public.cancel_public_challenge(p_challenge_id uuid)
+returns boolean language plpgsql security definer set search_path=public,pg_temp as $$
+declare c public.arena_public_challenges%rowtype; r public.arena_challenge_reservations%rowtype;
+begin
+ if auth.uid() is null then raise exception 'Sign in required'; end if;
+ select * into c from public.arena_public_challenges where id=p_challenge_id for update;
+ if not found or c.created_by<>auth.uid() or c.status<>'open' then raise exception 'Open challenge not found'; end if;
+ select * into r from public.arena_challenge_reservations where challenge_id=c.id and player_id=auth.uid() and status='reserved' for update;
+ if found then
+  update public.wallet_accounts set available_balance=available_balance+r.amount,reserved_balance=reserved_balance-r.amount,updated_at=now() where id=r.wallet_id;
+  update public.arena_challenge_reservations set status='released' where id=r.id;
+  insert into public.wallet_ledger(wallet_id,transaction_type,amount,available_delta,reserved_delta,match_id,idempotency_key,description)
+  values(r.wallet_id,'match_release',r.amount,r.amount,-r.amount,null,'public-challenge-cancel:'||c.id||':'||auth.uid(),
+  'Refund for cancelled challenge '||c.match_code);
+ end if;
+ update public.arena_public_challenges set status='cancelled' where id=c.id;
+ return true;
+end $$;
+
+create or replace function public.expire_public_challenges()
+returns integer language plpgsql security definer set search_path=public,pg_temp as $$
+declare c record; r record; v_count integer:=0;
+begin
+ for c in select * from public.arena_public_challenges where status='open' and expires_at<=now() for update skip locked loop
+  for r in select * from public.arena_challenge_reservations where challenge_id=c.id and status='reserved' for update loop
+   update public.wallet_accounts set available_balance=available_balance+r.amount,reserved_balance=reserved_balance-r.amount,updated_at=now() where id=r.wallet_id;
+   update public.arena_challenge_reservations set status='released' where id=r.id;
+   insert into public.wallet_ledger(wallet_id,transaction_type,amount,available_delta,reserved_delta,match_id,idempotency_key,description)
+   values(r.wallet_id,'match_release',r.amount,r.amount,-r.amount,null,'public-challenge-expire:'||c.id||':'||r.player_id,
+   'Refund for expired challenge '||c.match_code) on conflict(idempotency_key) do nothing;
+  end loop;
+  update public.arena_public_challenges set status='expired' where id=c.id;
+  v_count:=v_count+1;
+ end loop;
+ return v_count;
+end $$;
+
+revoke all on function public.list_public_challenges(text,text) from public,anon;
+revoke all on function public.get_my_friends() from public,anon;
+revoke all on function public.search_arena_players(text) from public,anon;
+revoke all on function public.get_my_friend_requests() from public,anon;
+revoke all on function public.cancel_public_challenge(uuid) from public,anon;
+revoke all on function public.expire_public_challenges() from public,anon,authenticated;
+grant execute on function public.list_public_challenges(text,text) to authenticated;
+grant execute on function public.get_my_friends() to authenticated;
+grant execute on function public.search_arena_players(text) to authenticated;
+grant execute on function public.get_my_friend_requests() to authenticated;
+grant execute on function public.cancel_public_challenge(uuid) to authenticated;
