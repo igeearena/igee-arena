@@ -417,6 +417,25 @@
 
   </main>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase.js"></script>
+  <script>
+    (async function checkWalletAccess(){
+      const db=window.igeeSupabase;
+      if(!db){document.body.innerHTML="Wallet connection unavailable.";return;}
+      const {data:{user},error:userError}=await db.auth.getUser();
+      if(userError||!user){location.replace("login.html");return;}
+      const {data,error}=await db.rpc("get_my_account_access");
+      if(error){console.error(error);return;}
+      if(data?.[0]?.is_frozen){
+        const note=document.createElement("div");note.className="notice";
+        note.textContent="FROZEN ACCOUNT — Finance is view-only. You can view available balance and transaction history, but deposits and withdrawals are not permitted.";
+        document.querySelector(".balance-card").after(note);
+        document.querySelector(".actions").hidden=true;
+        document.querySelectorAll(".section-title").forEach(title=>{const label=title.textContent.toUpperCase();if(label.includes("DEPOSIT")||label.includes("WITHDRAW")){title.hidden=true;if(title.nextElementSibling)title.nextElementSibling.hidden=true;}});
+      }
+    })().catch(error=>console.error("Wallet access check failed:",error));
+  </script>
   <script>
     document.getElementById("year").textContent =
       new Date().getFullYear();
