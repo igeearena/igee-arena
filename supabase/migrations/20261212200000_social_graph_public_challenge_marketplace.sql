@@ -436,3 +436,108 @@ grant execute on function public.get_my_friends() to authenticated;
 grant execute on function public.search_arena_players(text) to authenticated;
 grant execute on function public.get_my_friend_requests() to authenticated;
 grant execute on function public.cancel_public_challenge(uuid) to authenticated;
+
+
+-- Optional single-friend targeting for private friend challenges.
+alter table public.arena_public_challenges
+ add column if not exists invited_player_id uuid references public.profiles(id) on delete set null;
+
+drop policy if exists "visible challenges for players" on public.arena_public_challenges;
+create policy "visible challenges for players" on public.arena_public_challenges
+for select to authenticated using (
+ created_by=auth.uid() or player_one_id=auth.uid() or player_two_id=auth.uid() or invited_player_id=auth.uid()
+ or (status='open' and visibility='public')
+ or (status='open' and visibility='friends' and created_by is not null and exists(
+  select 1 from public.player_friendships f where f.player_low_id=least(auth.uid(),created_by)
+  and f.player_high_id=greatest(auth.uid(),created_by)))
+);
+
+create or replace function public.create_public_challenge(
+ p_game_name text,p_stake_amount numeric,p_visibility text default 'public',
+ p_rules text default null,p_invited_player_id uuid default null
+) returns jsonb language plpgsql security definer set search_path=public,pg_temp as $$
+declare w public.wallet_accounts%rowtype; c public.arena_public_challenges%rowtype; code text; tries integer:=0;
+begin
+ if auth.uid() is null then raise exception 'Sign in required'; end if;
+ if p_game_name not in ('Dream League Soccer','Call of Duty Mobile','Free Fire','PUBG Mobile','Blood Strike','eFootball') then raise exception 'Game is not available yet'; end if;
+ if p_stake_amount<1000 or p_stake_amount<>trunc(p_stake_amount) then raise exception 'Minimum stake is ₦1,000'; end if;
+ if p_visibility not in ('public','friends') then raise exception 'Invalid visibility'; end if;
+ if p_invited_player_id is not null and (p_visibility<>'friends' or p_invited_player_id=auth.uid() or not exists(
+  select 1 from public.player_friendships f where f.player_low_id=least(auth.uid(),p_invited_player_id)
+  and f.player_high_id=greatest(auth.uid(),p_invited_player_id))) then raise exception 'Choose one of your accepted friends'; end if;
+ select * into w from public.wallet_accounts where user_id=auth.uid() and currency='NGN' for update;
+ if not found or w.available_balance<p_stake_amount then raise exception 'Insufficient available wallet balance'; end if;
+ loop
+  code:='IG'||upper(substr(md5(gen_random_uuid()::text),1,6));
+  exit when not exists(select 1 from public.arena_public_challenges where match_code=code);
+  tries:=tries+1;if tries>10 then raise exception 'Could not generate Match ID';end if;
+ end loop;
+ insert into public.arena_public_challenges(match_code,game_name,stake_amount,visibility,created_by,player_one_id,invited_player_id,rules)
+ values(code,p_game_name,p_stake_amount,p_visibility,auth.uid(),auth.uid(),p_invited_player_id,left(p_rules,500)) returning * into c;
+ update public.wallet_accounts set available_balance=available_balance-p_stake_amount,
+ reserved_balance=reserved_balance+p_stake_amount,updated_at=now() where id=w.id;
+ insert into public.arena_challenge_reservations(challenge_id,player_id,wallet_id,amount) values(c.id,auth.uid(),w.id,p_stake_amount);
+ insert into public.wallet_ledger(wallet_id,transaction_type,amount,available_delta,reserved_delta,match_id,idempotency_key,description)
+ values(w.id,'match_reserve',p_stake_amount,-p_stake_amount,p_stake_amount,null,
+ 'public-challenge:'||c.id||':'||auth.uid(),'Stake reserved for challenge '||code);
+ if p_invited_player_id is not null then
+  insert into public.player_notifications(recipient_id,sender_id,notification_type,title,body)
+  values(p_invited_player_id,auth.uid(),'dls_challenge_invite','Friend challenge invitation',
+  'You have been invited to join challenge '||code||'. Search using its Match ID.');
+ end if;
+ return jsonb_build_object('challenge_id',c.id,'match_code',code,'status','open');
+end $$;
+
+create or replace function public.list_public_challenges(p_game_name text default null,p_match_code text default null)
+returns table(challenge_id uuid,match_code text,game_name text,stake_amount numeric,visibility text,
+ creator_id uuid,creator_nickname text,player_one_id uuid,player_two_id uuid,players_joined integer,
+ status text,created_at timestamptz,expires_at timestamptz,match_id uuid)
+language plpgsql security definer set search_path=public,pg_temp as $$
+begin
+ if auth.uid() is null then raise exception 'Sign in required'; end if;
+ return query select c.id,c.match_code,c.game_name,c.stake_amount,c.visibility,c.created_by,
+ coalesce(p.nickname,'IGEE ARENA Player'),c.player_one_id,c.player_two_id,
+ ((c.player_one_id is not null)::int+(c.player_two_id is not null)::int),c.status,c.created_at,c.expires_at,c.match_id
+ from public.arena_public_challenges c left join public.profiles p on p.id=c.created_by
+ where c.status='open' and c.expires_at>now() and (p_game_name is null or c.game_name=p_game_name)
+ and (p_match_code is null or c.match_code=upper(trim(p_match_code)))
+ and (c.visibility='public' or c.created_by=auth.uid() or c.invited_player_id=auth.uid() or exists(
+  select 1 from public.player_friendships f where f.player_low_id=least(auth.uid(),c.created_by)
+  and f.player_high_id=greatest(auth.uid(),c.created_by)))
+ order by c.created_at desc limit 100;
+end $$;
+
+create or replace function public.join_public_challenge(p_match_code text)
+returns jsonb language plpgsql security definer set search_path=public,pg_temp as $$
+declare c public.arena_public_challenges%rowtype; w public.wallet_accounts%rowtype; m uuid; p1 uuid; p2 uuid; nick text;
+begin
+ if auth.uid() is null then raise exception 'Sign in required'; end if;
+ select * into c from public.arena_public_challenges where match_code=upper(trim(p_match_code)) for update;
+ if not found or c.status<>'open' or c.expires_at<=now() then raise exception 'Challenge is no longer available'; end if;
+ if c.player_one_id=auth.uid() or c.player_two_id=auth.uid() then raise exception 'You already joined this challenge'; end if;
+ if c.invited_player_id is not null and c.invited_player_id<>auth.uid() then raise exception 'This challenge was created for another friend'; end if;
+ if c.visibility='friends' and c.created_by is not null and not exists(select 1 from public.player_friendships f
+  where f.player_low_id=least(auth.uid(),c.created_by) and f.player_high_id=greatest(auth.uid(),c.created_by)) then
+  raise exception 'This challenge is only for the creator’s friends'; end if;
+ select * into w from public.wallet_accounts where user_id=auth.uid() and currency='NGN' for update;
+ if not found or w.available_balance<c.stake_amount then raise exception 'Insufficient available wallet balance'; end if;
+ update public.wallet_accounts set available_balance=available_balance-c.stake_amount,
+ reserved_balance=reserved_balance+c.stake_amount,updated_at=now() where id=w.id;
+ p1:=c.player_one_id;p2:=auth.uid();
+ insert into public.arena_challenge_reservations(challenge_id,player_id,wallet_id,amount) values(c.id,auth.uid(),w.id,c.stake_amount);
+ insert into public.wallet_ledger(wallet_id,transaction_type,amount,available_delta,reserved_delta,match_id,idempotency_key,description)
+ values(w.id,'match_reserve',c.stake_amount,-c.stake_amount,c.stake_amount,null,
+ 'public-challenge:'||c.id||':'||auth.uid(),'Stake reserved for challenge '||c.match_code);
+ insert into public.arena_matches(player_one_id,player_two_id,game_name,stake_amount,currency,match_status,funding_status,scheduled_at)
+ values(p1,p2,c.game_name,c.stake_amount,'NGN','scheduled','reserved',now()) returning id into m;
+ update public.arena_public_challenges set player_two_id=p2,status='filled',match_id=m,filled_at=now() where id=c.id;
+ update public.wallet_ledger set match_id=m where idempotency_key in
+ ('public-challenge:'||c.id||':'||p1,'public-challenge:'||c.id||':'||p2);
+ select nickname into nick from public.profiles where id=p2;
+ insert into public.player_notifications(recipient_id,sender_id,match_id,notification_type,title,body)
+ values(p1,p2,m,'public_challenge_filled','Your challenge has been joined',
+ coalesce(nick,'Another player')||' joined your challenge '||c.match_code||'. Get ready.');
+ return jsonb_build_object('challenge_id',c.id,'match_code',c.match_code,'status','filled','match_id',m);
+end $$;
+revoke all on function public.create_public_challenge(text,numeric,text,text,uuid) from public,anon;
+grant execute on function public.create_public_challenge(text,numeric,text,text,uuid) to authenticated;
