@@ -53,7 +53,7 @@
 
       item.append(heading, body, time);
       item.addEventListener("click", async () => {
-        if (row.match_id || row.challenge_id) {
+        if (row.match_id || row.challenge_id || row.notification_type === "friend_request" || row.notification_type === "friend_request_accepted") {
           const { error } = await client
             .from("player_notifications")
             .update({ read_at: new Date().toISOString() })
@@ -68,6 +68,8 @@
           } else if (row.challenge_id) {
             window.location.href = "challenges.html?challenge_id=" +
               encodeURIComponent(row.challenge_id);
+          } else if (row.notification_type === "friend_request" || row.notification_type === "friend_request_accepted") {
+            window.location.href = "friends.html";
           }
       });
       list.appendChild(item);
@@ -85,7 +87,7 @@
 
       const { data, error } = await client
         .from("player_notifications")
-        .select("id,title,body,match_id,challenge_id,created_at,read_at")
+        .select("id,title,body,notification_type,match_id,challenge_id,created_at,read_at")
         .eq("recipient_id", currentUserId)
         .order("created_at", { ascending: false })
         .limit(20);
