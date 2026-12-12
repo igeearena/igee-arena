@@ -1,4 +1,41 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080817"><title>Private Messages | IGEE ARENA"><link rel="stylesheet" href="css/style.css">
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080817">
+<title>Private Messages | IGEE ARENA</title><link rel="stylesheet" href="css/style.css">
 <style>
-*{box-sizing:border-box}body{margin:0;background:#080817;color:#fff;font-family:Arial,sans-serif}.page{max-width:1050px;margin:auto;padding:16px}.head{display:flex;justify-content:space-between;align-items:center;padding:12px 0 18px;border-bottom:1px solid #292943}.brand{font-weight:900;text-decoration:none;color:#fff}.brand span{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:9px;background:linear-gradient(135deg,#8b5cf6,#397bff);margin-right:8px}.back{color:#c5b5ff;text-decoration:none;font-size:12px;font-weight:bold}.layout{display:grid;grid-template-columns:1fr;gap:12px;margin-top:18px}.panel{background:#111126;border:1px solid #292943;border-radius:12px;padding:14px}.panel h2{font-size:15px;margin:0 0 12px}.conversation{display:block;width:100%;text-align:left;padding:12px;border:1px solid #292943;border-radius:8px;background:#09091a;color:#fff;margin:7px 0;cursor:pointer}.conversation.active{border-color:#8b5cf6;background:#21183a}.conversation strong{display:block;font-size:12px}.conversation small{display:block;color:#aaaac5;font-size:10px;margin-top:5px}.chat-head{padding:10px 0;border-bottom:1px solid #292943;font-size:13px;font-weight:bold}.messages{height:55vh;min-height:300px;overflow:auto;display:flex;flex-direction:column;gap:9px;padding:12px 0}.bubble{max-width:82%;padding:10px 12px;border-radius:12px;background:#20203b;font-size:12px;line-height:1.55;overflow-wrap:anywhere}.bubble.mine{align-self:flex-end;background:#49317a}.bubble small{display:block;font-size:9px;opacity:.7;margin-top:5px}.send{display:flex;gap:8px}.send textarea{flex:1;resize:none;min-width:0;min-height:44px;max-height:110px;padding:12px;border:1px solid #39305f;border-radius:8px;background:#09091a;color:#fff}.btn{padding:12px 15px;border:0;border-radius:8px;background:linear-gradient(120deg,#8b5cf6,#397bff);color:#fff;font-size:11px;font-weight:bold}.empty{padding:20px;text-align:center;color:#aaaac5;font-size:12px;line-height:1.6}.note{color:#aaaac5;font-size:10px;margin-top:9px}@media(min-width:760px){.layout{grid-template-columns:300px 1fr}}
-</style></head><body><main class="page"><header class="head"><a class="brand" href="dashboard.html"><span>IA</span>IGEE ARENA</a><a class="back" href="friends.html">FRIENDS →</a></header><section class="layout"><aside class="panel"><h2>YOUR CONVERSATIONS</h2><div id="conversationList" class="empty">Loading conversations…</div></aside><section class="panel"><div id="chatTitle" class="chat-head">Select a friend to start chatting</div><div id="messageList" class="messages"><div class="empty">Your private conversations will appear here.</div></div><form id="sendForm" class="send"><textarea id="messageBody" maxlength="2000" placeholder="Write a private message…" disabled></textarea><button class="btn" id="sendButton" disabled>SEND</button></form><p class="note">Private messages are visible only to the two friends in this conversation.</p></section></section></main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="js/supabase.js"></script><script src="js/messages.js"></script></body></html>
+:root{color-scheme:dark}html,body{min-height:100%;background:#080817!important;color:#fff!important}body{margin:0;font-family:Arial,sans-serif}
+.messages-page{width:min(1100px,100%);min-height:100vh;margin:auto;padding:16px;background:#080817}
+.messages-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0 18px;border-bottom:1px solid #292943}
+.messages-brand{display:flex;align-items:center;gap:10px;color:#fff;font-weight:900;text-decoration:none}
+.messages-brand-mark{display:grid;place-items:center;width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#8b5cf6,#397bff)}
+.messages-back{color:#c5b5ff;font-size:12px;font-weight:bold;text-decoration:none}
+.messages-heading{padding:24px 0 8px}.messages-heading h1{margin:0 0 6px;font-size:clamp(24px,5vw,32px)}.messages-heading p{margin:0;color:#aaaac5;font-size:12px;line-height:1.6}
+.messages-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:16px}
+.messages-panel{min-width:0;padding:15px;border:1px solid #292943;border-radius:13px;background:#111126}
+.messages-panel h2{margin:0 0 12px;color:#e9e2ff;font-size:14px}
+.conversation{display:block;width:100%;margin:7px 0;padding:13px;text-align:left;border:1px solid #292943;border-radius:9px;background:#09091a;color:#fff;cursor:pointer}
+.conversation.active{border-color:#8b5cf6;background:#21183a}.conversation strong{display:block;font-size:12px}.conversation small{display:block;margin-top:5px;color:#aaaac5;font-size:10px}
+.chat-head{min-height:34px;padding:4px 0 12px;border-bottom:1px solid #292943;color:#e7ddff;font-size:13px;font-weight:bold}
+.messages-list{height:clamp(300px,52vh,560px);overflow:auto;display:flex;flex-direction:column;gap:10px;padding:14px 0}
+.bubble{max-width:84%;padding:11px 13px;border:1px solid #34304e;border-radius:13px 13px 13px 4px;background:#20203b;color:#fff;font-size:12px;line-height:1.6;overflow-wrap:anywhere;white-space:pre-wrap}
+.bubble.mine{align-self:flex-end;border-color:#60439a;border-radius:13px 13px 4px 13px;background:#49317a}.bubble small{display:block;margin-top:5px;opacity:.7;font-size:9px}
+.empty{padding:24px 12px;text-align:center;color:#aaaac5;font-size:12px;line-height:1.7}
+.send-form{display:flex;align-items:flex-end;gap:9px}.send-form textarea{flex:1;min-width:0;min-height:46px;max-height:120px;resize:vertical;padding:12px;border:1px solid #39305f;border-radius:9px;outline:none;background:#09091a;color:#fff;font:12px Arial,sans-serif}
+.send-form textarea:focus{border-color:#8b5cf6}.send-form textarea::placeholder{color:#85839f}
+.send-button{min-height:46px;padding:0 18px;border:0;border-radius:9px;background:linear-gradient(120deg,#8b5cf6,#397bff);color:#fff;font-size:11px;font-weight:900;cursor:pointer}
+.send-button:disabled,.send-form textarea:disabled{opacity:.5;cursor:not-allowed}.messages-note{margin:10px 0 0;color:#85839f;font-size:10px;line-height:1.5}
+@media(min-width:760px){.messages-layout{grid-template-columns:300px minmax(0,1fr);align-items:start}}
+@media(max-width:420px){.messages-page{padding:12px}.messages-panel{padding:12px}.send-button{padding:0 13px}}
+</style></head>
+<body>
+<main class="messages-page">
+<header class="messages-head"><a class="messages-brand" href="dashboard.html"><span class="messages-brand-mark">IA</span>IGEE ARENA</a><a class="messages-back" href="friends.html">FRIENDS →</a></header>
+<section class="messages-heading"><h1>PRIVATE MESSAGES</h1><p>Chat directly with your accepted IGEE ARENA friends.</p></section>
+<section class="messages-layout">
+<aside class="messages-panel"><h2>YOUR CONVERSATIONS</h2><div id="conversationList" class="empty">Loading conversations…</div></aside>
+<section class="messages-panel"><div id="chatTitle" class="chat-head">SELECT A FRIEND TO START CHATTING</div><div id="messageList" class="messages-list"><div class="empty">Your private conversations will appear here.</div></div>
+<form id="sendForm" class="send-form"><textarea id="messageBody" maxlength="2000" placeholder="Write a private message…" disabled></textarea><button class="send-button" id="sendButton" type="submit" disabled>SEND</button></form>
+<p class="messages-note">Private messages are visible only to the two friends in this conversation.</p></section></section></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="js/supabase.js"></script><script src="js/messages.js"></script>
+</body></html>
