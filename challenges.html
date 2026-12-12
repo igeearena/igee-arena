@@ -457,6 +457,12 @@
       </form>
     </section>
 
+    <h2 class="section-title">YOUR READY MATCH ROOMS</h2>
+    <p class="form-help">Open your real 1v1 or team room here. Every participant must enable AI Spectator before a match can start.</p>
+    <section class="challenge-list" id="spectatorRoomList" aria-live="polite">
+      <div class="empty-state">Loading your match rooms…</div>
+    </section>
+
     <h2 class="section-title">YOUR CHALLENGES</h2>
 
     <div class="tabs" role="group" aria-label="Filter challenges">
@@ -497,6 +503,9 @@
 
   </main>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase.js"></script>
+  <script src="js/my-spectator-rooms.js"></script>
   <script>
     document.getElementById("year").textContent =
       new Date().getFullYear();
