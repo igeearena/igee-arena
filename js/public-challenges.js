@@ -85,8 +85,8 @@
  document.getElementById("refreshButton").addEventListener("click",()=>load().catch(e=>showEmpty(e.message)));
  tabs.forEach(t=>t.addEventListener("click",()=>{visibilityFilter=t.dataset.filter;tabs.forEach(x=>x.classList.toggle("active",x===t));load().catch(e=>showEmpty(e.message))}));
  const initialCode=new URLSearchParams(location.search).get("match_id");
- if(initialCode){search.value=initialCode.toUpperCase();searchButton.click()}
- initialize().catch(e=>{console.error(e);showEmpty(e.message||"Unable to load challenges.")});
+ if(initialCode)search.value=initialCode.toUpperCase();
+ initialize().then(()=>{if(initialCode)return load(initialCode.toUpperCase())}).catch(e=>{console.error(e);showEmpty(e.message||"Unable to load challenges.")});
  refreshTimer=window.setInterval(()=>{if(!document.hidden&&userId)load().catch(console.error)},15000);
  window.addEventListener("beforeunload",()=>clearInterval(refreshTimer));
 })();
