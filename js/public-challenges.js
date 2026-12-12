@@ -11,6 +11,8 @@
  const tabs=[...document.querySelectorAll(".tab")];
  if(!client||!list||!form)return;
  let userId=null,visibilityFilter="all",busy=false,refreshTimer=null;
+ const invitedFriendId=new URLSearchParams(location.search).get("friend_id");
+ if(invitedFriendId){document.getElementById("visibility").value="friends";document.getElementById("visibility").disabled=true;}
  function showMessage(text,error){message.style.display="block";message.textContent=text;message.classList.toggle("error",!!error)}
  function make(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e}
  function showEmpty(text){list.replaceChildren(make("div","empty",text))}
@@ -65,9 +67,9 @@
    if(!Number.isInteger(stake)||stake<1000){showMessage("The minimum challenge stake is ₦1,000.",true);return}
    busy=true;createButton.disabled=true;createButton.textContent="PUBLISHING…";message.style.display="none";
    try{
-     const {data,error}=await client.rpc("create_public_challenge",{p_game_name:game,p_stake_amount:stake,p_visibility:document.getElementById("visibility").value,p_rules:document.getElementById("challengeRules").value.trim()||null});
+     const {data,error}=await client.rpc("create_public_challenge",{p_game_name:game,p_stake_amount:stake,p_visibility:document.getElementById("visibility").value,p_rules:document.getElementById("challengeRules").value.trim()||null,p_invited_player_id:invitedFriendId||null});
      if(error)throw error;
-     showMessage("Challenge published. Share this Match ID with your friend: "+data.match_code,false);
+     showMessage((invitedFriendId?"Friend-only challenge invitation sent. ":"Challenge published. ")+"Match ID: "+data.match_code,false);
      form.reset();await load();
    }catch(err){showMessage(err.message||"Could not publish challenge.",true)}
    finally{busy=false;createButton.disabled=false;createButton.textContent="PUBLISH CHALLENGE"}
