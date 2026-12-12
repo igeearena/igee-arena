@@ -616,3 +616,94 @@ revoke all on function public.maintain_arena_challenge_pool() from public,anon,a
 -- In production, schedule these two jobs with pg_cron after the migration is applied:
 -- select cron.schedule('igee-arena-maintain-public-challenge-pool','*/10 * * * *','select public.maintain_arena_challenge_pool();');
 -- select cron.schedule('igee-arena-expire-public-challenges','* * * * *','select public.expire_public_challenges();');
+
+
+-- Friend-only private messaging.
+create table if not exists public.arena_private_conversations (
+ id uuid primary key default gen_random_uuid(),
+ player_low_id uuid not null references public.profiles(id) on delete cascade,
+ player_high_id uuid not null references public.profiles(id) on delete cascade,
+ created_at timestamptz not null default now(),updated_at timestamptz not null default now(),
+ constraint arena_private_conversations_ordered check(player_low_id<player_high_id),
+ constraint arena_private_conversations_unique_pair unique(player_low_id,player_high_id)
+);
+create table if not exists public.arena_private_messages (
+ id uuid primary key default gen_random_uuid(),
+ conversation_id uuid not null references public.arena_private_conversations(id) on delete cascade,
+ sender_id uuid not null references public.profiles(id) on delete cascade,
+ body text not null check(length(trim(body)) between 1 and 2000),
+ created_at timestamptz not null default now(),read_at timestamptz
+);
+create index if not exists arena_private_messages_conversation_idx on public.arena_private_messages(conversation_id,created_at desc);
+alter table public.arena_private_conversations enable row level security;
+alter table public.arena_private_messages enable row level security;
+drop policy if exists "conversation members can read" on public.arena_private_conversations;
+create policy "conversation members can read" on public.arena_private_conversations
+ for select to authenticated using(auth.uid()=player_low_id or auth.uid()=player_high_id);
+drop policy if exists "conversation participants read messages" on public.arena_private_messages;
+create policy "conversation participants read messages" on public.arena_private_messages
+ for select to authenticated using(exists(select 1 from public.arena_private_conversations c where c.id=conversation_id
+ and (c.player_low_id=auth.uid() or c.player_high_id=auth.uid())));
+revoke all on public.arena_private_conversations,public.arena_private_messages from anon;
+grant select on public.arena_private_conversations,public.arena_private_messages to authenticated;
+
+create or replace function public.get_or_create_private_conversation(p_friend_id uuid)
+returns uuid language plpgsql security definer set search_path=public,pg_temp as $$
+declare v_id uuid;
+begin
+ if auth.uid() is null then raise exception 'Sign in required'; end if;
+ if p_friend_id is null or p_friend_id=auth.uid() then raise exception 'Choose a friend'; end if;
+ if not exists(select 1 from public.player_friendships f where f.player_low_id=least(auth.uid(),p_friend_id)
+ and f.player_high_id=greatest(auth.uid(),p_friend_id)) then raise exception 'Private chat is only available between accepted friends'; end if;
+ insert into public.arena_private_conversations(player_low_id,player_high_id)
+ values(least(auth.uid(),p_friend_id),greatest(auth.uid(),p_friend_id))
+ on conflict(player_low_id,player_high_id) do update set updated_at=public.arena_private_conversations.updated_at
+ returning id into v_id;
+ return v_id;
+end $$;
+
+create or replace function public.send_private_message(p_conversation_id uuid,p_body text)
+returns uuid language plpgsql security definer set search_path=public,pg_temp as $$
+declare v_id uuid;
+begin
+ if auth.uid() is null then raise exception 'Sign in required'; end if;
+ if length(trim(coalesce(p_body,'')))<1 or length(p_body)>2000 then raise exception 'Message must be between 1 and 2,000 characters'; end if;
+ if not exists(select 1 from public.arena_private_conversations c where c.id=p_conversation_id
+ and (c.player_low_id=auth.uid() or c.player_high_id=auth.uid())) then raise exception 'Conversation not found'; end if;
+ insert into public.arena_private_messages(conversation_id,sender_id,body)
+ values(p_conversation_id,auth.uid(),trim(p_body)) returning id into v_id;
+ update public.arena_private_conversations set updated_at=now() where id=p_conversation_id;
+ return v_id;
+end $$;
+
+create or replace function public.list_my_private_conversations()
+returns table(conversation_id uuid,friend_id uuid,friend_nickname text,last_message text,last_message_at timestamptz)
+language plpgsql security definer set search_path=public,pg_temp as $$
+begin
+ if auth.uid() is null then raise exception 'Sign in required'; end if;
+ return query select c.id,p.id,p.nickname,m.body,m.created_at
+ from public.arena_private_conversations c
+ join public.profiles p on p.id=case when c.player_low_id=auth.uid() then c.player_high_id else c.player_low_id end
+ left join lateral(select body,created_at from public.arena_private_messages x where x.conversation_id=c.id order by x.created_at desc limit 1)m on true
+ where c.player_low_id=auth.uid() or c.player_high_id=auth.uid() order by c.updated_at desc;
+end $$;
+
+create or replace function public.mark_private_messages_read(p_conversation_id uuid)
+returns integer language plpgsql security definer set search_path=public,pg_temp as $$
+declare n integer;
+begin
+ if auth.uid() is null then raise exception 'Sign in required'; end if;
+ if not exists(select 1 from public.arena_private_conversations c where c.id=p_conversation_id
+ and (c.player_low_id=auth.uid() or c.player_high_id=auth.uid())) then raise exception 'Conversation not found'; end if;
+ update public.arena_private_messages set read_at=now()
+ where conversation_id=p_conversation_id and sender_id<>auth.uid() and read_at is null;
+ get diagnostics n=row_count;return n;
+end $$;
+revoke all on function public.get_or_create_private_conversation(uuid) from public,anon;
+revoke all on function public.send_private_message(uuid,text) from public,anon;
+revoke all on function public.list_my_private_conversations() from public,anon;
+revoke all on function public.mark_private_messages_read(uuid) from public,anon;
+grant execute on function public.get_or_create_private_conversation(uuid) to authenticated;
+grant execute on function public.send_private_message(uuid,text) to authenticated;
+grant execute on function public.list_my_private_conversations() to authenticated;
+grant execute on function public.mark_private_messages_read(uuid) to authenticated;
