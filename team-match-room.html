@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#080817">
+  <meta name="description" content="IGEE ARENA team match AI spectator consent room.">
+  <title>Team Match Room | IGEE ARENA</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    * { box-sizing:border-box; }
+    body { margin:0; background:#080817; color:#fff; font-family:Arial,sans-serif; }
+    a { color:inherit; text-decoration:none; }
+    .page { max-width:850px; margin:auto; padding:20px; }
+    .header { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 0 22px; border-bottom:1px solid #292943; }
+    .brand { display:flex; align-items:center; gap:10px; font-weight:900; }
+    .brand-mark { width:38px; height:38px; display:grid; place-items:center; border-radius:10px; background:linear-gradient(135deg,#8b5cf6,#397bff); }
+    .back-link { color:#c5b5ff; font-size:12px; font-weight:bold; }
+    .hero { padding:32px 0 20px; }
+    .hero h1 { font-size:30px; margin:10px 0; }
+    .hero p { color:#aaaac5; font-size:13px; line-height:1.7; }
+    .panel { padding:18px; background:#111126; border:1px solid #292943; border-radius:12px; margin:16px 0; }
+    .match-status { display:inline-block; padding:7px 11px; border-radius:5px; background:#302451; color:#d4c5ff; font-size:10px; font-weight:bold; letter-spacing:1px; }
+    .status-box { padding:15px; margin-top:15px; border-radius:9px; background:#21183a; border:1px solid #6546a4; color:#e0d5ff; font-size:12px; line-height:1.7; }
+    .primary-btn,.secondary-btn { width:100%; padding:14px; margin-top:9px; border-radius:8px; font-size:12px; font-weight:bold; cursor:pointer; }
+    .primary-btn { border:0; background:linear-gradient(135deg,#8b5cf6,#397bff); color:white; }
+    .secondary-btn { background:#302451; border:1px solid #6546a4; color:#e4d9ff; }
+    button:disabled { opacity:.5; cursor:not-allowed; }
+    .spectator-participants { display:grid; gap:10px; margin:14px 0; }
+    .spectator-player { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:13px; background:#080817; border:1px solid #39305f; border-radius:9px; }
+    .spectator-player strong { font-size:13px; }
+    .spectator-player span { color:#9292ae; font-size:10px; }
+    .spectator-pill { padding:6px 9px; border-radius:20px; font-size:9px; letter-spacing:.4px; }
+    .spectator-pill.enabled { background:#123625; color:#b9f5d3; border:1px solid #287a50; }
+    .spectator-pill.pending { background:#392c17; color:#ffe4a6; border:1px solid #80632b; }
+    .spectator-message { padding:12px; margin-top:12px; background:#21183a; border:1px solid #6546a4; border-radius:9px; color:#e0d5ff; font-size:12px; line-height:1.7; }
+    .spectator-message.error { background:#351b29; border-color:#914b5a; color:#ffc6d0; }
+    .footer { padding:35px 0 15px; color:#77778f; text-align:center; font-size:11px; }
+    @media(max-width:420px) { .page { padding:14px; } .hero h1 { font-size:25px; } }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="header">
+      <a href="index.html" class="brand"><span class="brand-mark">IA</span><span>IGEE <strong>ARENA</strong></span></a>
+      <a href="dashboard.html" class="back-link">MY DASHBOARD →</a>
+    </header>
+    <section class="hero">
+      <span class="match-status">TEAM COMPETITION</span>
+      <h1>TEAM MATCH ROOM</h1>
+      <p>Every player on both teams must individually enable IGEE AI Spectator before the team match can begin. All participants can see each player's approval status.</p>
+    </section>
+    <section class="panel" id="spectatorConsent" data-match-type="team">
+      <span class="match-status">REQUIRED BEFORE MATCH START</span>
+      <h2 style="margin:15px 0 8px;">ENABLE AI SPECTATOR</h2>
+      <p style="color:#aaaac5;font-size:12px;line-height:1.7;">Each participant must approve on their own account. The team match remains blocked until every listed player has enabled spectator permission.</p>
+      <div id="spectatorConsentStatus" class="spectator-message" role="status" aria-live="polite">Loading team members…</div>
+      <div id="spectatorParticipants" class="spectator-participants"></div>
+      <button id="allowSpectatorBtn" class="primary-btn" type="button" disabled>ALLOW IGEE AI SPECTATOR</button>
+      <button id="refreshSpectatorBtn" class="secondary-btn" type="button">REFRESH PARTICIPANT STATUS</button>
+      <p style="color:#9292ae;font-size:11px;line-height:1.6;margin-bottom:0;">This records your consent only. Actual screen capture and operating-system permission prompts will be connected through the supported device capture app; this web page does not pretend to record other apps.</p>
+    </section>
+    <section class="panel">
+      <h2 style="font-size:17px;">HOW TEAM AI SPECTATOR WORKS</h2>
+      <p style="color:#c5c5dd;font-size:12px;line-height:1.8;">1. Every player enables spectator permission.<br>2. The match-start system checks all participants.<br>3. Once the supported capture system is connected, AI monitors gameplay and verifies the team result.<br>4. Uncertain or suspicious results are held for administrator review. Normal verified results are intended for automatic settlement through IG Wallet.</p>
+    </section>
+    <footer class="footer">IGEE ARENA — COMPETE WITH SKILL. WIN WITH HONOUR.</footer>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase.js"></script>
+  <script src="js/spectator-consent.js"></script>
+</body>
+</html>
