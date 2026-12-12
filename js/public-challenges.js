@@ -98,7 +98,7 @@
  tabs.forEach(t=>t.addEventListener("click",()=>{visibilityFilter=t.dataset.filter;tabs.forEach(x=>x.classList.toggle("active",x===t));load().catch(e=>showEmpty(e.message))}));
  const params=new URLSearchParams(location.search);
  const initialCode=params.get("match_id");
- const challengeId=params.get("challenge_id");
+ const challengeId=params.get("public_challenge_id");
  if(initialCode)search.value=initialCode.toUpperCase();
  initialize().then(async()=>{
    if(initialCode)return load(initialCode.toUpperCase());
