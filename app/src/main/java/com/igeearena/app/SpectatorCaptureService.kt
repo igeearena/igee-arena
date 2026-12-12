@@ -56,7 +56,11 @@ class SpectatorCaptureService : Service() {
             startForeground(NOTIFICATION_ID, notification)
         }
 
-        val sessionId = intent.getStringExtra(EXTRA_SESSION_ID)\n        if (sessionId.isNullOrBlank()) { stopCapture(); return }\n        getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit().putString(KEY_ACTIVE_SESSION_ID, sessionId).apply()\n\n        val resultCode = intent.getIntExtra(EXTRA_RESULT_CODE, 0)
+        val sessionId = intent.getStringExtra(EXTRA_SESSION_ID)
+        if (sessionId.isNullOrBlank()) { stopCapture(); return }
+        getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit().putString(KEY_ACTIVE_SESSION_ID, sessionId).apply()
+
+        val resultCode = intent.getIntExtra(EXTRA_RESULT_CODE, 0)
         @Suppress("DEPRECATION")
         val resultData = if (Build.VERSION.SDK_INT >= 33) {
             intent.getParcelableExtra(EXTRA_RESULT_DATA, Intent::class.java)
@@ -160,7 +164,9 @@ class SpectatorCaptureService : Service() {
         const val ACTION_START = "com.igeearena.app.START_CAPTURE"
         const val ACTION_STOP = "com.igeearena.app.STOP_CAPTURE"
         const val EXTRA_RESULT_CODE = "capture_result_code"
-        const val EXTRA_RESULT_DATA = "capture_result_data"\n        const val EXTRA_SESSION_ID = "spectator_session_id"\n        const val KEY_ACTIVE_SESSION_ID = "active_session_id"
+        const val EXTRA_RESULT_DATA = "capture_result_data"
+        const val EXTRA_SESSION_ID = "spectator_session_id"
+        const val KEY_ACTIVE_SESSION_ID = "active_session_id"
         const val PREFERENCES = "igee_spectator_test"
         const val KEY_LAST_RECORDING = "last_recording_path"
         private const val CHANNEL_ID = "igee_spectator_capture"
