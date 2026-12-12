@@ -10,7 +10,7 @@
  const message=document.getElementById("createMessage");
  const tabs=[...document.querySelectorAll(".tab")];
  if(!client||!list||!form)return;
- let userId=null,visibilityFilter="all",busy=false,refreshTimer=null;
+ let userId=null,visibilityFilter="all",busy=false,refreshTimer=null,currentSearchCode=null;
  const invitedFriendId=new URLSearchParams(location.search).get("friend_id");
  if(invitedFriendId){document.getElementById("visibility").value="friends";document.getElementById("visibility").disabled=true;}
  function showMessage(text,error){message.style.display="block";message.textContent=text;message.classList.toggle("error",!!error)}
@@ -49,9 +49,10 @@
    });
  }
  async function load(code){
+   if(code!==undefined)currentSearchCode=code;
    if(!userId){showEmpty("Sign in to discover and join challenges.");return}
    list.replaceChildren(make("div","empty","Loading challenges…"));
-   const args={p_game_name:gameFilter.value||null,p_match_code:code||null};
+   const args={p_game_name:gameFilter.value||null,p_match_code:currentSearchCode||null};
    const {data,error}=await client.rpc("list_public_challenges",args);
    if(error)throw error;
    render(data||[]);
@@ -91,7 +92,7 @@
    if(!data.user){showEmpty("Please sign in to use Challenge Arena.");form.querySelectorAll("input,select,button").forEach(x=>x.disabled=true);return}
    userId=data.user.id;await load();
  }
- searchButton.addEventListener("click",async()=>{const code=search.value.trim().toUpperCase();if(!code){await load();return}if(!/^IG[A-Z0-9]{6}$/.test(code)){showEmpty("Enter a valid 8-character Match ID beginning with IG.");return}try{await load(code)}catch(e){showEmpty(e.message||"Could not search for that Match ID.")}});
+ searchButton.addEventListener("click",async()=>{const code=search.value.trim().toUpperCase();if(!code){await load(null);return}if(!/^IG[A-Z0-9]{6}$/.test(code)){showEmpty("Enter a valid 8-character Match ID beginning with IG.");return}try{await load(code)}catch(e){showEmpty(e.message||"Could not search for that Match ID.")}});
  search.addEventListener("input",()=>{search.value=search.value.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,8)});
  gameFilter.addEventListener("change",()=>load().catch(e=>showEmpty(e.message)));
  document.getElementById("refreshButton").addEventListener("click",()=>load().catch(e=>showEmpty(e.message)));
