@@ -79,11 +79,13 @@
     });
 
     const all = rows.length > 0 && approved === rows.length;
-    if (nativeStartBtn) nativeStartBtn.classList.toggle("hidden", !(all && type === "1v1" && platform === "android" && window.igeeNative));
+    if (nativeStartBtn) nativeStartBtn.classList.toggle("hidden", !(matchReady && all && type === "1v1" && platform === "android" && window.igeeNative));
     status(
-      all
-        ? "All " + approved + " participants have enabled AI Spectator. Match-start protection is active."
-        : approved + " of " + rows.length + " participants have enabled AI Spectator. The match cannot start until everyone approves.",
+      !matchReady
+        ? "Both players must mark themselves READY before enabling AI Spectator."
+        : all
+          ? "All " + approved + " participants have enabled AI Spectator. Match-start protection is active."
+          : approved + " of " + rows.length + " participants have enabled AI Spectator. The match cannot start until everyone approves.",
       false
     );
 
