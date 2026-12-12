@@ -32,6 +32,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var web: WebView
     private val network = Executors.newSingleThreadExecutor()
     private var pendingSessionId: String? = null
+    private var pendingAccessToken: String? = null
 
     private val capturePermission = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -43,6 +44,7 @@ class MainActivity : ComponentActivity() {
                 putExtra(SpectatorCaptureService.EXTRA_RESULT_CODE, result.resultCode)
                 putExtra(SpectatorCaptureService.EXTRA_RESULT_DATA, result.data)
                 putExtra(SpectatorCaptureService.EXTRA_SESSION_ID, sessionId)
+                putExtra(SpectatorCaptureService.EXTRA_ACCESS_TOKEN, pendingAccessToken)
             }
             ContextCompat.startForegroundService(this, service)
             status.text = "Capture is active and linked to this match session. Upload and AI analysis are not connected yet."
@@ -50,6 +52,7 @@ class MainActivity : ComponentActivity() {
             status.text = "Screen capture was not approved. No recording was started."
         }
         pendingSessionId = null
+        pendingAccessToken = null
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -179,6 +182,7 @@ class MainActivity : ComponentActivity() {
                 val sessionId = json.getString("session_id")
                 runOnUiThread {
                     pendingSessionId = sessionId
+                    pendingAccessToken = accessToken
                     status.text = "Secure match session created. Approve Android's screen-capture prompt to continue."
                     val manager = getSystemService(MediaProjectionManager::class.java)
                     capturePermission.launch(manager.createScreenCaptureIntent())
