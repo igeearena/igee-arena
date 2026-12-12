@@ -326,15 +326,13 @@
     </section>
 
     <div class="notice">
-      <strong>Challenge system preview:</strong>
-      This page is being prepared for secure account and
-      match integration. Challenge creation, acceptance,
-      notifications and match tracking are not live yet.
-      Proposed stakes are for planning only. No entry fees,
-      deposits or real-money matches are active here.
+      <strong>DLS Friend Match:</strong>
+      Challenge another IGEE ARENA player. Once the invited player accepts,
+      both players' agreed stakes are reserved and IGEE ARENA creates one
+      shared Friend Match code. Both players enter that code inside DLS.
     </div>
 
-    <h2 class="section-title">CREATE A CHALLENGE</h2>
+    <h2 class="section-title">CREATE A DLS CHALLENGE</h2>
 
     <section class="panel">
       <form id="challengeForm">
@@ -344,28 +342,7 @@
           <div class="form-group">
             <label for="game">Select Game</label>
             <select id="game" name="game" required>
-              <option value="">Choose a game</option>
-              <option>Dream League Soccer 2026</option>
-              <option>Call of Duty Mobile</option>
-              <option>Mobile Legends</option>
-              <option>eFootball 2026</option>
-              <option>PUBG Mobile</option>
-              <option>Free Fire</option>
-              <option>GTA V</option>
-              <option>Fortnite</option>
-              <option>Clash of Clans</option>
-              <option>Clash Royale</option>
-              <option>Among Us</option>
-              <option>Minecraft</option>
-              <option>Asphalt Legends</option>
-              <option>8 Ball Pool</option>
-              <option>Brawl Stars</option>
-              <option>Genshin Impact</option>
-              <option>Subway Surfers</option>
-              <option>Candy Crush Saga</option>
-              <option>Temple Run 2</option>
-              <option>Roblox</option>
-              <option>Valorant</option>
+              <option value="Dream League Soccer">Dream League Soccer</option>
             </select>
           </div>
 
@@ -392,10 +369,7 @@
           <div class="form-group">
             <label for="mode">Competition Mode</label>
             <select id="mode" name="mode" required>
-              <option value="">Select a mode</option>
-              <option>One-on-One</option>
-              <option>Team Competition</option>
-              <option>Score Challenge</option>
+              <option value="One-on-One">One-on-One Friend Match</option>
             </select>
           </div>
 
@@ -508,172 +482,8 @@
   <script src="js/supabase.js"></script>
   <script src="js/my-spectator-rooms.js"></script>
   <script>
-    document.getElementById("year").textContent =
-      new Date().getFullYear();
-
-    const challengeForm =
-      document.getElementById("challengeForm");
-
-    const formMessage =
-      document.getElementById("formMessage");
-
-    const opponentInput =
-      document.getElementById("opponent");
-
-    const stakeInput =
-      document.getElementById("stake");
-
-    const challengeList =
-      document.getElementById("challengeList");
-
-    const tabs =
-      document.querySelectorAll(".tab");
-
-    const emptyStates = {
-      all: {
-        icon: "⚔️",
-        title: "No challenges yet",
-        description:
-          "Your incoming, outgoing and active matches will appear here after your account is connected."
-      },
-
-      incoming: {
-        icon: "📩",
-        title: "No incoming challenges",
-        description:
-          "Challenges sent to you by other players will appear here."
-      },
-
-      outgoing: {
-        icon: "📤",
-        title: "No outgoing challenges",
-        description:
-          "Challenges you send to other players will appear here."
-      },
-
-      active: {
-        icon: "🏆",
-        title: "No active matches",
-        description:
-          "Accepted challenges and ongoing matches will appear here."
-      }
-    };
-
-    function showMessage(message, isError) {
-      formMessage.style.display = "block";
-      formMessage.textContent = message;
-      formMessage.classList.toggle("error", Boolean(isError));
-    }
-
-    function hideMessage() {
-      formMessage.style.display = "none";
-      formMessage.textContent = "";
-      formMessage.classList.remove("error");
-    }
-
-    function showEmptyState(tabName) {
-      const state = emptyStates[tabName] || emptyStates.all;
-
-      challengeList.innerHTML = "";
-
-      const emptyState = document.createElement("div");
-      emptyState.className = "empty-state";
-
-      const icon = document.createElement("div");
-      icon.className = "empty-icon";
-      icon.textContent = state.icon;
-
-      const heading = document.createElement("strong");
-      heading.textContent = state.title;
-
-      const description = document.createElement("p");
-      description.textContent = state.description;
-
-      emptyState.appendChild(icon);
-      emptyState.appendChild(heading);
-      emptyState.appendChild(description);
-
-      challengeList.appendChild(emptyState);
-    }
-
-    challengeForm.addEventListener("submit", function(event) {
-      event.preventDefault();
-      hideMessage();
-
-      if (!challengeForm.checkValidity()) {
-        challengeForm.reportValidity();
-        return;
-      }
-
-      const opponentId = opponentInput.value.trim();
-
-      if (!/^[0-9]{6}$/.test(opponentId)) {
-        showMessage(
-          "Please enter a valid six-digit opponent Player ID.",
-          true
-        );
-        opponentInput.focus();
-        return;
-      }
-
-      const stake = stakeInput.value.trim();
-
-      if (stake !== "" && (
-        !Number.isFinite(Number(stake)) ||
-        Number(stake) < 0
-      )) {
-        showMessage(
-          "Please enter a valid proposed stake amount.",
-          true
-        );
-        stakeInput.focus();
-        return;
-      }
-
-      const selectedDate =
-        new Date(document.getElementById("schedule").value);
-
-      if (Number.isNaN(selectedDate.getTime())) {
-        showMessage(
-          "Please select a valid preferred match time.",
-          true
-        );
-        return;
-      }
-
-      showMessage(
-        "Your challenge details passed the page's basic checks. " +
-        "They have NOT been sent or saved. Secure account verification, " +
-        "opponent lookup, exact stake matching, challenge notifications " +
-        "and backend match integration must be completed before " +
-        "challenges can be created.",
-        false
-      );
-    });
-
-    tabs.forEach(function(tab) {
-      tab.addEventListener("click", function() {
-        tabs.forEach(function(item) {
-          item.classList.remove("active");
-          item.setAttribute("aria-pressed", "false");
-        });
-
-        tab.classList.add("active");
-        tab.setAttribute("aria-pressed", "true");
-
-        showEmptyState(tab.dataset.tab);
-      });
-    });
-
-    opponentInput.addEventListener("input", function() {
-      this.value = this.value.replace(/\D/g, "").slice(0, 6);
-    });
-
-    stakeInput.addEventListener("input", function() {
-      if (Number(this.value) < 0) {
-        this.value = "";
-      }
-    });
+    document.getElementById("year").textContent = new Date().getFullYear();
   </script>
+  <script src="js/dls-challenges.js"></script>
 </body>
 </html>
