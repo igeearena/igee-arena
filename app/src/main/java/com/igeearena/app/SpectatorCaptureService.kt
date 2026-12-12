@@ -82,6 +82,8 @@ class SpectatorCaptureService : Service() {
 
             val directory = File(filesDir, "spectator-recordings").apply { mkdirs() }
             outputFile = File(directory, "capture-${System.currentTimeMillis()}.mp4")
+            getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+                .putString(KEY_LAST_RECORDING, outputFile!!.absolutePath).apply()
 
             val media = if (Build.VERSION.SDK_INT >= 31) MediaRecorder(this) else MediaRecorder()
             recorder = media
@@ -159,6 +161,8 @@ class SpectatorCaptureService : Service() {
         const val ACTION_STOP = "com.igeearena.app.STOP_CAPTURE"
         const val EXTRA_RESULT_CODE = "capture_result_code"
         const val EXTRA_RESULT_DATA = "capture_result_data"
+        const val PREFERENCES = "igee_spectator_test"
+        const val KEY_LAST_RECORDING = "last_recording_path"
         private const val CHANNEL_ID = "igee_spectator_capture"
         private const val NOTIFICATION_ID = 7312
     }
