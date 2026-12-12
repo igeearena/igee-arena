@@ -95,6 +95,17 @@
     }
   }
 
+  const featureLink = document.getElementById("notificationsFeature");
+  if (featureLink) {
+    featureLink.addEventListener("click", event => {
+      event.preventDefault();
+      panel.hidden = false;
+      button.setAttribute("aria-expanded", "true");
+      loadNotifications();
+      panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+  }
+
   button.addEventListener("click", () => {
     const willOpen = panel.hidden;
     panel.hidden = !willOpen;
