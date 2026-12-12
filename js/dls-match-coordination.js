@@ -38,6 +38,7 @@
     const myReady = isPlayerOne ? match.player_one_ready : match.player_two_ready;
     const opponentReady = isPlayerOne ? match.player_two_ready : match.player_one_ready;
     const allReady = Boolean(match.player_one_ready && match.player_two_ready);
+    const fundingReady = ["reserved", "not_required"].includes(match.funding_status);
     window.dispatchEvent(new CustomEvent("igee-dls-readiness", {
       detail: { allReady: allReady }
     }));
@@ -58,18 +59,20 @@
         " · Opponent: " + (opponentReady ? "READY" : "NOT READY");
     }
 
-    readyBtn.disabled = busy || myReady || match.match_status !== "scheduled";
+    readyBtn.disabled = busy || myReady || match.match_status !== "scheduled" || !fundingReady;
     readyBtn.textContent = myReady ? "YOU ARE READY" : "I'M READY";
 
     if (notifyBtn) {
-      notifyBtn.hidden = opponentReady || match.match_status !== "scheduled";
+      notifyBtn.hidden = opponentReady || match.match_status !== "scheduled" || !fundingReady;
       notifyBtn.disabled = busy || !myReady;
       notifyBtn.textContent = myReady
         ? "🔔 NOTIFY OPPONENT — GET READY"
         : "MARK YOURSELF READY FIRST";
     }
 
-    if (allReady) {
+    if (!fundingReady) {
+      message("The match stake must be secured before either player can become ready or receive the DLS room code.", true);
+    } else if (allReady) {
       message("Both players are ready. Now both players must enable IGEE AI Spectator before the match can begin.", false);
       if (consentPanel && !hasScrolledToConsent) {
         hasScrolledToConsent = true;
@@ -107,7 +110,7 @@
 
     const { data, error } = await client
       .from("arena_matches")
-      .select("id,player_one_id,player_two_id,game_name,stake_amount,currency,match_status,dls_room_code,dls_room_code_expires_at,player_one_ready,player_two_ready")
+      .select("id,player_one_id,player_two_id,game_name,stake_amount,currency,funding_status,match_status,dls_room_code,dls_room_code_expires_at,player_one_ready,player_two_ready")
       .eq("id", matchId)
       .maybeSingle();
 
@@ -122,6 +125,7 @@
 
     currentMatch = data;
     render();
+    if (!["reserved", "not_required"].includes(data.funding_status)) return;
 
     if (!data.dls_room_code ||
         (data.dls_room_code_expires_at &&
