@@ -19,6 +19,7 @@
   let currentMatch = null;
   let busy = false;
   let refreshTimer = null;
+  let hasScrolledToConsent = false;
 
   function message(text, isError) {
     statusEl.textContent = text;
@@ -67,14 +68,18 @@
 
     if (allReady) {
       message("Both players are ready. Now both players must enable IGEE AI Spectator before the match can begin.", false);
-      if (consentPanel) {
+      if (consentPanel && !hasScrolledToConsent) {
+        hasScrolledToConsent = true;
         consentPanel.scrollIntoView({ behavior: "smooth", block: "start" });
       }
     } else if (myReady && !opponentReady) {
+      hasScrolledToConsent = false;
       message("You're ready. Your opponent has not confirmed yet. You can send them a dashboard notification.", false);
     } else if (!myReady && opponentReady) {
+      hasScrolledToConsent = false;
       message("Your opponent is ready. Confirm when you're ready so the match can begin.", false);
     } else {
+      hasScrolledToConsent = false;
       message("Confirm when you're ready. Your opponent will be able to see your status.", false);
     }
   }
