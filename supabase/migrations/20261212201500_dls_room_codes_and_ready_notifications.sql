@@ -33,6 +33,7 @@ declare
 begin
   if new.dls_room_code is not null
      or new.match_status <> 'scheduled'
+     or new.funding_status not in ('reserved','not_required')
      or not (lower(new.game_name) like '%dream league soccer%' or lower(new.game_name) = 'dls') then
     return new;
   end if;
@@ -59,7 +60,8 @@ revoke all on function public.generate_dls_room_code_on_match_insert() from publ
 
 drop trigger if exists trg_generate_dls_room_code_on_match_insert on public.arena_matches;
 create trigger trg_generate_dls_room_code_on_match_insert
-before insert on public.arena_matches
+before insert or update of funding_status, match_status, game_name
+on public.arena_matches
 for each row execute function public.generate_dls_room_code_on_match_insert();
 
 create table if not exists public.player_notifications (
@@ -123,6 +125,9 @@ begin
   end if;
   if v_match.match_status <> 'scheduled' then
     raise exception 'The DLS room code is only available before the match starts.';
+  end if;
+  if v_match.funding_status not in ('reserved','not_required') then
+    raise exception 'The match stake must be secured before the DLS room code is issued.';
   end if;
 
   if v_match.dls_room_code is not null
@@ -224,6 +229,9 @@ begin
   if v_user is null then raise exception 'Sign in before notifying your opponent.'; end if;
   select * into v_match from public.arena_matches where id = p_match_id for update;
   if not found then raise exception 'Match not found.'; end if;
+  if v_match.funding_status not in ('reserved','not_required') then
+    raise exception 'The match stake must be secured before sending ready notifications.';
+  end if;
 
   if v_user = v_match.player_one_id then
     v_recipient := v_match.player_two_id;
