@@ -3,7 +3,7 @@
   const db=window.igeeSupabase;
   if(!db)return;
   const page=(location.pathname.split("/").pop()||"").toLowerCase();
-  const allowed=["dashboard.html","wallet.html","player-appeal.html","login.html","register.html"];
+  const allowed=["dashboard.html","wallet.html","player-appeal.html","world-chat.html","login.html","register.html"];
   if(allowed.includes(page))return;
   try{
     const {data:{user},error:userError}=await db.auth.getUser();
