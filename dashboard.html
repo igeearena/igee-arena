@@ -460,6 +460,14 @@
       </div>
     </a>
 
+    <section class="dashboard-challenges" aria-labelledby="dashboardChallengesTitle">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin:25px 0 13px">
+        <h2 class="section-title" id="dashboardChallengesTitle" style="margin:0">AVAILABLE MATCHES</h2>
+        <a href="challenges.html" class="header-link">VIEW ALL →</a>
+      </div>
+      <div id="dashboardChallengePreview" class="activity-card">Loading open challenges…</div>
+    </section>
+
     <h2 class="section-title">YOUR WALLET</h2>
 
     <section class="wallet-card">
@@ -520,7 +528,7 @@
           <p>Send private messages and connect with other players.</p>
         </a>
 
-        <a href="games.html" class="feature-card">
+        <a href="friends.html" class="feature-card">\n          <div class="feature-icon">👥</div>\n          <h3>FRIENDS</h3>\n          <p>Add players, see who is online and build your gaming circle.</p>\n        </a>\n\n        <a href="games.html" class="feature-card">
           <div class="feature-icon">🎮</div>
           <h3>GAMES</h3>
           <p>Explore available competitive games.</p>
@@ -710,6 +718,12 @@
           }
         }
 
+        loadDashboardChallenges().catch(error => {
+          console.error("Dashboard challenge preview error:", error);
+          const preview = document.getElementById("dashboardChallengePreview");
+          if (preview) preview.textContent = "Open challenges are temporarily unavailable.";
+        });
+
         document.body.style.visibility = "visible";
 
       } catch (error) {
@@ -723,6 +737,44 @@
         );
       }
     })();
+
+
+    async function loadDashboardChallenges() {
+      const preview = document.getElementById("dashboardChallengePreview");
+      if (!preview || !client) return;
+      const { data, error } = await client.rpc("list_public_challenges", {
+        p_game_name: null,
+        p_match_code: null
+      });
+      if (error) throw error;
+      preview.replaceChildren();
+      if (!data || !data.length) {
+        const empty = document.createElement("p");
+        empty.className = "empty-activity";
+        empty.textContent = "No open matches at the moment. Be the first to create a challenge.";
+        preview.appendChild(empty);
+        return;
+      }
+      data.slice(0, 3).forEach(row => {
+        const item = document.createElement("div");
+        item.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #292943";
+        const info = document.createElement("div");
+        const title = document.createElement("strong");
+        title.style.cssText = "display:block;font-size:13px";
+        title.textContent = row.game_name;
+        const detail = document.createElement("small");
+        detail.style.cssText = "display:block;color:#aaaac5;font-size:11px;margin-top:5px";
+        detail.textContent = row.match_code + " · " + row.players_joined + "/2 players · ₦" + Number(row.stake_amount).toLocaleString("en-NG");
+        info.append(title, detail);
+        const link = document.createElement("a");
+        link.href = "challenges.html?match_id=" + encodeURIComponent(row.match_code);
+        link.className = "action-btn secondary-btn";
+        link.style.cssText = "padding:9px 12px;font-size:10px;white-space:nowrap";
+        link.textContent = "VIEW";
+        item.append(info, link);
+        preview.appendChild(item);
+      });
+    }
 
     document.getElementById("logoutBtn").addEventListener(
       "click",
