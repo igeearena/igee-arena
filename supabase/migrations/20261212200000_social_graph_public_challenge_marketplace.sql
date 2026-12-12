@@ -782,3 +782,19 @@ begin
 end $$;
 revoke all on function public.get_public_challenge_match_code(uuid) from public,anon;
 grant execute on function public.get_public_challenge_match_code(uuid) to authenticated;
+
+
+-- Seed the first platform-generated challenge pool and keep it replenished.
+create extension if not exists pg_cron;
+select public.maintain_arena_challenge_pool();
+do $$
+begin
+ if exists(select 1 from cron.job where jobname='igee-arena-maintain-public-challenge-pool') then
+  perform cron.unschedule((select jobid from cron.job where jobname='igee-arena-maintain-public-challenge-pool' limit 1));
+ end if;
+ if exists(select 1 from cron.job where jobname='igee-arena-expire-public-challenges') then
+  perform cron.unschedule((select jobid from cron.job where jobname='igee-arena-expire-public-challenges' limit 1));
+ end if;
+ perform cron.schedule('igee-arena-maintain-public-challenge-pool','*/10 * * * *','select public.maintain_arena_challenge_pool();');
+ perform cron.schedule('igee-arena-expire-public-challenges','* * * * *','select public.expire_public_challenges();');
+end $$;
