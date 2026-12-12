@@ -18,6 +18,8 @@
   const nativeStartBtn = document.getElementById("startNativeSpectatorBtn");
   const platform = detectPlatform();
   let currentUser = null;
+  let matchReady = type !== "1v1";
+  let lastParticipantRows = [];
   let loading = false;
   let refreshTimer = null;
 
@@ -37,6 +39,7 @@
   }
 
   function renderParticipants(rows) {
+    lastParticipantRows = rows;
     playersEl.replaceChildren();
     const approved = rows.filter(row => row.consented).length;
 
@@ -85,11 +88,16 @@
     );
 
     const me = rows.find(row => row.player_id === currentUser.id);
-    allowBtn.disabled = !me || Boolean(me.consented) || loading;
+    allowBtn.disabled = !matchReady || !me || Boolean(me.consented) || loading;
     allowBtn.textContent = me?.consented
       ? "AI SPECTATOR ENABLED"
-      : "ALLOW IGEE AI SPECTATOR";
+      : (!matchReady ? "WAITING FOR BOTH PLAYERS TO BE READY" : "ALLOW IGEE AI SPECTATOR");
   }
+
+  window.addEventListener("igee-dls-readiness", event => {
+    matchReady = Boolean(event.detail && event.detail.allReady);
+    if (lastParticipantRows.length) renderParticipants(lastParticipantRows);
+  });
 
   async function load() {
     if (loading) return;
