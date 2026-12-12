@@ -38,6 +38,9 @@
     const myReady = isPlayerOne ? match.player_one_ready : match.player_two_ready;
     const opponentReady = isPlayerOne ? match.player_two_ready : match.player_one_ready;
     const allReady = Boolean(match.player_one_ready && match.player_two_ready);
+    window.dispatchEvent(new CustomEvent("igee-dls-readiness", {
+      detail: { allReady: allReady }
+    }));
 
     if (detailsEl) {
       detailsEl.textContent =
