@@ -5,11 +5,11 @@
   const root = document.getElementById("spectatorConsent");
   if (!root || !supabase) return;
 
-  const type = root.dataset.matchType;
+  const type = root.dataset.matchType === "team" ? "team" : "1v1";
   const params = new URLSearchParams(window.location.search);
   const targetId = type === "team"
-    ? params.get("team_challenge_id")
-    : params.get("match_id");
+    ? (params.get("team_challenge_id") || params.get("challenge_id"))
+    : (params.get("match_id") || params.get("id"));
 
   const statusEl = document.getElementById("spectatorConsentStatus");
   const playersEl = document.getElementById("spectatorParticipants");
@@ -18,6 +18,7 @@
   const platform = detectPlatform();
   let currentUser = null;
   let loading = false;
+  let refreshTimer = null;
 
   function detectPlatform() {
     const ua = navigator.userAgent || "";
@@ -34,55 +35,67 @@
     statusEl.className = isError ? "spectator-message error" : "spectator-message";
   }
 
-  function playerLabel(id, index) {
-    return id === currentUser.id ? "You" : "Player " + (index + 1);
-  }
-
-  function renderParticipants(participants, consents) {
+  function renderParticipants(rows) {
     playersEl.replaceChildren();
-    const consentByPlayer = new Map(consents.map(row => [row.player_id, row]));
-    let approved = 0;
+    const approved = rows.filter(row => row.consented).length;
 
-    participants.forEach((participant, index) => {
-      const consent = consentByPlayer.get(participant.player_id);
-      const enabled = Boolean(consent && consent.consented);
-      if (enabled) approved += 1;
-
+    rows.forEach((player, index) => {
       const item = document.createElement("div");
       item.className = "spectator-player";
 
+      const identity = document.createElement("div");
+      identity.style.display = "grid";
+      identity.style.gap = "5px";
+
       const name = document.createElement("strong");
-      name.textContent = playerLabel(participant.player_id, index);
+      name.textContent = player.player_id === currentUser.id
+        ? (player.nickname || "You") + " (YOU)"
+        : (player.nickname || "Player " + (index + 1));
 
       const detail = document.createElement("span");
-      detail.textContent = "Player " + (index + 1);
+      const side = type === "team" && player.team_side
+        ? "Team " + player.team_side + " · "
+        : "";
+      detail.textContent = side + (player.public_player_id
+        ? "Player ID: " + player.public_player_id
+        : "Participant " + (index + 1));
+
+      identity.append(name, detail);
 
       const badge = document.createElement("b");
-      badge.className = enabled ? "spectator-pill enabled" : "spectator-pill pending";
-      badge.textContent = enabled ? "AI SPECTATOR ENABLED" : "NOT ENABLED";
+      badge.className = player.consented
+        ? "spectator-pill enabled"
+        : "spectator-pill pending";
+      badge.textContent = player.consented
+        ? "AI SPECTATOR ENABLED"
+        : "NOT ENABLED";
 
-      item.append(name, detail, badge);
+      item.append(identity, badge);
       playersEl.appendChild(item);
     });
 
-    const all = participants.length > 0 && approved === participants.length;
+    const all = rows.length > 0 && approved === rows.length;
     status(
       all
-        ? "All " + approved + " participants have enabled AI Spectator. The database will still enforce consent before the match starts."
-        : approved + " of " + participants.length + " participants have enabled AI Spectator. Everyone must approve before the match can start.",
+        ? "All " + approved + " participants have enabled AI Spectator. Match-start protection is active."
+        : approved + " of " + rows.length + " participants have enabled AI Spectator. The match cannot start until everyone approves.",
       false
     );
-    allowBtn.disabled = !currentUser || !participants.some(p => p.player_id === currentUser.id) || Boolean(consentByPlayer.get(currentUser.id)?.consented) || loading;
-    allowBtn.textContent = consentByPlayer.get(currentUser.id)?.consented
+
+    const me = rows.find(row => row.player_id === currentUser.id);
+    allowBtn.disabled = !me || Boolean(me.consented) || loading;
+    allowBtn.textContent = me?.consented
       ? "AI SPECTATOR ENABLED"
       : "ALLOW IGEE AI SPECTATOR";
   }
 
   async function load() {
+    if (loading) return;
     if (!targetId) {
       status(type === "team"
-        ? "Open this page with ?team_challenge_id=YOUR_CHALLENGE_ID."
-        : "Open this page with ?match_id=YOUR_MATCH_ID.", true);
+        ? "This team room needs a real team challenge ID in the link (?team_challenge_id=...). Open it from your team challenge."
+        : "This match room needs a real match ID in the link (?match_id=...). Open it from your match.",
+        true);
       allowBtn.disabled = true;
       return;
     }
@@ -95,51 +108,28 @@
       return;
     }
 
-    let participants = [];
-    let query;
-    if (type === "team") {
-      const { data, error } = await supabase
-        .from("team_challenge_members")
-        .select("player_id,team_side,slot_number")
-        .eq("challenge_id", targetId)
-        .order("slot_number", { ascending: true });
-      if (error) throw error;
-      participants = data || [];
-      query = supabase.from("spectator_match_consents")
-        .select("player_id,consented,platform,consented_at")
-        .eq("team_challenge_id", targetId);
-    } else {
-      const { data: match, error } = await supabase
-        .from("arena_matches")
-        .select("id,player_one_id,player_two_id,game_name,match_status")
-        .eq("id", targetId)
-        .maybeSingle();
-      if (error) throw error;
-      if (!match) throw new Error("Match not found or you do not have access to it.");
-      participants = [match.player_one_id, match.player_two_id]
-        .filter(Boolean).map(player_id => ({ player_id }));
-      query = supabase.from("spectator_match_consents")
-        .select("player_id,consented,platform,consented_at")
-        .eq("arena_match_id", targetId);
-    }
-
-    if (!participants.some(p => p.player_id === currentUser.id)) {
+    const { data, error } = await supabase.rpc("get_spectator_consent_status", {
+      p_match_type: type,
+      p_match_id: targetId
+    });
+    if (error) throw error;
+    const rows = data || [];
+    if (!rows.length) throw new Error("No participants were found for this match.");
+    if (!rows.some(row => row.player_id === currentUser.id)) {
       throw new Error("You are not a participant in this match.");
     }
 
-    const { data: consents, error: consentError } = await query;
-    if (consentError) throw consentError;
-    renderParticipants(participants, consents || []);
+    renderParticipants(rows);
   }
 
   allowBtn.addEventListener("click", async function () {
-    if (loading || !currentUser) return;
+    if (loading || !currentUser || !targetId) return;
     loading = true;
     allowBtn.disabled = true;
     status("Saving your spectator permission…", false);
     try {
       const { data, error } = await supabase.rpc("set_spectator_match_consent", {
-        p_match_type: type === "team" ? "team" : "1v1",
+        p_match_type: type,
         p_match_id: targetId,
         p_platform: platform,
         p_allowed: true
@@ -156,12 +146,18 @@
       status(error.message || "Could not save your permission.", true);
     } finally {
       loading = false;
-      allowBtn.disabled = false;
       await load().catch(error => status(error.message, true));
     }
   });
 
   refreshBtn.addEventListener("click", () => load().catch(error => status(error.message, true)));
   load().catch(error => status(error.message || "Could not load match participants.", true));
-  window.setInterval(() => load().catch(() => {}), 7000);
+
+  refreshTimer = window.setInterval(() => {
+    load().catch(error => console.warn("Spectator status refresh:", error.message));
+  }, 7000);
+
+  window.addEventListener("beforeunload", () => {
+    if (refreshTimer) window.clearInterval(refreshTimer);
+  });
 })();
