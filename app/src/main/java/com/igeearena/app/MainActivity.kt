@@ -183,6 +183,8 @@ class MainActivity : ComponentActivity() {
                 runOnUiThread {
                     pendingSessionId = sessionId
                     pendingAccessToken = accessToken
+                    getSharedPreferences(SpectatorCaptureService.PREFERENCES, MODE_PRIVATE).edit()
+                        .putString(SpectatorCaptureService.KEY_PLAYER_ID, playerId).apply()
                     status.text = "Secure match session created. Approve Android's screen-capture prompt to continue."
                     val manager = getSystemService(MediaProjectionManager::class.java)
                     capturePermission.launch(manager.createScreenCaptureIntent())
