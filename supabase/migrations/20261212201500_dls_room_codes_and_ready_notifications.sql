@@ -222,17 +222,19 @@ declare
   v_notification_id uuid;
 begin
   if v_user is null then raise exception 'Sign in before notifying your opponent.'; end if;
-
-  select * into v_match from public.arena_matches
-  where id = p_match_id for update;
-
+  select * into v_match from public.arena_matches where id = p_match_id for update;
   if not found then raise exception 'Match not found.'; end if;
+
   if v_user = v_match.player_one_id then
     v_recipient := v_match.player_two_id;
     v_last_ping := v_match.player_one_last_ready_ping_at;
+    if not v_match.player_one_ready then raise exception 'Mark yourself ready before notifying your opponent.'; end if;
+    if v_match.player_two_ready then raise exception 'Your opponent is already ready.'; end if;
   elsif v_user = v_match.player_two_id then
     v_recipient := v_match.player_one_id;
     v_last_ping := v_match.player_two_last_ready_ping_at;
+    if not v_match.player_two_ready then raise exception 'Mark yourself ready before notifying your opponent.'; end if;
+    if v_match.player_one_ready then raise exception 'Your opponent is already ready.'; end if;
   else
     raise exception 'You are not a participant in this match.';
   end if;
@@ -243,21 +245,14 @@ begin
   if v_match.match_status <> 'scheduled' then
     raise exception 'This match is no longer waiting for players.';
   end if;
-  if (v_user = v_match.player_one_id and v_match.player_two_ready)
-     or (v_user = v_match.player_two_id and v_match.player_one_ready) then
-    raise exception 'Your opponent is already ready.';
-  end if;
   if v_last_ping is not null and v_last_ping > now() - interval '2 minutes' then
     raise exception 'Please wait before sending another ready notification.';
   end if;
 
-  insert into public.player_notifications (
-    recipient_id, sender_id, match_id, notification_type, title, body
-  ) values (
-    v_recipient, v_user, p_match_id, 'match_ready_ping',
-    'DLS match waiting for you',
-    'Get ready so that the match can begin.'
-  ) returning id into v_notification_id;
+  insert into public.player_notifications (recipient_id, sender_id, match_id, notification_type, title, body)
+  values (v_recipient, v_user, p_match_id, 'match_ready_ping',
+          'DLS match waiting for you', 'Get ready so that the match can begin.')
+  returning id into v_notification_id;
 
   if v_user = v_match.player_one_id then
     update public.arena_matches set player_one_last_ready_ping_at = now() where id = p_match_id;
