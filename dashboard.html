@@ -72,6 +72,39 @@
       cursor: pointer;
     }
 
+    .notification-wrap { position: relative; }
+    .notification-button {
+      position: relative; width: 42px; height: 42px; border-radius: 10px;
+      border: 1px solid #514078; background: #211d39; color: #fff;
+      font-size: 20px; cursor: pointer;
+    }
+    .notification-count {
+      position: absolute; top: -6px; right: -6px; min-width: 19px;
+      height: 19px; padding: 0 5px; display: grid; place-items: center;
+      border-radius: 20px; background: #ef476f; color: #fff;
+      border: 2px solid #080817; font-size: 10px; font-weight: 900;
+    }
+    .notification-count[hidden] { display: none; }
+    .notification-panel {
+      position: absolute; z-index: 20; right: 0; top: 50px; width: min(340px, 88vw);
+      max-height: 420px; overflow: auto; padding: 13px;
+      background: #111126; border: 1px solid #59418d; border-radius: 12px;
+      box-shadow: 0 18px 45px #0009;
+    }
+    .notification-panel[hidden] { display: none; }
+    .notification-panel h2 { margin: 2px 4px 10px; font-size: 15px; }
+    .notification-item {
+      width: 100%; display: grid; gap: 7px; text-align: left;
+      padding: 12px; margin: 7px 0; border-radius: 9px;
+      border: 1px solid #292943; background: #09091a; color: #fff;
+      cursor: pointer;
+    }
+    .notification-item.unread { border-color: #8055df; background: #21183a; }
+    .notification-item strong { font-size: 12px; }
+    .notification-item span { color: #d2cce5; font-size: 12px; line-height: 1.5; }
+    .notification-item small, .notification-empty { color: #9292ae; font-size: 10px; }
+    .notification-empty { padding: 14px 5px; line-height: 1.6; }
+
     .welcome { padding: 30px 0 20px; }
 
     .welcome h1 {
@@ -380,6 +413,20 @@
 
       <div class="header-actions">
         <a href="#features" class="header-link">EXPLORE</a>
+        <div class="notification-wrap">
+          <button class="notification-button" id="notificationsButton"
+                  type="button" aria-label="Notifications" aria-expanded="false"
+                  aria-controls="notificationPanel">
+            🔔<span class="notification-count" id="notificationCount" hidden>0</span>
+          </button>
+          <section class="notification-panel" id="notificationPanel" hidden
+                   aria-label="Your notifications">
+            <h2>NOTIFICATIONS</h2>
+            <div id="notificationList" aria-live="polite">
+              <p class="notification-empty">Loading notifications…</p>
+            </div>
+          </section>
+        </div>
         <button class="logout-btn" id="logoutBtn" type="button">
           SIGN OUT
         </button>
@@ -515,7 +562,7 @@
           <p>Invite friends and track rewards.</p>
         </a>
 
-        <a href="#notifications" class="feature-card">
+        <a href="#" class="feature-card" id="notificationsFeature">
           <div class="feature-icon">🔔</div>
           <h3>NOTIFICATIONS</h3>
           <p>Stay updated with arena activity.</p>
@@ -702,5 +749,6 @@
       }
     );
   </script>
+  <script src="js/player-notifications.js"></script>
 </body>
 </html>
