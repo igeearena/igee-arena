@@ -170,9 +170,9 @@ Deno.serve(async (req: Request) => {
           object_path: expectedPath,
           mime_type: "video/mp4",
           file_size_bytes: size,
-          evidence_type: "full_recording",
+          evidence_type: "screen_recording",
           expires_at: new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString(),
-        }, { onConflict: "session_id,evidence_type" })
+        }, { onConflict: "bucket_id,object_path" })
         .select("id,object_path,file_size_bytes")
         .single();
       if (evidenceError) {
