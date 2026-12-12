@@ -50,7 +50,7 @@
     }
 
     if (codeEl) codeEl.textContent = match.dls_room_code || "Preparing code…";
-    if (codeWrap) codeWrap.hidden = !isDls(match.game_name);
+    if (codeWrap) codeWrap.hidden = !isDls(match.game_name) || !match.dls_room_code;
     if (copyBtn) copyBtn.disabled = !match.dls_room_code;
 
     if (readinessEl) {
