@@ -866,3 +866,34 @@ begin
 end $$;
 revoke all on function public.leave_public_challenge(uuid) from public,anon;
 grant execute on function public.leave_public_challenge(uuid) to authenticated;
+
+
+-- A targeted friend invitation is visible only to its intended recipient.
+drop policy if exists "visible challenges for players" on public.arena_public_challenges;
+create policy "visible challenges for players" on public.arena_public_challenges
+for select to authenticated using (
+ created_by=auth.uid() or player_one_id=auth.uid() or player_two_id=auth.uid() or invited_player_id=auth.uid()
+ or (status='open' and visibility='public')
+ or (status='open' and visibility='friends' and invited_player_id is null and created_by is not null and exists(
+  select 1 from public.player_friendships f where f.player_low_id=least(auth.uid(),created_by)
+  and f.player_high_id=greatest(auth.uid(),created_by)))
+);
+
+create or replace function public.list_public_challenges(p_game_name text default null,p_match_code text default null)
+returns table(challenge_id uuid,match_code text,game_name text,stake_amount numeric,visibility text,
+ creator_id uuid,creator_nickname text,player_one_id uuid,player_two_id uuid,players_joined integer,
+ status text,created_at timestamptz,expires_at timestamptz,match_id uuid)
+language plpgsql security definer set search_path=public,pg_temp as $$
+begin
+ if auth.uid() is null then raise exception 'Sign in required'; end if;
+ return query select c.id,c.match_code,c.game_name,c.stake_amount,c.visibility,c.created_by,
+ coalesce(p.nickname,'IGEE ARENA'),c.player_one_id,c.player_two_id,
+ ((c.player_one_id is not null)::int+(c.player_two_id is not null)::int),c.status,c.created_at,c.expires_at,c.match_id
+ from public.arena_public_challenges c left join public.profiles p on p.id=c.created_by
+ where c.status='open' and c.expires_at>now() and (p_game_name is null or c.game_name=p_game_name)
+ and (p_match_code is null or c.match_code=upper(trim(p_match_code)))
+ and (c.visibility='public' or c.created_by=auth.uid() or c.invited_player_id=auth.uid() or
+ (c.invited_player_id is null and exists(select 1 from public.player_friendships f
+  where f.player_low_id=least(auth.uid(),c.created_by) and f.player_high_id=greatest(auth.uid(),c.created_by))))
+ order by c.created_at desc limit 100;
+end $$;
