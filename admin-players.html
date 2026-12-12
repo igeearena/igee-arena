@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080817">
+<title>Player Management | IGEE ARENA</title><link rel="stylesheet" href="css/style.css">
+<style>
+body{background:#080817;color:#fff}.admin-shell{max-width:1100px;margin:auto;padding:18px}
+.admin-top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0 20px;border-bottom:1px solid #292943}
+.admin-top-actions{display:flex;gap:9px;align-items:center}.admin-pill{padding:7px 10px;border:1px solid #397b65;border-radius:20px;color:#9af0b9;font-size:10px;font-weight:900}
+.admin-logout,.back-link,.player-search button,.player-action{padding:10px 13px;border-radius:8px;border:1px solid #514078;background:#211d39;color:#fff;font-weight:800;cursor:pointer;text-decoration:none;font-size:12px}
+.admin-welcome{padding:25px 0 15px}.admin-welcome h1{font-size:clamp(24px,5vw,34px);margin:8px 0}.admin-welcome p,.muted{color:#aaaac5;font-size:12px;line-height:1.6}
+.admin-panel{margin-top:18px;padding:17px;border-radius:13px;background:#111126;border:1px solid #292943}.admin-panel h2{font-size:15px;margin:0 0 12px}
+.player-search{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}.player-search input{flex:1;min-width:190px;padding:11px 12px;background:#09091a;color:#fff;border:1px solid #353553;border-radius:8px}
+.player-search button:disabled,.player-action:disabled{opacity:.55;cursor:wait}
+.admin-player{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:14px 0;border-top:1px solid #292943}
+.admin-player-info{min-width:0}.admin-player-info strong{display:block;font-size:13px}.admin-player-info span{display:block;color:#aaaac5;font-size:11px;margin-top:4px;overflow-wrap:anywhere}
+.player-status{display:inline-block;margin-top:7px;padding:4px 8px;border-radius:20px;background:#153323;color:#9af0b9;font-size:10px;font-weight:900}.player-status.frozen{background:#3a2026;color:#ffb7c0}
+.player-actions{display:flex;gap:7px;flex-shrink:0}.player-action.freeze{border-color:#8d6835;color:#f4d49a}.player-action.restore{border-color:#278451;color:#9af0b9}
+.admin-footer{text-align:center;color:#77778f;font-size:10px;padding:30px 0 15px}
+@media(max-width:600px){.admin-shell{padding:14px}.admin-pill{display:none}.admin-player{align-items:flex-start;flex-direction:column}.player-actions{width:100%}.player-actions button{flex:1}}
+</style></head>
+<body><main class="admin-shell">
+<header class="admin-top"><a href="admin.html" class="brand"><span class="brand-mark">IA</span><span>IGEE <strong>ARENA</strong></span></a>
+<div class="admin-top-actions"><span class="admin-pill">● AUTHORISED ADMIN SESSION</span><button class="admin-logout" id="adminLogout" type="button">SIGN OUT</button></div></header>
+<section class="admin-welcome"><span class="eyebrow">PLATFORM MANAGEMENT</span><h1>PLAYER MANAGEMENT</h1><p>Search player accounts, review account status and perform authorised moderation actions.</p><a class="back-link" href="admin.html">← BACK TO ADMIN DASHBOARD</a></section>
+<section class="admin-panel"><h2>SEARCH PLAYER ACCOUNTS</h2><p class="muted">Search by player ID, full name or gaming nickname. Freeze and restoration actions require a reason and are recorded in the administrator activity log.</p>
+<div class="player-search"><input id="playerSearch" type="search" placeholder="Search player ID, name or nickname" aria-label="Search players"><button id="playerSearchButton" type="button">SEARCH</button><button id="playerRefreshButton" type="button">REFRESH</button></div>
+<p id="playerManagementMessage" class="muted" aria-live="polite">Loading player accounts…</p><div id="adminPlayersList"></div></section>
+<footer class="admin-footer">IGEE ARENA • RESTRICTED ADMINISTRATOR AREA</footer></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="js/supabase.js"></script>
+<script>
+(() => {
+"use strict";
+const supabase=window.igeeSupabase, list=document.getElementById("adminPlayersList"), message=document.getElementById("playerManagementMessage"), search=document.getElementById("playerSearch");
+const escapeHtml=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const deny=async()=>{if(supabase)await supabase.auth.signOut();window.location.replace("admin-login.html");};
+const loadPlayers=async()=>{
+message.textContent="Loading player accounts…";list.innerHTML="";
+const {data,error}=await supabase.rpc("get_admin_players",{p_search:search.value.trim()||null,p_limit:50,p_offset:0});
+if(error){message.textContent="Could not load players: "+error.message;return;}
+if(!Array.isArray(data)||data.length===0){message.textContent="No player accounts matched this search.";return;}
+message.textContent=data.length+" player account(s) shown. Search to find more.";
+list.innerHTML=data.map(player=>{
+const frozen=player.account_status==="frozen",name=player.nickname||player.full_name||"Player",date=player.created_at?new Date(player.created_at).toLocaleDateString():"Date unavailable";
+return '<article class="admin-player"><div class="admin-player-info"><strong>'+escapeHtml(name)+' · '+escapeHtml(player.player_id)+'</strong><span>'+escapeHtml(player.full_name)+' · Joined '+escapeHtml(date)+'</span><span class="player-status '+(frozen?"frozen":"")+'">'+(frozen?"FROZEN":"ACTIVE")+'</span>'+(frozen&&player.status_reason?'<span>Reason: '+escapeHtml(player.status_reason)+'</span>':"")+'</div><div class="player-actions">'+(frozen?'<button class="player-action restore" data-action="restore" data-user="'+escapeHtml(player.user_id)+'">RESTORE</button>':'<button class="player-action freeze" data-action="freeze" data-user="'+escapeHtml(player.user_id)+'">FREEZE</button>')+'</div></article>';
+}).join("");
+};
+document.getElementById("playerSearchButton").addEventListener("click",loadPlayers);
+document.getElementById("playerRefreshButton").addEventListener("click",()=>{search.value="";loadPlayers();});
+search.addEventListener("keydown",event=>{if(event.key==="Enter")loadPlayers();});
+list.addEventListener("click",async event=>{
+const button=event.target.closest("button[data-action]");if(!button)return;
+const action=button.dataset.action,userId=button.dataset.user;
+const reason=window.prompt(action==="freeze"?"Enter the reason for freezing this player account:":"Enter the reason for restoring this player account:");
+if(reason===null)return;if(reason.trim().length<3){window.alert("Please enter a reason of at least 3 characters.");return;}
+if(!window.confirm(action==="freeze"?"Freeze this player's IGEE ARENA account?":"Restore this player's IGEE ARENA account?"))return;
+button.disabled=true;
+const {error}=await supabase.rpc(action==="freeze"?"freeze_player":"restore_player",{p_user_id:userId,p_reason:reason.trim()});
+if(error){window.alert("Action failed: "+error.message);button.disabled=false;return;}
+window.alert(action==="freeze"?"Player account frozen.":"Player account restored.");await loadPlayers();
+});
+const boot=async()=>{
+if(!supabase){window.location.replace("admin-login.html");return;}
+const {data:sessionData,error:sessionError}=await supabase.auth.getSession();
+if(sessionError||!sessionData.session){await deny();return;}
+const {data:allowed,error:roleError}=await supabase.rpc("has_admin_role",{p_allowed_roles:["super_admin","admin"]});
+if(roleError||allowed!==true){await deny();return;}
+await loadPlayers();
+};
+document.getElementById("adminLogout").addEventListener("click",async()=>{await supabase.auth.signOut();window.location.replace("admin-login.html");});
+boot().catch(()=>deny());
+})();
+</script></body></html>
