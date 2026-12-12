@@ -230,3 +230,69 @@ grant execute on function public.respond_friend_request(uuid,boolean) to authent
 grant execute on function public.set_my_presence(text,text) to authenticated;
 grant execute on function public.create_public_challenge(text,numeric,text,text) to authenticated;
 grant execute on function public.join_public_challenge(text) to authenticated;
+
+
+-- Friend presence is visible only to the player and accepted friends.
+drop policy if exists "presence visible to signed in players" on public.player_presence;
+create policy "presence visible to self and friends" on public.player_presence
+for select to authenticated using (
+  user_id = auth.uid() or exists (
+    select 1 from public.player_friendships f
+    where f.player_low_id=least(auth.uid(),user_id)
+      and f.player_high_id=greatest(auth.uid(),user_id)
+  )
+);
+
+alter table public.player_notifications drop constraint if exists player_notifications_type_check;
+alter table public.player_notifications add constraint player_notifications_type_check
+check (notification_type = any(array[
+  'match_ready_ping','dls_challenge_invite','dls_challenge_accepted','dls_challenge_declined',
+  'friend_request','friend_request_accepted'
+]));
+
+create or replace function public.send_friend_request(p_recipient_id uuid)
+returns uuid language plpgsql security definer set search_path=public,pg_temp as $$
+declare v_id uuid; v_nickname text;
+begin
+  if auth.uid() is null then raise exception 'Sign in required'; end if;
+  if p_recipient_id is null or p_recipient_id = auth.uid() then raise exception 'Choose another player'; end if;
+  select nickname into v_nickname from public.profiles where id=auth.uid();
+  if not exists(select 1 from public.profiles where id=p_recipient_id) then raise exception 'Player not found'; end if;
+  if exists(select 1 from public.player_friendships f where
+    f.player_low_id=least(auth.uid(),p_recipient_id) and f.player_high_id=greatest(auth.uid(),p_recipient_id)) then
+    raise exception 'You are already friends';
+  end if;
+  insert into public.player_friend_requests(sender_id,recipient_id)
+  values(auth.uid(),p_recipient_id) returning id into v_id;
+  insert into public.player_notifications(recipient_id,sender_id,notification_type,title,body)
+  values(p_recipient_id,auth.uid(),'friend_request','New friend request',
+    coalesce(v_nickname,'An IGEE ARENA player')||' sent you a friend request.');
+  return v_id;
+exception when unique_violation then raise exception 'A pending friend request already exists';
+end $$;
+
+create or replace function public.respond_friend_request(p_request_id uuid,p_accept boolean)
+returns boolean language plpgsql security definer set search_path=public,pg_temp as $$
+declare v public.player_friend_requests%rowtype; v_nickname text;
+begin
+  if auth.uid() is null then raise exception 'Sign in required'; end if;
+  select * into v from public.player_friend_requests where id=p_request_id for update;
+  if not found or v.recipient_id<>auth.uid() then raise exception 'Friend request not found'; end if;
+  if v.status<>'pending' then raise exception 'This request has already been answered'; end if;
+  update public.player_friend_requests set status=case when p_accept then 'accepted' else 'declined' end,
+    responded_at=now() where id=p_request_id;
+  if p_accept then
+    insert into public.player_friendships(player_low_id,player_high_id)
+    values(least(v.sender_id,v.recipient_id),greatest(v.sender_id,v.recipient_id)) on conflict do nothing;
+    select nickname into v_nickname from public.profiles where id=auth.uid();
+    insert into public.player_notifications(recipient_id,sender_id,notification_type,title,body)
+    values(v.sender_id,auth.uid(),'friend_request_accepted','Friend request accepted',
+      coalesce(v_nickname,'An IGEE ARENA player')||' accepted your friend request.');
+  end if;
+  return true;
+end $$;
+
+revoke all on function public.send_friend_request(uuid) from public,anon;
+revoke all on function public.respond_friend_request(uuid,boolean) from public,anon;
+grant execute on function public.send_friend_request(uuid) to authenticated;
+grant execute on function public.respond_friend_request(uuid,boolean) to authenticated;
