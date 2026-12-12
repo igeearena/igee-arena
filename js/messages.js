@@ -37,7 +37,7 @@
  (async()=>{
   const {data,error}=await db.auth.getUser();if(error)throw error;if(!data.user){empty(convList,"Sign in to view private messages.");return}me=data.user.id;
   const target=new URLSearchParams(location.search).get("user_id");
-  if(target){const {data:id,error:e}=await db.rpc("get_or_create_private_conversation",{p_friend_id:target});if(e)throw e;const {data:profile,error:pe}=await db.from("profiles").select("nickname").eq("id",target).maybeSingle();if(pe)throw pe;await openConversation(id,target,profile?.nickname||"Friend")}
+  if(target){const {data:id,error:e}=await db.rpc("get_or_create_private_conversation",{p_friend_id:target});if(e)throw e;const {data:items,error:le}=await db.rpc("list_my_private_conversations");if(le)throw le;const item=(items||[]).find(x=>x.friend_id===target);await openConversation(id,target,item?.friend_nickname||"Friend")}
   else await loadConversations();
   setInterval(async()=>{try{await loadConversations();await loadMessages()}catch(e){console.warn(e)}},4000);
  })().catch(e=>{console.error(e);empty(convList,e.message||"Unable to load conversations.")});
