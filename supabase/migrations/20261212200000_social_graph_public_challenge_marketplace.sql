@@ -707,3 +707,78 @@ grant execute on function public.get_or_create_private_conversation(uuid) to aut
 grant execute on function public.send_private_message(uuid,text) to authenticated;
 grant execute on function public.list_my_private_conversations() to authenticated;
 grant execute on function public.mark_private_messages_read(uuid) to authenticated;
+
+
+-- Keep two empty/partially filled platform listings for every launch game and stake tier.
+create or replace function public.maintain_arena_challenge_pool()
+returns integer language plpgsql security definer set search_path=public,pg_temp as $$
+declare g text; s numeric; n integer:=0; code text; tries integer; open_count integer;
+begin
+ for g in select unnest(array['Dream League Soccer','Call of Duty Mobile','Free Fire','PUBG Mobile','Blood Strike','eFootball']) loop
+  for s in select unnest(array[1000::numeric,2000::numeric]) loop
+   select count(*) into open_count from public.arena_public_challenges c
+   where c.created_by is null and c.game_name=g and c.stake_amount=s and c.status='open' and c.expires_at>now();
+   while open_count<2 loop
+    tries:=0;
+    loop
+     code:='IG'||upper(substr(md5(gen_random_uuid()::text),1,6));
+     exit when not exists(select 1 from public.arena_public_challenges where match_code=code);
+     tries:=tries+1;if tries>10 then raise exception 'Could not generate platform Match ID';end if;
+    end loop;
+    insert into public.arena_public_challenges(match_code,game_name,stake_amount,currency,visibility,created_by,status,expires_at)
+    values(code,g,s,'NGN','public',null,'open',now()+interval '24 hours');
+    n:=n+1;open_count:=open_count+1;
+   end loop;
+  end loop;
+ end loop;
+ return n;
+end $$;
+
+create or replace function public.create_public_challenge(
+ p_game_name text,p_stake_amount numeric,p_visibility text default 'public',
+ p_rules text default null,p_invited_player_id uuid default null
+) returns jsonb language plpgsql security definer set search_path=public,pg_temp as $$
+declare w public.wallet_accounts%rowtype; c public.arena_public_challenges%rowtype; code text; tries integer:=0;
+begin
+ if auth.uid() is null then raise exception 'Sign in required'; end if;
+ if p_game_name not in ('Dream League Soccer','Call of Duty Mobile','Free Fire','PUBG Mobile','Blood Strike','eFootball') then raise exception 'Game is not available yet'; end if;
+ if p_stake_amount<1000 or p_stake_amount<>trunc(p_stake_amount) then raise exception 'Minimum stake is ₦1,000'; end if;
+ if p_visibility not in ('public','friends') then raise exception 'Invalid visibility'; end if;
+ if p_invited_player_id is not null and (p_visibility<>'friends' or p_invited_player_id=auth.uid() or not exists(
+  select 1 from public.player_friendships f where f.player_low_id=least(auth.uid(),p_invited_player_id)
+  and f.player_high_id=greatest(auth.uid(),p_invited_player_id))) then raise exception 'Choose one of your accepted friends'; end if;
+ select * into w from public.wallet_accounts where user_id=auth.uid() and currency='NGN' for update;
+ if not found or w.available_balance<p_stake_amount then raise exception 'Insufficient available wallet balance'; end if;
+ loop
+  code:='IG'||upper(substr(md5(gen_random_uuid()::text),1,6));
+  exit when not exists(select 1 from public.arena_public_challenges where match_code=code);
+  tries:=tries+1;if tries>10 then raise exception 'Could not generate Match ID';end if;
+ end loop;
+ insert into public.arena_public_challenges(match_code,game_name,stake_amount,visibility,created_by,player_one_id,invited_player_id,rules)
+ values(code,p_game_name,p_stake_amount,p_visibility,auth.uid(),auth.uid(),p_invited_player_id,left(p_rules,500)) returning * into c;
+ update public.wallet_accounts set available_balance=available_balance-p_stake_amount,
+ reserved_balance=reserved_balance+p_stake_amount,updated_at=now() where id=w.id;
+ insert into public.arena_challenge_reservations(challenge_id,player_id,wallet_id,amount) values(c.id,auth.uid(),w.id,p_stake_amount);
+ insert into public.wallet_ledger(wallet_id,transaction_type,amount,available_delta,reserved_delta,match_id,idempotency_key,description)
+ values(w.id,'match_reserve',p_stake_amount,-p_stake_amount,p_stake_amount,null,
+ 'public-challenge:'||c.id||':'||auth.uid(),'Stake reserved for challenge '||code);
+ if p_invited_player_id is not null then
+  insert into public.player_notifications(recipient_id,sender_id,notification_type,title,body,challenge_id)
+  values(p_invited_player_id,auth.uid(),'dls_challenge_invite','Friend challenge invitation',
+  'You have been invited to join challenge '||code||'. Search using its Match ID.',c.id);
+ end if;
+ return jsonb_build_object('challenge_id',c.id,'match_code',code,'status','open');
+end $$;
+
+create or replace function public.get_public_challenge_match_code(p_challenge_id uuid)
+returns text language plpgsql security definer set search_path=public,pg_temp as $$
+declare code text;
+begin
+ if auth.uid() is null then raise exception 'Sign in required'; end if;
+ select match_code into code from public.arena_public_challenges
+ where id=p_challenge_id and (created_by=auth.uid() or invited_player_id=auth.uid() or player_one_id=auth.uid() or player_two_id=auth.uid());
+ if code is null then raise exception 'Challenge not found'; end if;
+ return code;
+end $$;
+revoke all on function public.get_public_challenge_match_code(uuid) from public,anon;
+grant execute on function public.get_public_challenge_match_code(uuid) to authenticated;
