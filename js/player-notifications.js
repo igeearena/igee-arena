@@ -71,6 +71,7 @@
           } else if (row.notification_type === "friend_request" || row.notification_type === "friend_request_accepted") {
             window.location.href = "friends.html";
           }
+        }
       });
       list.appendChild(item);
     });
