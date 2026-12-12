@@ -1,12 +1,12 @@
 package com.igeearena.app
 
 import android.content.Intent
-import android.widget.MediaController
 import android.media.projection.MediaProjectionManager
 import android.net.Uri
 import android.os.Bundle
 import android.view.ViewGroup
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Button
@@ -16,104 +16,204 @@ import android.widget.VideoView
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
-import java.io.File
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
+import org.json.JSONObject
+import org.json.JSONTokener
+import java.io.BufferedReader
+import java.io.InputStreamReader
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.concurrent.Executors
 
 class MainActivity : ComponentActivity() {
     private lateinit var status: TextView
     private lateinit var preview: VideoView
+    private lateinit var web: WebView
+    private val network = Executors.newSingleThreadExecutor()
+    private var pendingSessionId: String? = null
 
     private val capturePermission = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
-        if (result.resultCode == RESULT_OK && result.data != null) {
+        val sessionId = pendingSessionId
+        if (result.resultCode == RESULT_OK && result.data != null && sessionId != null) {
             val service = Intent(this, SpectatorCaptureService::class.java).apply {
                 action = SpectatorCaptureService.ACTION_START
                 putExtra(SpectatorCaptureService.EXTRA_RESULT_CODE, result.resultCode)
                 putExtra(SpectatorCaptureService.EXTRA_RESULT_DATA, result.data)
+                putExtra(SpectatorCaptureService.EXTRA_SESSION_ID, sessionId)
             }
             ContextCompat.startForegroundService(this, service)
-            status.text = "Permission granted. Switch to your game, then return and tap STOP CAPTURE."
+            status.text = "Capture is active and linked to this match session. Upload and AI analysis are not connected yet."
         } else {
             status.text = "Screen capture was not approved. No recording was started."
         }
+        pendingSessionId = null
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(20, 18, 20, 10)
+            setPadding(16, 12, 16, 8)
         }
         val heading = TextView(this).apply {
             text = "IGEE ARENA — AI SPECTATOR"
-            textSize = 20f
+            textSize = 19f
             setTextColor(0xFF17122B.toInt())
         }
         status = TextView(this).apply {
-            text = "TEST MODE: Recording stays on this phone. It is not connected to a match or Supabase yet."
-            textSize = 14f
-            setPadding(0, 12, 0, 12)
-        }
-        val start = Button(this).apply {
-            text = "ALLOW IGEE AI SPECTATOR"
-            setOnClickListener { requestCapture() }
+            text = "Sign in, open a 1v1 match room and enable AI Spectator. Capture starts only after everyone has consented."
+            textSize = 13f
+            setPadding(0, 8, 0, 8)
         }
         val stop = Button(this).apply {
-            text = "STOP CAPTURE"
+            text = "EMERGENCY STOP CAPTURE"
             setOnClickListener {
                 startService(Intent(this@MainActivity, SpectatorCaptureService::class.java).apply {
                     action = SpectatorCaptureService.ACTION_STOP
                 })
-                status.text = "Stop requested. Tap PLAY LAST TEST RECORDING to check the video."
+                status.text = "Emergency stop requested."
             }
         }
         val play = Button(this).apply {
-            text = "PLAY LAST TEST RECORDING"
+            text = "PLAY LAST LOCAL RECORDING"
             setOnClickListener { playLastRecording() }
         }
         preview = VideoView(this).apply {
             visibility = android.view.View.GONE
-            setMediaController(MediaController(this@MainActivity))
+            setMediaController(android.widget.MediaController(this@MainActivity))
         }
-        val web = WebView(this).apply {
+        web = WebView(this).apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
-            webViewClient = WebViewClient()
             webChromeClient = WebChromeClient()
-            loadUrl("https://igeearena.github.io/igee-arena/")
+            webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                    val uri = request.url
+                    val trusted = uri.scheme == "https" && uri.host == "igeearena.github.io"
+                    if (!trusted) {
+                        status.text = "Navigation blocked: only the official IGEE ARENA website is allowed in this app."
+                        return true
+                    }
+                    return false
+                }
+            }
         }
+
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+            WebViewCompat.addWebMessageListener(
+                web,
+                "igeeNative",
+                setOf("https://igeearena.github.io")
+            ) { _, message, sourceOrigin, isMainFrame, _ ->
+                if (!isMainFrame || sourceOrigin.scheme != "https" || sourceOrigin.host != "igeearena.github.io") return@addWebMessageListener
+                try {
+                    val payload = JSONObject(message.data ?: return@addWebMessageListener)
+                    if (payload.optString("type") == "startSpectator") {
+                        val matchId = payload.optString("matchId")
+                        runOnUiThread { beginSecureCapture(matchId) }
+                    }
+                } catch (_: Exception) {
+                    runOnUiThread { status.text = "Invalid capture request from match room." }
+                }
+            }
+        } else {
+            status.text = "This Android WebView is too old for the secure spectator bridge. Update Android System WebView."
+        }
+
+        web.loadUrl("https://igeearena.github.io/igee-arena/")
         root.addView(heading)
         root.addView(status)
-        root.addView(start)
         root.addView(stop)
         root.addView(play)
-        root.addView(preview, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 220))
+        root.addView(preview, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 160))
         root.addView(web, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         setContentView(root)
     }
 
-    private fun requestCapture() {
-        val manager = getSystemService(MediaProjectionManager::class.java)
-        capturePermission.launch(manager.createScreenCaptureIntent())
+    private fun beginSecureCapture(matchId: String) {
+        if (!matchId.matches(Regex("(?i)^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"))) {
+            status.text = "Invalid match ID. Open a real 1v1 match from IGEE ARENA."
+            return
+        }
+        status.text = "Checking your signed-in account and requesting a secure match session…"
+        web.evaluateJavascript(
+            "(async()=>{const c=window.igeeSupabase;if(!c)return '';const r=await c.auth.getSession();return r.data?.session?.access_token||'';})()"
+        ) { encoded ->
+            val token = try { JSONTokener(encoded ?: "\"\"").nextValue() as? String } catch (_: Exception) { null }
+            if (token.isNullOrBlank()) {
+                status.text = "Please sign in on the IGEE ARENA page inside this app first."
+                return@evaluateJavascript
+            }
+            requestSecureSession(matchId, token)
+        }
+    }
+
+    private fun requestSecureSession(matchId: String, accessToken: String) {
+        network.execute {
+            var connection: HttpURLConnection? = null
+            try {
+                connection = (URL("$SUPABASE_URL/functions/v1/igee-spectator-session").openConnection() as HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    connectTimeout = 15000
+                    readTimeout = 20000
+                    doOutput = true
+                    setRequestProperty("Authorization", "Bearer $accessToken")
+                    setRequestProperty("apikey", SUPABASE_PUBLISHABLE_KEY)
+                    setRequestProperty("Content-Type", "application/json")
+                }
+                connection.outputStream.use {
+                    it.write(JSONObject().put("match_id", matchId).put("platform", "android").toString().toByteArray(Charsets.UTF_8))
+                }
+                val code = connection.responseCode
+                val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+                val response = BufferedReader(InputStreamReader(stream)).use { it.readText() }
+                val json = JSONObject(response)
+                if (code !in 200..299 || !json.optBoolean("ok")) {
+                    val message = json.optString("error", "Could not create the spectator session.")
+                    runOnUiThread { status.text = message }
+                    return@execute
+                }
+                val sessionId = json.getString("session_id")
+                runOnUiThread {
+                    pendingSessionId = sessionId
+                    status.text = "Secure match session created. Approve Android's screen-capture prompt to continue."
+                    val manager = getSystemService(MediaProjectionManager::class.java)
+                    capturePermission.launch(manager.createScreenCaptureIntent())
+                }
+            } catch (e: Exception) {
+                runOnUiThread { status.text = "Spectator connection failed: ${e.message ?: "network error"}" }
+            } finally {
+                connection?.disconnect()
+            }
+        }
     }
 
     private fun playLastRecording() {
         val path = getSharedPreferences(SpectatorCaptureService.PREFERENCES, MODE_PRIVATE)
             .getString(SpectatorCaptureService.KEY_LAST_RECORDING, null)
-        if (path.isNullOrBlank() || !File(path).exists() || File(path).length() == 0L) {
-            status.text = "No saved recording found. Record for at least 10 seconds, then stop."
+        if (path.isNullOrBlank() || !java.io.File(path).exists() || java.io.File(path).length() == 0L) {
+            status.text = "No saved recording found yet."
             return
         }
         preview.visibility = android.view.View.VISIBLE
-        preview.setVideoURI(Uri.fromFile(File(path)))
-        preview.setOnPreparedListener { player ->
-            player.isLooping = false
+        preview.setVideoURI(Uri.fromFile(java.io.File(path)))
+        preview.setOnPreparedListener {
             preview.start()
-            status.text = "Saved video: ${File(path).length() / 1024} KB. Playback started."
+            status.text = "Local recording playback started. This file has not been uploaded."
         }
-        preview.setOnErrorListener { _, what, extra ->
-            status.text = "Video exists but playback failed (error $what/$extra). Try a longer recording."
-            true
-        }
+    }
+
+    override fun onDestroy() {
+        web.destroy()
+        network.shutdown()
+        super.onDestroy()
+    }
+
+    companion object {
+        private const val SUPABASE_URL = "https://ebyjwvyfopfbcsabxqaa.supabase.co"
+        private const val SUPABASE_PUBLISHABLE_KEY = "sb_publishable_43HR_Dh-35Vpum8CTa6XHg_MIsG47vw"
     }
 }
