@@ -53,7 +53,7 @@
 
       item.append(heading, body, time);
       item.addEventListener("click", async () => {
-        if (row.match_id) {
+        if (row.match_id || row.challenge_id) {
           const { error } = await client
             .from("player_notifications")
             .update({ read_at: new Date().toISOString() })
