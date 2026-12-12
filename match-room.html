@@ -452,6 +452,12 @@
     .spectator-pill.pending { background:#392c17; color:#ffe4a6; border:1px solid #80632b; }
     .spectator-message { padding:12px; margin-top:12px; background:#21183a; border:1px solid #6546a4; border-radius:9px; color:#e0d5ff; font-size:12px; line-height:1.7; }
     .spectator-message.error { background:#351b29; border-color:#914b5a; color:#ffc6d0; }
+    .dls-code-card { padding:16px; margin-top:15px; border:1px solid #6546a4; border-radius:10px; background:#080817; text-align:center; }
+    .dls-code-value { display:block; margin:12px 0; color:#d8c5ff; font-size:clamp(25px,7vw,34px); font-weight:900; letter-spacing:3px; overflow-wrap:anywhere; }
+    .dls-code-help { color:#aaaac5; font-size:11px; line-height:1.7; }
+    .dls-coordination-status { padding:13px; margin-top:12px; background:#21183a; border:1px solid #6546a4; border-radius:9px; color:#e0d5ff; font-size:12px; line-height:1.7; }
+    .dls-coordination-status.error { background:#351b29; border-color:#914b5a; color:#ffc6d0; }
+    .dls-readiness { margin:12px 0; color:#c5b5ff; font-size:12px; font-weight:bold; }
 
   </style>
 </head>
@@ -479,11 +485,11 @@
     </section>
 
     <div class="notice">
-      <strong>Important:</strong>
-      Match information, result submissions, evidence storage,
-      countdowns and wallet payments will become live after
-      secure backend integration. This page currently provides
-      an interactive preview only.
+      <strong>DLS matchmaking connection:</strong>
+      IGEE ARENA now supports secure DLS Friend Match code allocation,
+      player readiness and opponent notifications for eligible scheduled
+      1v1 matches. AI score detection, recording upload and wallet settlement
+      are still under development.
     </div>
 
     <h2 class="section-title">ACTIVE MATCH</h2>
@@ -561,15 +567,26 @@
 
     <h2 class="section-title">READY CONFIRMATION</h2>
 
-    <section class="panel">
-      <p style="color:#aaaac5;font-size:12px;line-height:1.7;">
-        Both players will need to confirm readiness
-        before an authorized match countdown begins.
+    <section class="panel" id="dlsMatchCoordination">
+      <span class="match-status">DLS FRIEND MATCH</span>
+      <h2 style="margin:14px 0 8px;">YOUR PRIVATE DLS ROOM</h2>
+      <p class="dls-code-help">
+        IGEE ARENA generates one shared code for this match. Both players
+        must open Dream League Live → Friend Match in DLS and enter exactly
+        the same code.
       </p>
-
-      <button class="secondary-btn" type="button" disabled>
-        READY — WAITING FOR MATCH
-      </button>
+      <div class="dls-code-card" id="dlsRoomCodeWrap" hidden>
+        <span class="dls-code-help">YOUR IGEE ARENA DLS CODE</span>
+        <strong class="dls-code-value" id="dlsRoomCode">Preparing code…</strong>
+        <button class="secondary-btn" id="copyDlsRoomCode" type="button" disabled>COPY DLS CODE</button>
+      </div>
+      <p class="dls-readiness" id="dlsReadiness">Loading player readiness…</p>
+      <button class="primary-btn" id="dlsReadyButton" type="button" disabled>I'M READY</button>
+      <button class="secondary-btn" id="notifyOpponentButton" type="button" hidden>NOTIFY OPPONENT — GET READY</button>
+      <div class="dls-coordination-status" id="dlsCoordinationStatus" role="status" aria-live="polite">
+        Loading your DLS match…
+      </div>
+      <p class="dls-code-help" id="dlsMatchDetails"></p>
     </section>
 
 
@@ -677,6 +694,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/supabase.js"></script>
   <script src="js/spectator-consent.js"></script>
+  <script src="js/dls-match-coordination.js"></script>
   <script>
     document.getElementById("year").textContent =
       new Date().getFullYear();
