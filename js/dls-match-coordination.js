@@ -65,7 +65,7 @@
       notifyBtn.hidden = opponentReady || match.match_status !== "scheduled";
       notifyBtn.disabled = busy || !myReady;
       notifyBtn.textContent = myReady
-        ? "NOTIFY OPPONENT — GET READY"
+        ? "🔔 NOTIFY OPPONENT — GET READY"
         : "MARK YOURSELF READY FIRST";
     }
 
