@@ -179,7 +179,7 @@ class MainActivity : ComponentActivity() {
                     runOnUiThread { status.text = message }
                     return@execute
                 }
-                val sessionId = json.getString("session_id")
+                val sessionId = json.getString("session_id")\n                val playerId = json.getString("player_id")
                 runOnUiThread {
                     pendingSessionId = sessionId
                     pendingAccessToken = accessToken
