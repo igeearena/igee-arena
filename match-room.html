@@ -442,6 +442,17 @@
         grid-template-columns: 1fr;
       }
     }
+
+    .spectator-participants { display:grid; gap:10px; margin:14px 0; }
+    .spectator-player { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:13px; background:#080817; border:1px solid #39305f; border-radius:9px; }
+    .spectator-player strong { font-size:13px; }
+    .spectator-player span { color:#9292ae; font-size:10px; }
+    .spectator-pill { padding:6px 9px; border-radius:20px; font-size:9px; letter-spacing:.4px; }
+    .spectator-pill.enabled { background:#123625; color:#b9f5d3; border:1px solid #287a50; }
+    .spectator-pill.pending { background:#392c17; color:#ffe4a6; border:1px solid #80632b; }
+    .spectator-message { padding:12px; margin-top:12px; background:#21183a; border:1px solid #6546a4; border-radius:9px; color:#e0d5ff; font-size:12px; line-height:1.7; }
+    .spectator-message.error { background:#351b29; border-color:#914b5a; color:#ffc6d0; }
+
   </style>
 </head>
 
@@ -561,6 +572,23 @@
       </button>
     </section>
 
+
+    <section class="panel" id="spectatorConsent" data-match-type="1v1">
+      <span class="match-status">REQUIRED BEFORE MATCH START</span>
+      <h2 style="margin:15px 0 8px;">ENABLE AI SPECTATOR</h2>
+      <p style="color:#aaaac5;font-size:12px;line-height:1.7;">
+        Every player must individually allow IGEE ARENA AI Spectator. Everyone in this room can see who has approved.
+        The match cannot start until both players have enabled it.
+      </p>
+      <div id="spectatorConsentStatus" class="status-box" role="status" aria-live="polite">Loading match participants…</div>
+      <div id="spectatorParticipants" class="spectator-participants"></div>
+      <button id="allowSpectatorBtn" class="primary-btn" type="button" disabled>ALLOW IGEE AI SPECTATOR</button>
+      <button id="refreshSpectatorBtn" class="secondary-btn" type="button">REFRESH PARTICIPANT STATUS</button>
+      <p style="color:#9292ae;font-size:11px;line-height:1.6;margin-bottom:0;">
+        This records your consent only. Actual screen capture and operating-system permission prompts will be connected through the supported device capture app; this web page does not pretend to record other apps.
+      </p>
+    </section>
+
     <h2 class="section-title">AI SPECTATOR</h2>
 
     <section class="panel">
@@ -646,6 +674,9 @@
 
   </main>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase.js"></script>
+  <script src="js/spectator-consent.js"></script>
   <script>
     document.getElementById("year").textContent =
       new Date().getFullYear();
