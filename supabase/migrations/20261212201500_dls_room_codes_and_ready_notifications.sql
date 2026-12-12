@@ -24,7 +24,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = public, extensions
-as $
+as $$
 declare
   v_alphabet constant text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   v_bytes bytea;
@@ -54,7 +54,7 @@ begin
 
   raise exception 'Could not allocate a unique DLS room code for this match.';
 end;
-$;
+$$;
 
 revoke all on function public.generate_dls_room_code_on_match_insert() from public, anon, authenticated;
 
