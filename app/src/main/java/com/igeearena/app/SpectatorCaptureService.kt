@@ -12,7 +12,9 @@ import android.media.MediaRecorder
 import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionManager
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.util.DisplayMetrics
 import android.view.WindowManager
 import androidx.core.app.NotificationCompat
@@ -23,6 +25,13 @@ class SpectatorCaptureService : Service() {
     private var recorder: MediaRecorder? = null
     private var virtualDisplay: VirtualDisplay? = null
     private var outputFile: File? = null
+    private var isStopping = false
+
+    private val projectionCallback = object : MediaProjection.Callback() {
+        override fun onStop() {
+            stopCapture()
+        }
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -54,19 +63,21 @@ class SpectatorCaptureService : Service() {
         } else {
             intent.getParcelableExtra(EXTRA_RESULT_DATA)
         } ?: run {
-            stopSelf()
+            stopCapture()
             return
         }
 
         try {
             val manager = getSystemService(MediaProjectionManager::class.java)
             projection = manager.getMediaProjection(resultCode, resultData)
+            projection?.registerCallback(projectionCallback, Handler(Looper.getMainLooper()))
+
             val metrics = DisplayMetrics()
             @Suppress("DEPRECATION")
             (getSystemService(WINDOW_SERVICE) as WindowManager).defaultDisplay.getRealMetrics(metrics)
 
-            val width = (metrics.widthPixels / 2).coerceAtLeast(480) / 2 * 2
-            val height = (metrics.heightPixels / 2).coerceAtLeast(480) / 2 * 2
+            val width = ((metrics.widthPixels / 2).coerceAtLeast(480) / 2) * 2
+            val height = ((metrics.heightPixels / 2).coerceAtLeast(480) / 2) * 2
             val density = metrics.densityDpi
 
             val directory = File(filesDir, "spectator-recordings").apply { mkdirs() }
@@ -83,32 +94,38 @@ class SpectatorCaptureService : Service() {
             media.setVideoEncodingBitRate(2_500_000)
             media.prepare()
 
-            val surface = media.surface
             virtualDisplay = projection?.createVirtualDisplay(
                 "IGEE-AI-Spectator",
                 width,
                 height,
                 density,
                 DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
-                surface,
+                media.surface,
                 null,
                 null
             )
             media.start()
-        } catch (error: Exception) {
+        } catch (_: Exception) {
             stopCapture()
         }
     }
 
     private fun stopCapture() {
+        if (isStopping) return
+        isStopping = true
+
         try { virtualDisplay?.release() } catch (_: Exception) {}
         virtualDisplay = null
         try { recorder?.stop() } catch (_: Exception) {}
         try { recorder?.reset() } catch (_: Exception) {}
         try { recorder?.release() } catch (_: Exception) {}
         recorder = null
-        try { projection?.stop() } catch (_: Exception) {}
+
+        val activeProjection = projection
         projection = null
+        try { activeProjection?.unregisterCallback(projectionCallback) } catch (_: Exception) {}
+        try { activeProjection?.stop() } catch (_: Exception) {}
+
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -133,9 +150,7 @@ class SpectatorCaptureService : Service() {
             .build()
 
     override fun onDestroy() {
-        try { virtualDisplay?.release() } catch (_: Exception) {}
-        try { recorder?.release() } catch (_: Exception) {}
-        try { projection?.stop() } catch (_: Exception) {}
+        if (!isStopping) stopCapture()
         super.onDestroy()
     }
 
