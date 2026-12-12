@@ -1,7 +1,7 @@
 package com.igeearena.app
 
 import android.content.Intent
-import android.media.MediaController
+import android.widget.MediaController
 import android.media.projection.MediaProjectionManager
 import android.net.Uri
 import android.os.Bundle
