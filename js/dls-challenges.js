@@ -74,10 +74,8 @@
         : (row.opponent_nickname || "Invited player");
       const otherId = incoming ? row.creator_player_id : row.opponent_player_id;
       const card = make("article", "challenge-card");
-      if (new URLSearchParams(location.search).get("challenge_id") === row.id) {
-        card.style.outline = "2px solid #a78bfa";
-        card.scrollIntoView({ behavior: "smooth", block: "center" });
-      }
+      const highlighted = new URLSearchParams(location.search).get("challenge_id") === row.id;
+      if (highlighted) card.style.outline = "2px solid #a78bfa";
 
       const top = make("div", "challenge-top");
       top.append(
@@ -109,6 +107,7 @@
 
       card.append(top, details, actions);
       list.append(card);
+      if (highlighted) card.scrollIntoView({ behavior: "smooth", block: "center" });
     });
   }
 
