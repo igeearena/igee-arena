@@ -14,7 +14,7 @@
   const statusEl = document.getElementById("spectatorConsentStatus");
   const playersEl = document.getElementById("spectatorParticipants");
   const allowBtn = document.getElementById("allowSpectatorBtn");
-  const refreshBtn = document.getElementById("refreshSpectatorBtn");
+  const refreshBtn = document.getElementById("refreshSpectatorBtn");\n  const nativeStartBtn = document.getElementById("startNativeSpectatorBtn");
   const platform = detectPlatform();
   let currentUser = null;
   let loading = false;
@@ -74,7 +74,7 @@
       playersEl.appendChild(item);
     });
 
-    const all = rows.length > 0 && approved === rows.length;
+    const all = rows.length > 0 && approved === rows.length;\n    if (nativeStartBtn) nativeStartBtn.classList.toggle("hidden", !(all && type === "1v1" && platform === "android" && window.igeeNative));
     status(
       all
         ? "All " + approved + " participants have enabled AI Spectator. Match-start protection is active."
@@ -150,7 +150,7 @@
     }
   });
 
-  refreshBtn.addEventListener("click", () => load().catch(error => status(error.message, true)));
+  refreshBtn.addEventListener("click", () => load().catch(error => status(error.message, true)));\n\n  if (nativeStartBtn) {\n    nativeStartBtn.addEventListener("click", () => {\n      if (type !== "1v1" || platform !== "android" || !window.igeeNative || !targetId) {\n        status("Open this match room in the official IGEE ARENA Android app to start device capture.", true);\n        return;\n      }\n      nativeStartBtn.disabled = true;\n      nativeStartBtn.textContent = "CONNECTING TO DEVICE…";\n      window.igeeNative.postMessage(JSON.stringify({ type: "startSpectator", matchId: targetId }));\n    });\n  }
   load().catch(error => status(error.message || "Could not load match participants.", true));
 
   refreshTimer = window.setInterval(() => {
