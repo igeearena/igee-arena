@@ -1,0 +1,232 @@
+-- IGEE ARENA social graph and public challenge marketplace foundation.
+-- Applied to the live project on 2026-12-12; keep this migration aligned with that schema.
+
+create table if not exists public.player_friend_requests (
+  id uuid primary key default gen_random_uuid(),
+  sender_id uuid not null references public.profiles(id) on delete cascade,
+  recipient_id uuid not null references public.profiles(id) on delete cascade,
+  status text not null default 'pending' check (status in ('pending','accepted','declined','cancelled')),
+  created_at timestamptz not null default now(),
+  responded_at timestamptz,
+  constraint player_friend_requests_not_self check (sender_id <> recipient_id)
+);
+create unique index if not exists player_friend_requests_one_pending_pair
+  on public.player_friend_requests (least(sender_id,recipient_id), greatest(sender_id,recipient_id))
+  where status = 'pending';
+
+create table if not exists public.player_friendships (
+  id uuid primary key default gen_random_uuid(),
+  player_low_id uuid not null references public.profiles(id) on delete cascade,
+  player_high_id uuid not null references public.profiles(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  constraint player_friendships_ordered check (player_low_id < player_high_id),
+  constraint player_friendships_unique_pair unique(player_low_id,player_high_id)
+);
+
+create table if not exists public.player_presence (
+  user_id uuid primary key references public.profiles(id) on delete cascade,
+  presence_status text not null default 'offline' check (presence_status in ('online','away','offline','in_game')),
+  current_game text,
+  last_seen_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.arena_public_challenges (
+  id uuid primary key default gen_random_uuid(),
+  match_code text not null unique,
+  game_name text not null,
+  stake_amount numeric(14,2) not null check (stake_amount >= 1000),
+  currency text not null default 'NGN' check (currency = 'NGN'),
+  visibility text not null default 'public' check (visibility in ('public','friends')),
+  created_by uuid references public.profiles(id) on delete set null,
+  player_one_id uuid references public.profiles(id) on delete set null,
+  player_two_id uuid references public.profiles(id) on delete set null,
+  status text not null default 'open' check (status in ('open','filled','cancelled','expired','held')),
+  match_id uuid unique references public.arena_matches(id) on delete set null,
+  rules text,
+  expires_at timestamptz not null default (now() + interval '24 hours'),
+  created_at timestamptz not null default now(),
+  filled_at timestamptz,
+  constraint arena_public_challenges_distinct_players check (
+    player_one_id is null or player_two_id is null or player_one_id <> player_two_id
+  )
+);
+create index if not exists arena_public_challenges_open_idx
+  on public.arena_public_challenges(status,game_name,created_at desc)
+  where status = 'open';
+create index if not exists arena_public_challenges_code_idx on public.arena_public_challenges(match_code);
+
+create table if not exists public.arena_challenge_reservations (
+  id uuid primary key default gen_random_uuid(),
+  challenge_id uuid not null references public.arena_public_challenges(id) on delete cascade,
+  player_id uuid not null references public.profiles(id) on delete cascade,
+  wallet_id uuid not null references public.wallet_accounts(id),
+  amount numeric(14,2) not null check (amount >= 1000),
+  status text not null default 'reserved' check (status in ('reserved','released','settled')),
+  created_at timestamptz not null default now(),
+  unique(challenge_id,player_id)
+);
+
+alter table public.player_friend_requests enable row level security;
+alter table public.player_friendships enable row level security;
+alter table public.player_presence enable row level security;
+alter table public.arena_public_challenges enable row level security;
+alter table public.arena_challenge_reservations enable row level security;
+
+drop policy if exists "friend requests visible to participants" on public.player_friend_requests;
+create policy "friend requests visible to participants" on public.player_friend_requests
+ for select to authenticated using (auth.uid() = sender_id or auth.uid() = recipient_id);
+drop policy if exists "players can send friend requests" on public.player_friend_requests;
+create policy "players can send friend requests" on public.player_friend_requests
+ for insert to authenticated with check (auth.uid() = sender_id and sender_id <> recipient_id and status = 'pending');
+drop policy if exists "friendships visible to members" on public.player_friendships;
+create policy "friendships visible to members" on public.player_friendships
+ for select to authenticated using (auth.uid() = player_low_id or auth.uid() = player_high_id);
+drop policy if exists "presence visible to signed in players" on public.player_presence;
+create policy "presence visible to signed in players" on public.player_presence
+ for select to authenticated using (true);
+drop policy if exists "players manage own presence" on public.player_presence;
+create policy "players manage own presence" on public.player_presence
+ for all to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop policy if exists "open challenges visible to players" on public.arena_public_challenges;
+create policy "open challenges visible to players" on public.arena_public_challenges
+ for select to authenticated using (
+   status = 'open' or created_by = auth.uid() or player_one_id = auth.uid() or player_two_id = auth.uid()
+ );
+drop policy if exists "challenge reservations visible to owner" on public.arena_challenge_reservations;
+create policy "challenge reservations visible to owner" on public.arena_challenge_reservations
+ for select to authenticated using (player_id = auth.uid());
+
+revoke all on public.player_friend_requests, public.player_friendships, public.player_presence,
+  public.arena_public_challenges, public.arena_challenge_reservations from anon;
+grant select, insert on public.player_friend_requests to authenticated;
+grant select on public.player_friendships to authenticated;
+grant select, insert, update on public.player_presence to authenticated;
+grant select on public.arena_public_challenges, public.arena_challenge_reservations to authenticated;
+
+create or replace function public.send_friend_request(p_recipient_id uuid)
+returns uuid language plpgsql security definer set search_path=public,pg_temp as $$
+declare v_id uuid;
+begin
+  if auth.uid() is null then raise exception 'Sign in required'; end if;
+  if p_recipient_id is null or p_recipient_id = auth.uid() then raise exception 'Choose another player'; end if;
+  if not exists(select 1 from public.profiles where id=p_recipient_id) then raise exception 'Player not found'; end if;
+  if exists(select 1 from public.player_friendships f where
+    f.player_low_id=least(auth.uid(),p_recipient_id) and f.player_high_id=greatest(auth.uid(),p_recipient_id)) then
+    raise exception 'You are already friends';
+  end if;
+  insert into public.player_friend_requests(sender_id,recipient_id) values(auth.uid(),p_recipient_id) returning id into v_id;
+  return v_id;
+exception when unique_violation then raise exception 'A pending friend request already exists';
+end $$;
+
+create or replace function public.respond_friend_request(p_request_id uuid,p_accept boolean)
+returns boolean language plpgsql security definer set search_path=public,pg_temp as $$
+declare v public.player_friend_requests%rowtype;
+begin
+  if auth.uid() is null then raise exception 'Sign in required'; end if;
+  select * into v from public.player_friend_requests where id=p_request_id for update;
+  if not found or v.recipient_id<>auth.uid() then raise exception 'Friend request not found'; end if;
+  if v.status<>'pending' then raise exception 'This request has already been answered'; end if;
+  update public.player_friend_requests set status=case when p_accept then 'accepted' else 'declined' end,
+    responded_at=now() where id=p_request_id;
+  if p_accept then
+    insert into public.player_friendships(player_low_id,player_high_id)
+    values(least(v.sender_id,v.recipient_id),greatest(v.sender_id,v.recipient_id)) on conflict do nothing;
+  end if;
+  return true;
+end $$;
+
+create or replace function public.set_my_presence(p_status text,p_current_game text default null)
+returns void language plpgsql security definer set search_path=public,pg_temp as $$
+begin
+  if auth.uid() is null then raise exception 'Sign in required'; end if;
+  if p_status not in ('online','away','offline','in_game') then raise exception 'Invalid presence status'; end if;
+  insert into public.player_presence(user_id,presence_status,current_game,last_seen_at,updated_at)
+  values(auth.uid(),p_status,nullif(left(coalesce(p_current_game,''),80),''),now(),now())
+  on conflict(user_id) do update set presence_status=excluded.presence_status,
+    current_game=excluded.current_game,last_seen_at=now(),updated_at=now();
+end $$;
+
+create or replace function public.create_public_challenge(
+  p_game_name text,p_stake_amount numeric,p_visibility text default 'public',p_rules text default null
+) returns jsonb language plpgsql security definer set search_path=public,pg_temp as $$
+declare v_wallet public.wallet_accounts%rowtype; v_challenge public.arena_public_challenges%rowtype;
+  v_code text; v_try integer:=0;
+begin
+  if auth.uid() is null then raise exception 'Sign in required'; end if;
+  if p_game_name not in ('Dream League Soccer','Call of Duty Mobile','Free Fire','PUBG Mobile','Blood Strike','eFootball') then
+    raise exception 'This game is not available for challenges yet';
+  end if;
+  if p_stake_amount < 1000 or p_stake_amount<>trunc(p_stake_amount) then raise exception 'Minimum stake is ₦1,000'; end if;
+  if p_visibility not in ('public','friends') then raise exception 'Invalid challenge visibility'; end if;
+  select * into v_wallet from public.wallet_accounts where user_id=auth.uid() and currency='NGN' for update;
+  if not found or v_wallet.available_balance < p_stake_amount then raise exception 'Insufficient available wallet balance'; end if;
+  loop
+    v_code := 'IG' || upper(substr(md5(gen_random_uuid()::text),1,6));
+    exit when not exists(select 1 from public.arena_public_challenges where match_code=v_code);
+    v_try:=v_try+1; if v_try>10 then raise exception 'Could not generate Match ID'; end if;
+  end loop;
+  insert into public.arena_public_challenges(match_code,game_name,stake_amount,visibility,created_by,player_one_id,rules)
+  values(v_code,p_game_name,p_stake_amount,p_visibility,auth.uid(),auth.uid(),left(p_rules,500)) returning * into v_challenge;
+  update public.wallet_accounts set available_balance=available_balance-p_stake_amount,
+    reserved_balance=reserved_balance+p_stake_amount,updated_at=now() where id=v_wallet.id;
+  insert into public.arena_challenge_reservations(challenge_id,player_id,wallet_id,amount)
+  values(v_challenge.id,auth.uid(),v_wallet.id,p_stake_amount);
+  insert into public.wallet_ledger(wallet_id,transaction_type,amount,available_delta,reserved_delta,match_id,idempotency_key,description)
+  values(v_wallet.id,'match_reserve',p_stake_amount,-p_stake_amount,p_stake_amount,null,
+    'public-challenge:'||v_challenge.id||':'||auth.uid(),'Stake reserved for public challenge '||v_code);
+  return jsonb_build_object('challenge_id',v_challenge.id,'match_code',v_code,'status','open');
+end $$;
+
+create or replace function public.join_public_challenge(p_match_code text)
+returns jsonb language plpgsql security definer set search_path=public,pg_temp as $$
+declare v public.arena_public_challenges%rowtype; w public.wallet_accounts%rowtype;
+  v_match uuid; v_player_one uuid; v_player_two uuid;
+begin
+  if auth.uid() is null then raise exception 'Sign in required'; end if;
+  select * into v from public.arena_public_challenges where match_code=upper(trim(p_match_code)) for update;
+  if not found or v.status<>'open' or v.expires_at<=now() then raise exception 'Challenge is no longer available'; end if;
+  if v.player_one_id=auth.uid() or v.player_two_id=auth.uid() then raise exception 'You already joined this challenge'; end if;
+  if v.visibility='friends' and v.created_by is not null and not exists(
+    select 1 from public.player_friendships f where
+    f.player_low_id=least(auth.uid(),v.created_by) and f.player_high_id=greatest(auth.uid(),v.created_by)
+  ) then raise exception 'This challenge is only available to the creator’s friends'; end if;
+  select * into w from public.wallet_accounts where user_id=auth.uid() and currency='NGN' for update;
+  if not found or w.available_balance < v.stake_amount then raise exception 'Insufficient available wallet balance'; end if;
+  update public.wallet_accounts set available_balance=available_balance-v.stake_amount,
+    reserved_balance=reserved_balance+v.stake_amount,updated_at=now() where id=w.id;
+  if v.player_one_id is null then
+    update public.arena_public_challenges set player_one_id=auth.uid() where id=v.id;
+    insert into public.arena_challenge_reservations(challenge_id,player_id,wallet_id,amount)
+    values(v.id,auth.uid(),w.id,v.stake_amount);
+    insert into public.wallet_ledger(wallet_id,transaction_type,amount,available_delta,reserved_delta,match_id,idempotency_key,description)
+    values(w.id,'match_reserve',v.stake_amount,-v.stake_amount,v.stake_amount,null,
+      'public-challenge:'||v.id||':'||auth.uid(),'Stake reserved for public challenge '||v.match_code);
+    return jsonb_build_object('challenge_id',v.id,'match_code',v.match_code,'status','waiting_for_opponent');
+  end if;
+  v_player_one:=v.player_one_id; v_player_two:=auth.uid();
+  insert into public.arena_challenge_reservations(challenge_id,player_id,wallet_id,amount)
+  values(v.id,auth.uid(),w.id,v.stake_amount);
+  insert into public.wallet_ledger(wallet_id,transaction_type,amount,available_delta,reserved_delta,match_id,idempotency_key,description)
+  values(w.id,'match_reserve',v.stake_amount,-v.stake_amount,v.stake_amount,null,
+    'public-challenge:'||v.id||':'||auth.uid(),'Stake reserved for public challenge '||v.match_code);
+  insert into public.arena_matches(player_one_id,player_two_id,game_name,stake_amount,currency,match_status,funding_status,scheduled_at)
+  values(v_player_one,v_player_two,v.game_name,v.stake_amount,'NGN','scheduled','reserved',now()) returning id into v_match;
+  update public.arena_public_challenges set player_two_id=v_player_two,status='filled',match_id=v_match,filled_at=now()
+    where id=v.id;
+  update public.wallet_ledger set match_id=v_match
+    where idempotency_key in ('public-challenge:'||v.id||':'||v_player_one,'public-challenge:'||v.id||':'||v_player_two);
+  return jsonb_build_object('challenge_id',v.id,'match_code',v.match_code,'status','filled','match_id',v_match);
+end $$;
+
+revoke all on function public.send_friend_request(uuid) from public,anon;
+revoke all on function public.respond_friend_request(uuid,boolean) from public,anon;
+revoke all on function public.set_my_presence(text,text) from public,anon;
+revoke all on function public.create_public_challenge(text,numeric,text,text) from public,anon;
+revoke all on function public.join_public_challenge(text) from public,anon;
+grant execute on function public.send_friend_request(uuid) to authenticated;
+grant execute on function public.respond_friend_request(uuid,boolean) to authenticated;
+grant execute on function public.set_my_presence(text,text) to authenticated;
+grant execute on function public.create_public_challenge(text,numeric,text,text) to authenticated;
+grant execute on function public.join_public_challenge(text) to authenticated;
