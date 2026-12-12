@@ -31,8 +31,20 @@
      const actions=make("div","challenge-actions");
      const copy=make("button","btn secondary","COPY MATCH ID");copy.type="button";copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(r.match_code);copy.textContent="COPIED"}catch(_){search.value=r.match_code;search.focus();search.select()}});
      actions.append(copy);
-     if(r.creator_id===userId){const own=make("span","muted","Your challenge — waiting for a player");actions.append(own)}
-     else {const join=make("button","btn","JOIN CHALLENGE");join.type="button";join.addEventListener("click",()=>joinChallenge(r.match_code,join));actions.append(join)}
+     const alreadyJoined=r.player_one_id===userId||r.player_two_id===userId;
+     if(alreadyJoined){
+       actions.append(make("span","muted","You joined — waiting for another player"));
+       const leave=make("button","btn secondary","LEAVE CHALLENGE");leave.type="button";
+       leave.addEventListener("click",async()=>{
+         if(!confirm("Leave this open challenge? Your reserved stake will be returned to your available wallet balance."))return;
+         leave.disabled=true;
+         try{const {error}=await client.rpc("leave_public_challenge",{p_challenge_id:r.challenge_id});if(error)throw error;alert("You left the challenge and your stake reservation was released.");await load()}
+         catch(e){alert(e.message||"Could not leave challenge.");leave.disabled=false}
+       });
+       actions.append(leave);
+     }else{
+       const join=make("button","btn","JOIN CHALLENGE");join.type="button";join.addEventListener("click",()=>joinChallenge(r.match_code,join));actions.append(join);
+     }
      card.append(top,meta,actions);list.append(card);
    });
  }
