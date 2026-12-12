@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#080817">
+  <title>Administrator Sign In | IGEE ARENA</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .admin-auth{min-height:100vh;display:grid;place-items:center;padding:24px 16px;background:radial-gradient(ellipse at top,#30205d 0%,transparent 55%),#080817}
+    .admin-auth-card{width:100%;max-width:440px;padding:30px 24px;background:#111126;border:1px solid #514078;border-radius:18px;box-shadow:0 18px 60px #0008}
+    .admin-auth-brand{display:flex;justify-content:center;margin-bottom:26px}
+    .admin-auth-heading{text-align:center;margin-bottom:25px}
+    .admin-auth-heading h1{font-size:27px;margin:7px 0}
+    .admin-auth-heading p{color:#aaaac5;font-size:13px}
+    .admin-field{margin:17px 0}
+    .admin-field label{display:block;margin-bottom:7px;font-size:13px;font-weight:800}
+    .admin-field input{width:100%;min-height:49px;padding:12px;background:#09091a;color:#fff;border:1px solid #353553;border-radius:8px;font-size:14px}
+    .admin-field input:focus{outline:2px solid #8b5cf6;border-color:transparent}
+    .admin-password{position:relative}
+    .admin-password input{padding-right:68px}
+    .admin-toggle{position:absolute;right:10px;top:50%;transform:translateY(-50%);border:0;background:none;color:#c5a9ff;font-weight:900;cursor:pointer}
+    .admin-submit{width:100%;min-height:51px;margin-top:10px;border:0;border-radius:9px;background:linear-gradient(120deg,#8b5cf6,#397bff);color:white;font-weight:900;letter-spacing:1px;cursor:pointer}
+    .admin-submit:disabled{opacity:.6}
+    .admin-message{display:none;margin-top:15px;padding:12px;border-radius:8px;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+    .admin-message.error{display:block;background:#30251a;border:1px solid #8d6835;color:#f4d49a}
+    .admin-message.success{display:block;background:#123323;border:1px solid #278451;color:#9af0b9}
+    .admin-auth-note{text-align:center;color:#8888a4;font-size:11px;line-height:1.6;margin-top:22px}
+    .admin-back{display:block;text-align:center;margin-top:20px;color:#c5a9ff;font-size:12px;font-weight:800}
+  </style>
+</head>
+<body>
+  <main class="admin-auth">
+    <section class="admin-auth-card">
+      <div class="admin-auth-brand"><a href="index.html" class="brand"><span class="brand-mark">IA</span><span>IGEE <strong>ARENA</strong></span></a></div>
+      <div class="admin-auth-heading">
+        <span class="eyebrow">RESTRICTED ACCESS</span>
+        <h1>ADMIN SIGN IN</h1>
+        <p>Sign in with your dedicated administrator account.</p>
+      </div>
+      <form id="adminLoginForm">
+        <div class="admin-field">
+          <label for="adminEmail">Administrator email</label>
+          <input id="adminEmail" name="email" type="email" autocomplete="username" placeholder="Enter admin email" required>
+        </div>
+        <div class="admin-field">
+          <label for="adminPassword">Password</label>
+          <div class="admin-password">
+            <input id="adminPassword" name="password" type="password" autocomplete="current-password" placeholder="Enter password" required>
+            <button class="admin-toggle" id="adminToggle" type="button">SHOW</button>
+          </div>
+        </div>
+        <button class="admin-submit" id="adminSubmit" type="submit">SECURE ADMIN SIGN IN</button>
+        <div class="admin-message" id="adminMessage" role="status" aria-live="polite"></div>
+      </form>
+      <p class="admin-auth-note">Access is granted only to accounts explicitly authorised in IGEE ARENA's administrator records. A valid password alone does not grant admin access.</p>
+      <a class="admin-back" href="index.html">← BACK TO IGEE ARENA</a>
+    </section>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase.js"></script>
+  <script>
+    (() => {
+      "use strict";
+      const supabase = window.igeeSupabase;
+      const form = document.getElementById("adminLoginForm");
+      const email = document.getElementById("adminEmail");
+      const password = document.getElementById("adminPassword");
+      const toggle = document.getElementById("adminToggle");
+      const submit = document.getElementById("adminSubmit");
+      const message = document.getElementById("adminMessage");
+      const show = (text, type = "error") => { message.textContent = text; message.className = "admin-message " + type; };
+
+      if (!supabase) { show("The secure sign-in service could not load. Refresh and try again."); return; }
+      toggle.addEventListener("click", () => {
+        const hidden = password.type === "password";
+        password.type = hidden ? "text" : "password";
+        toggle.textContent = hidden ? "HIDE" : "SHOW";
+      });
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (submit.disabled) return;
+        submit.disabled = true;
+        submit.textContent = "VERIFYING ADMIN...";
+        message.className = "admin-message";
+        try {
+          const { data, error } = await supabase.auth.signInWithPassword({
+            email: email.value.trim().toLowerCase(),
+            password: password.value
+          });
+          if (error) throw error;
+          if (!data || !data.user || !data.session) throw new Error("The sign-in session could not be confirmed.");
+
+          const { data: authorised, error: roleError } = await supabase.rpc("has_admin_role", {
+            p_allowed_roles: ["super_admin", "admin"]
+          });
+          if (roleError) throw new Error("Admin permission could not be verified. Please contact platform support.");
+          if (authorised !== true) {
+            await supabase.auth.signOut();
+            throw new Error("This account is not authorised to access the IGEE ARENA Admin Area.");
+          }
+          window.location.replace("admin.html");
+        } catch (error) {
+          show(error.message || "Administrator sign-in failed.");
+        } finally {
+          submit.disabled = false;
+          submit.textContent = "SECURE ADMIN SIGN IN";
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
