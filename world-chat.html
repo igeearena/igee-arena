@@ -524,6 +524,26 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/supabase.js"></script>
   <script src="js/player-access.js"></script>
+  <script>
+    (async function applyWorldChatReadOnlyMode(){
+      const db=window.igeeSupabase;
+      if(!db)return;
+      try{
+        const {data,error}=await db.rpc("get_my_account_access");
+        if(error)throw error;
+        if(data?.[0]?.is_frozen){
+          document.getElementById("worldChatForm").hidden=true;
+          document.getElementById("replyPreview").hidden=true;
+          document.getElementById("imagePreview").hidden=true;
+          document.querySelectorAll(".reply-action").forEach(button=>button.hidden=true);
+          const note=document.createElement("div");
+          note.className="backend-notice";
+          note.textContent="FROZEN ACCOUNT — You may read World Chat, but sending messages, replying and attaching images are disabled. Finance and account appeal remain available.";
+          document.querySelector(".chat-box").appendChild(note);
+        }
+      }catch(error){console.error("World Chat access check failed:",error);}
+    })();
+  </script>
 
   <script>
     const replyPreview = document.getElementById("replyPreview");
