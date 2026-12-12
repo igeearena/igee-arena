@@ -17,6 +17,51 @@ create unique index if not exists arena_matches_dls_room_code_uidx
   on public.arena_matches (dls_room_code)
   where dls_room_code is not null;
 
+
+
+create or replace function public.generate_dls_room_code_on_match_insert()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, extensions
+as $
+declare
+  v_alphabet constant text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  v_bytes bytea;
+  v_code text;
+  v_attempt integer;
+begin
+  if new.dls_room_code is not null
+     or new.match_status <> 'scheduled'
+     or not (lower(new.game_name) like '%dream league soccer%' or lower(new.game_name) = 'dls') then
+    return new;
+  end if;
+
+  for v_attempt in 1..30 loop
+    v_bytes := extensions.gen_random_bytes(6);
+    v_code := 'IG';
+    for i in 0..5 loop
+      v_code := v_code || substr(v_alphabet, (get_byte(v_bytes, i) % length(v_alphabet)) + 1, 1);
+    end loop;
+    if not exists (select 1 from public.arena_matches m where m.dls_room_code = v_code) then
+      new.dls_room_code := v_code;
+      new.dls_room_code_created_at := now();
+      new.dls_room_code_expires_at := now() + interval '24 hours';
+      return new;
+    end if;
+  end loop;
+
+  raise exception 'Could not allocate a unique DLS room code for this match.';
+end;
+$;
+
+revoke all on function public.generate_dls_room_code_on_match_insert() from public, anon, authenticated;
+
+drop trigger if exists trg_generate_dls_room_code_on_match_insert on public.arena_matches;
+create trigger trg_generate_dls_room_code_on_match_insert
+before insert on public.arena_matches
+for each row execute function public.generate_dls_room_code_on_match_insert();
+
 create table if not exists public.player_notifications (
   id uuid primary key default gen_random_uuid(),
   recipient_id uuid not null references public.profiles(id) on delete cascade,
@@ -95,7 +140,7 @@ begin
       update public.arena_matches
       set dls_room_code = v_code,
           dls_room_code_created_at = now(),
-          dls_room_code_expires_at = now() + interval '30 minutes'
+          dls_room_code_expires_at = now() + interval '24 hours'
       where id = p_match_id;
       return v_code;
     exception when unique_violation then
