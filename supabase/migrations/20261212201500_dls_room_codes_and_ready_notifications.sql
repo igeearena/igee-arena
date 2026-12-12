@@ -271,3 +271,162 @@ $$;
 
 revoke all on function public.notify_arena_match_opponent(uuid) from public, anon;
 grant execute on function public.notify_arena_match_opponent(uuid) to authenticated;
+
+
+-- DLS 1v1 challenge invitations and atomic acceptance with both wallet stakes reserved.
+create table if not exists public.dls_challenges (
+  id uuid primary key default gen_random_uuid(),
+  created_by uuid not null references public.profiles(id),
+  opponent_id uuid not null references public.profiles(id),
+  game_name text not null default 'Dream League Soccer',
+  stake_amount numeric(12,2) not null check (stake_amount >= 1000),
+  currency text not null default 'NGN' check (currency = 'NGN'),
+  scheduled_at timestamptz not null,
+  rules text,
+  status text not null default 'pending' check (status in ('pending','accepted','declined','cancelled','expired')),
+  match_id uuid unique references public.arena_matches(id),
+  expires_at timestamptz not null default (now() + interval '24 hours'),
+  created_at timestamptz not null default now(),
+  responded_at timestamptz,
+  constraint dls_challenges_distinct_players check (created_by <> opponent_id)
+);
+
+create index if not exists dls_challenges_creator_created_idx on public.dls_challenges(created_by, created_at desc);
+create index if not exists dls_challenges_opponent_created_idx on public.dls_challenges(opponent_id, created_at desc);
+alter table public.dls_challenges enable row level security;
+drop policy if exists "Players can view their DLS challenges" on public.dls_challenges;
+create policy "Players can view their DLS challenges" on public.dls_challenges
+for select to authenticated using ((select auth.uid()) = created_by or (select auth.uid()) = opponent_id);
+revoke all on public.dls_challenges from anon, authenticated;
+grant select on public.dls_challenges to authenticated;
+
+alter table public.player_notifications add column if not exists challenge_id uuid references public.dls_challenges(id) on delete cascade;
+alter table public.player_notifications drop constraint if exists player_notifications_type_check;
+alter table public.player_notifications add constraint player_notifications_type_check
+check (notification_type in ('match_ready_ping','dls_challenge_invite','dls_challenge_accepted','dls_challenge_declined'));
+
+create or replace function public.create_dls_challenge(p_opponent_player_id text,p_stake_amount numeric,p_scheduled_at timestamptz,p_rules text default null)
+returns uuid language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_user uuid := auth.uid(); v_opponent uuid; v_challenge uuid; v_wallet_balance numeric(14,2);
+begin
+  if v_user is null then raise exception 'Sign in before creating a challenge.'; end if;
+  if exists(select 1 from public.player_account_status s where s.user_id=v_user and s.status='frozen') then raise exception 'Your account is frozen. You cannot create challenges.'; end if;
+  if p_opponent_player_id is null or p_opponent_player_id !~ '^[0-9]{6}$' then raise exception 'Enter a valid six-digit opponent Player ID.'; end if;
+  if p_stake_amount is null or p_stake_amount < 1000 or p_stake_amount <> round(p_stake_amount,2) then raise exception 'The minimum DLS stake is ₦1,000.'; end if;
+  if p_scheduled_at is null or p_scheduled_at < now() + interval '2 minutes' then raise exception 'Choose a match time at least two minutes from now.'; end if;
+  select p.id into v_opponent from public.profiles p where p.player_id=p_opponent_player_id;
+  if v_opponent is null then raise exception 'No player was found with that Player ID.'; end if;
+  if v_opponent=v_user then raise exception 'You cannot challenge yourself.'; end if;
+  select w.available_balance into v_wallet_balance from public.wallet_accounts w where w.user_id=v_user and w.currency='NGN';
+  if v_wallet_balance is null then raise exception 'Your NGN wallet is not ready yet.'; end if;
+  if v_wallet_balance < p_stake_amount then raise exception 'Your available wallet balance is below the proposed stake. Add funds before challenging this player.'; end if;
+  insert into public.dls_challenges(created_by,opponent_id,stake_amount,scheduled_at,rules)
+  values(v_user,v_opponent,p_stake_amount,p_scheduled_at,left(coalesce(p_rules,''),500)) returning id into v_challenge;
+  insert into public.player_notifications(recipient_id,sender_id,challenge_id,notification_type,title,body)
+  values(v_opponent,v_user,v_challenge,'dls_challenge_invite','New DLS challenge','A player has challenged you to a DLS Friend Match. Open Challenges to accept or decline.');
+  return v_challenge;
+end;
+$$;
+
+create or replace function public.accept_dls_challenge(p_challenge_id uuid)
+returns uuid language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_user uuid := auth.uid(); v_challenge public.dls_challenges%rowtype; v_match uuid;
+  v_wallet_one public.wallet_accounts%rowtype; v_wallet_two public.wallet_accounts%rowtype;
+begin
+  if v_user is null then raise exception 'Sign in before accepting a challenge.'; end if;
+  if exists(select 1 from public.player_account_status s where s.user_id=v_user and s.status='frozen') then raise exception 'Your account is frozen. You cannot accept challenges.'; end if;
+  select * into v_challenge from public.dls_challenges c where c.id=p_challenge_id for update;
+  if not found then raise exception 'DLS challenge not found.'; end if;
+  if v_challenge.opponent_id<>v_user then raise exception 'Only the invited player can accept this challenge.'; end if;
+  if v_challenge.status<>'pending' then raise exception 'This challenge is no longer pending.'; end if;
+  if v_challenge.expires_at<=now() then update public.dls_challenges set status='expired',responded_at=now() where id=p_challenge_id; raise exception 'This challenge has expired.'; end if;
+  if v_challenge.scheduled_at<=now() then raise exception 'The scheduled match time has passed. Ask for a new challenge.'; end if;
+  if exists(select 1 from public.player_account_status s where s.user_id=v_challenge.created_by and s.status='frozen') then raise exception 'The challenger account is restricted. This challenge cannot be accepted.'; end if;
+
+  perform 1 from public.wallet_accounts w
+  where w.user_id in (v_challenge.created_by,v_challenge.opponent_id) and w.currency='NGN'
+  order by w.user_id for update;
+  select * into v_wallet_one from public.wallet_accounts w where w.user_id=v_challenge.created_by and w.currency='NGN';
+  select * into v_wallet_two from public.wallet_accounts w where w.user_id=v_challenge.opponent_id and w.currency='NGN';
+  if v_wallet_one.id is null or v_wallet_two.id is null then raise exception 'Both players must have an active NGN wallet before accepting.'; end if;
+  if v_wallet_one.available_balance<v_challenge.stake_amount then raise exception 'The challenger no longer has enough available balance. The challenge cannot be accepted.'; end if;
+  if v_wallet_two.available_balance<v_challenge.stake_amount then raise exception 'Your available wallet balance is below the agreed stake.'; end if;
+
+  insert into public.arena_matches(player_one_id,player_two_id,game_name,stake_amount,currency,match_status,funding_status,scheduled_at,funded_at)
+  values(v_challenge.created_by,v_challenge.opponent_id,'Dream League Soccer',v_challenge.stake_amount,'NGN','scheduled','reserved',v_challenge.scheduled_at,now())
+  returning id into v_match;
+
+  update public.wallet_accounts set available_balance=available_balance-v_challenge.stake_amount,reserved_balance=reserved_balance+v_challenge.stake_amount,updated_at=now() where id=v_wallet_one.id;
+  update public.wallet_accounts set available_balance=available_balance-v_challenge.stake_amount,reserved_balance=reserved_balance+v_challenge.stake_amount,updated_at=now() where id=v_wallet_two.id;
+  insert into public.wallet_ledger(wallet_id,transaction_type,amount,available_delta,reserved_delta,match_id,idempotency_key,description)
+  values
+  (v_wallet_one.id,'match_reserve',v_challenge.stake_amount,-v_challenge.stake_amount,v_challenge.stake_amount,v_match,'dls-match-reserve:'||v_match::text||':'||v_challenge.created_by::text,'DLS Friend Match stake reservation.'),
+  (v_wallet_two.id,'match_reserve',v_challenge.stake_amount,-v_challenge.stake_amount,v_challenge.stake_amount,v_match,'dls-match-reserve:'||v_match::text||':'||v_challenge.opponent_id::text,'DLS Friend Match stake reservation.');
+  update public.dls_challenges set status='accepted',match_id=v_match,responded_at=now() where id=p_challenge_id;
+  insert into public.player_notifications(recipient_id,sender_id,match_id,challenge_id,notification_type,title,body)
+  values(v_challenge.created_by,v_user,v_match,p_challenge_id,'dls_challenge_accepted','DLS challenge accepted','Your opponent accepted. Your DLS Friend Match room is ready.');
+  return v_match;
+end;
+$$;
+
+create or replace function public.respond_dls_challenge(p_challenge_id uuid,p_accept boolean)
+returns uuid language plpgsql security definer set search_path = ''
+as $$
+declare v_user uuid := auth.uid(); v_challenge public.dls_challenges%rowtype;
+begin
+  if p_accept then return public.accept_dls_challenge(p_challenge_id); end if;
+  if v_user is null then raise exception 'Sign in first.'; end if;
+  select * into v_challenge from public.dls_challenges c where c.id=p_challenge_id for update;
+  if not found then raise exception 'DLS challenge not found.'; end if;
+  if v_challenge.opponent_id<>v_user then raise exception 'Only the invited player can decline this challenge.'; end if;
+  if v_challenge.status<>'pending' then raise exception 'This challenge is no longer pending.'; end if;
+  update public.dls_challenges set status='declined',responded_at=now() where id=p_challenge_id;
+  insert into public.player_notifications(recipient_id,sender_id,challenge_id,notification_type,title,body)
+  values(v_challenge.created_by,v_user,p_challenge_id,'dls_challenge_declined','DLS challenge declined','Your opponent declined your DLS challenge.');
+  return null;
+end;
+$$;
+
+create or replace function public.cancel_dls_challenge(p_challenge_id uuid)
+returns boolean language plpgsql security definer set search_path = ''
+as $$
+declare v_user uuid := auth.uid(); v_challenge public.dls_challenges%rowtype;
+begin
+  if v_user is null then raise exception 'Sign in first.'; end if;
+  select * into v_challenge from public.dls_challenges c where c.id=p_challenge_id for update;
+  if not found then raise exception 'DLS challenge not found.'; end if;
+  if v_challenge.created_by<>v_user then raise exception 'Only the player who sent this challenge can cancel it.'; end if;
+  if v_challenge.status<>'pending' then raise exception 'Only a pending challenge can be cancelled.'; end if;
+  update public.dls_challenges set status='cancelled',responded_at=now() where id=p_challenge_id;
+  insert into public.player_notifications(recipient_id,sender_id,challenge_id,notification_type,title,body)
+  values(v_challenge.opponent_id,v_user,p_challenge_id,'dls_challenge_declined','DLS challenge cancelled','The player who challenged you has cancelled the invitation.');
+  return true;
+end;
+$$;
+
+create or replace function public.get_my_dls_challenges()
+returns table(id uuid,created_by uuid,opponent_id uuid,creator_player_id text,opponent_player_id text,creator_nickname text,opponent_nickname text,stake_amount numeric,scheduled_at timestamptz,status text,match_id uuid,rules text,expires_at timestamptz,created_at timestamptz)
+language sql stable security definer set search_path = ''
+as $$
+  select c.id,c.created_by,c.opponent_id,p1.player_id,p2.player_id,p1.nickname,p2.nickname,
+    c.stake_amount,c.scheduled_at,c.status,c.match_id,c.rules,c.expires_at,c.created_at
+  from public.dls_challenges c join public.profiles p1 on p1.id=c.created_by
+  join public.profiles p2 on p2.id=c.opponent_id
+  where auth.uid() in (c.created_by,c.opponent_id)
+  order by c.created_at desc;
+$$;
+
+revoke all on function public.create_dls_challenge(text,numeric,timestamptz,text) from public,anon;
+revoke all on function public.accept_dls_challenge(uuid) from public,anon;
+revoke all on function public.respond_dls_challenge(uuid,boolean) from public,anon;
+revoke all on function public.cancel_dls_challenge(uuid) from public,anon;
+revoke all on function public.get_my_dls_challenges() from public,anon;
+grant execute on function public.create_dls_challenge(text,numeric,timestamptz,text) to authenticated;
+grant execute on function public.accept_dls_challenge(uuid) to authenticated;
+grant execute on function public.respond_dls_challenge(uuid,boolean) to authenticated;
+grant execute on function public.cancel_dls_challenge(uuid) to authenticated;
+grant execute on function public.get_my_dls_challenges() to authenticated;
