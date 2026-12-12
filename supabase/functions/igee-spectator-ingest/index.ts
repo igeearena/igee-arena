@@ -1,0 +1,158 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+function reply(body: Record<string, unknown>, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" },
+  });
+}
+
+function isUuid(value: unknown): value is string {
+  return typeof value === "string" &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return reply({ error: "Method not allowed." }, 405);
+
+  const authorization = req.headers.get("Authorization") || "";
+  if (!authorization.startsWith("Bearer ")) return reply({ error: "Sign-in is required." }, 401);
+
+  const contentLength = Number(req.headers.get("content-length") || "0");
+  if (contentLength > 65536) return reply({ error: "Request body is too large." }, 413);
+
+  try {
+    const url = Deno.env.get("SUPABASE_URL");
+    const publicKey = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
+    const secretKeys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}");
+    const serviceKey = secretKeys.default || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!url || !publicKey || !serviceKey) return reply({ error: "Backend is not configured." }, 503);
+
+    const userClient = createClient(url, publicKey, {
+      global: { headers: { Authorization: authorization } },
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
+    const { data: userData, error: authError } = await userClient.auth.getUser();
+    if (authError || !userData.user) return reply({ error: "Your sign-in session is invalid or expired." }, 401);
+
+    const body = await req.json();
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return reply({ error: "A JSON object is required." }, 400);
+    }
+    if (!isUuid(body.session_id)) return reply({ error: "A valid session_id is required." }, 400);
+
+    const admin = createClient(url, serviceKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
+
+    const { data: session, error: sessionError } = await admin
+      .from("spectator_sessions")
+      .select("id,match_id,player_id,session_status")
+      .eq("id", body.session_id)
+      .maybeSingle();
+
+    if (sessionError) {
+      console.error("Spectator session lookup failed:", sessionError.message);
+      return reply({ error: "Unable to load spectator session." }, 500);
+    }
+    if (!session) return reply({ error: "Spectator session not found." }, 404);
+    if (session.player_id !== userData.user.id) return reply({ error: "This capture session belongs to another player." }, 403);
+    if (!["created", "active"].includes(session.session_status)) {
+      return reply({ error: "Spectator session is not active." }, 409);
+    }
+
+    const { data: match, error: matchError } = await admin
+      .from("arena_matches")
+      .select("id,player_one_id,player_two_id,match_status,spectator_status")
+      .eq("id", session.match_id)
+      .maybeSingle();
+
+    if (matchError || !match) return reply({ error: "Related match not found." }, 404);
+    if (userData.user.id !== match.player_one_id && userData.user.id !== match.player_two_id) {
+      return reply({ error: "You are not a participant in this match." }, 403);
+    }
+    if (!["in_progress", "scheduled"].includes(match.match_status)) {
+      return reply({ error: "Match is not accepting spectator events." }, 409);
+    }
+
+    const eventType = body.event_type;
+    const now = new Date().toISOString();
+
+    if (eventType === "heartbeat" || eventType === "session_started") {
+      const { error } = await admin.from("spectator_sessions").update({
+        session_status: "active",
+        started_at: now,
+        last_heartbeat_at: now,
+      }).eq("id", session.id);
+      if (error) {
+        console.error("Spectator heartbeat update failed:", error.message);
+        return reply({ error: "Unable to update spectator heartbeat." }, 500);
+      }
+      await admin.from("arena_matches").update({
+        spectator_status: "capturing",
+      }).eq("id", match.id).neq("spectator_status", "review_required");
+      return reply({ ok: true, event_type: eventType, session_id: session.id });
+    }
+
+    if (eventType === "score_reading") {
+      const eventId = body.provider_event_id;
+      const one = body.score_player_one;
+      const two = body.score_player_two;
+      const confidence = body.confidence;
+      if (typeof eventId !== "string" || eventId.length < 8 || eventId.length > 160) {
+        return reply({ error: "A stable provider_event_id is required." }, 400);
+      }
+      if (!Number.isInteger(one) || one < 0 || one > 100000 ||
+          !Number.isInteger(two) || two < 0 || two > 100000) {
+        return reply({ error: "Invalid score values." }, 400);
+      }
+      if (typeof confidence !== "number" || confidence < 0 || confidence > 1) {
+        return reply({ error: "Confidence must be between 0 and 1." }, 400);
+      }
+      const details = body.detection_details ?? {};
+      if (!details || typeof details !== "object" || Array.isArray(details)) {
+        return reply({ error: "detection_details must be a JSON object." }, 400);
+      }
+
+      const { data: existing } = await admin.from("spectator_score_readings")
+        .select("id").eq("session_id", session.id).eq("provider_event_id", eventId).maybeSingle();
+      if (existing) return reply({ ok: true, duplicate: true, reading_id: existing.id });
+
+      const { data: reading, error } = await admin.from("spectator_score_readings")
+        .insert({
+          session_id: session.id,
+          score_player_one: one,
+          score_player_two: two,
+          confidence,
+          detection_details: details,
+          provider_event_id: eventId,
+          source_frame_hash: typeof body.source_frame_hash === "string" ? body.source_frame_hash.slice(0, 128) : null,
+          frame_timestamp_ms: Number.isSafeInteger(body.frame_timestamp_ms) && body.frame_timestamp_ms >= 0 ? body.frame_timestamp_ms : null,
+        }).select("id").single();
+
+      if (error) {
+        if (error.code === "23505") return reply({ ok: true, duplicate: true });
+        console.error("Score reading insert failed:", error.message);
+        return reply({ error: "Unable to save score reading." }, 500);
+      }
+      await admin.from("spectator_sessions").update({ last_heartbeat_at: now }).eq("id", session.id);
+      return reply({ ok: true, reading_id: reading.id, authoritative: false });
+    }
+
+    if (eventType === "verification") {
+      return reply({ error: "Mobile clients cannot submit authoritative winners. AI verification must run in the trusted backend." }, 403);
+    }
+
+    return reply({ error: "Unsupported event_type." }, 400);
+  } catch (error) {
+    console.error("Spectator ingestion error:", error);
+    return reply({ error: "Invalid request or internal spectator error." }, 400);
+  }
+});
