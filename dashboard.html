@@ -725,6 +725,18 @@
           }
         }
 
+        const { data: accountAccess, error: accessError } = await client.rpc("get_my_account_access");
+        if (accessError) throw accessError;
+        if (accountAccess?.[0]?.is_frozen) {
+          document.querySelectorAll(".dashboard > :not(.dash-header)").forEach(node => { node.hidden = true; });
+          document.querySelectorAll(".dash-header .header-link, .notification-wrap").forEach(node => { node.hidden = true; });
+          const restricted = document.createElement("section");
+          restricted.style.cssText = "margin:35px 0;padding:24px;border:1px solid #8055df;border-radius:16px;background:linear-gradient(135deg,#21143f,#111126)";
+          restricted.innerHTML = '<div style="color:#c5a9ff;font-size:11px;font-weight:900;letter-spacing:1px">ACCOUNT RESTRICTION</div><h1 style="font-size:25px;margin:12px 0">YOUR ACCOUNT IS FROZEN</h1><p style="color:#d2cce5;font-size:13px;line-height:1.7">Your access to matches, social features, chats and other platform activities is temporarily restricted. You can still view Finance information and submit an appeal.</p><div style="display:grid;gap:12px;margin-top:22px"><a href="wallet.html" style="display:block;padding:15px;border-radius:9px;background:#fff;color:#28154d;text-align:center;font-weight:900">VIEW FINANCE (READ ONLY)</a><a href="player-appeal.html" style="display:block;padding:15px;border:1px solid #bda2ff;border-radius:9px;color:#fff;text-align:center;font-weight:900">APPEAL ACCOUNT FREEZE</a></div><p style="color:#aaaac5;font-size:11px;line-height:1.6;margin-top:16px">Deposits and withdrawals are unavailable while your account is frozen. Submitting an appeal does not automatically restore access.</p>';
+          document.querySelector(".dashboard").appendChild(restricted);
+          document.body.style.visibility = "visible";
+          return;
+        }
         loadDashboardChallenges().catch(error => {
           console.error("Dashboard challenge preview error:", error);
           const preview = document.getElementById("dashboardChallengePreview");
