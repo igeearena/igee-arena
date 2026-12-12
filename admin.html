@@ -36,6 +36,18 @@
     .admin-log span,.admin-empty{color:#aaaac5;font-size:11px}
     .admin-log time{grid-column:1/-1;color:#77778f;font-size:10px}
     .admin-footer{text-align:center;color:#77778f;font-size:10px;padding:30px 0 15px}
+    .player-search{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}
+    .player-search input{flex:1;min-width:180px;padding:11px 12px;background:#09091a;color:#fff;border:1px solid #353553;border-radius:8px}
+    .player-search button,.player-action{padding:10px 12px;border:1px solid #514078;border-radius:8px;background:#211d39;color:#fff;font-weight:800;cursor:pointer}
+    .player-search button:disabled,.player-action:disabled{opacity:.55;cursor:wait}
+    .admin-player{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:14px 0;border-top:1px solid #292943}
+    .admin-player-info{min-width:0}.admin-player-info strong{display:block;font-size:13px}
+    .admin-player-info span{display:block;color:#aaaac5;font-size:11px;margin-top:4px;overflow-wrap:anywhere}
+    .player-status{display:inline-block;margin-top:7px;padding:4px 8px;border-radius:20px;background:#153323;color:#9af0b9;font-size:10px;font-weight:900}
+    .player-status.frozen{background:#3a2026;color:#ffb7c0}
+    .player-actions{display:flex;gap:7px;flex-shrink:0}
+    .player-action.freeze{border-color:#8d6835;color:#f4d49a}.player-action.restore{border-color:#278451;color:#9af0b9}
+    @media(max-width:520px){.admin-player{align-items:flex-start;flex-direction:column}.player-actions{width:100%}.player-actions button{flex:1}}
     @media(max-width:850px){.admin-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media(max-width:520px){.admin-shell{padding:14px}.admin-grid{grid-template-columns:1fr 1fr;gap:9px}.admin-card{padding:13px;min-height:145px}.admin-overview{grid-template-columns:1fr 1fr}.admin-pill{display:none}.brand{font-size:15px}.brand-mark{width:38px;height:38px}}
   </style>
@@ -62,7 +74,7 @@
     <section aria-label="Admin modules">
       <h2 class="admin-section-title">MANAGEMENT MODULES</h2>
       <div class="admin-grid">
-        <a class="admin-card planned" href="#module-status"><div class="ico">👥</div><h3>PLAYER MANAGEMENT</h3><p>Search player accounts, review profiles and manage account status.</p><span class="state">MODULE TO BUILD</span></a>
+        <a class="admin-card" href="#playerManagement"><div class="ico">👥</div><h3>PLAYER MANAGEMENT</h3><p>Search player accounts, review profiles and manage account status.</p><span class="state">OPEN PLAYER MANAGEMENT ↓</span></a>
         <a class="admin-card planned" href="#module-status"><div class="ico">⚔️</div><h3>MATCH CONTROL</h3><p>Monitor 1v1 and team matches, match states and verification.</p><span class="state">MODULE TO BUILD</span></a>
         <a class="admin-card planned" href="#module-status"><div class="ico">🛡️</div><h3>REPORTS & APPEALS</h3><p>Review player complaints, evidence, appeals and moderation actions.</p><span class="state">MODULE TO BUILD</span></a>
         <a class="admin-card planned" href="#module-status"><div class="ico">📊</div><h3>TRANSACTIONS</h3><p>Review wallet ledger activity, match stakes, winnings and fees.</p><span class="state">MODULE TO BUILD</span></a>
@@ -71,6 +83,18 @@
         <a class="admin-card" href="#adminActivity"><div class="ico">📋</div><h3>ADMIN ACTIVITY</h3><p>Review recorded administrator actions and audit history.</p><span class="state">OPEN ACTIVITY LOG ↓</span></a>
         <a class="admin-card planned" href="#module-status"><div class="ico">⚙️</div><h3>PLATFORM SETTINGS</h3><p>Administrative configuration and platform controls.</p><span class="state">MODULE TO BUILD</span></a>
       </div>
+    </section>
+
+    <section class="admin-panel" id="playerManagement">
+      <h2>PLAYER MANAGEMENT</h2>
+      <p class="admin-empty">Search by player ID, full name or gaming nickname. Account freezes and restorations are recorded in the admin audit log.</p>
+      <div class="player-search">
+        <input id="playerSearch" type="search" placeholder="Search player ID, name or nickname" aria-label="Search players">
+        <button id="playerSearchButton" type="button">SEARCH</button>
+        <button id="playerRefreshButton" type="button">REFRESH</button>
+      </div>
+      <p id="playerManagementMessage" class="admin-empty" aria-live="polite">Loading player accounts…</p>
+      <div id="adminPlayersList"></div>
     </section>
     <section class="admin-panel" id="adminActivity">
       <h2>RECENT ADMIN ACTIVITY</h2>
@@ -91,6 +115,67 @@
       const activity = document.getElementById("adminActivityList");
       const logout = document.getElementById("adminLogout");
       const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+      const playersList = document.getElementById("adminPlayersList");
+      const playersMessage = document.getElementById("playerManagementMessage");
+      const searchInput = document.getElementById("playerSearch");
+      const searchButton = document.getElementById("playerSearchButton");
+      const refreshButton = document.getElementById("playerRefreshButton");
+      const loadPlayers = async () => {
+        playersMessage.textContent = "Loading player accounts…";
+        playersList.innerHTML = "";
+        const { data, error } = await supabase.rpc("get_admin_players", {
+          p_search: searchInput.value.trim() || null, p_limit: 50, p_offset: 0
+        });
+        if (error) { playersMessage.textContent = "Could not load players: " + error.message; return; }
+        if (!Array.isArray(data) || data.length === 0) {
+          playersMessage.textContent = "No player accounts matched this search."; return;
+        }
+        playersMessage.textContent = data.length + " player account(s) shown. Search to find more.";
+        playersList.innerHTML = data.map((player) => {
+          const frozen = player.account_status === "frozen";
+          const name = player.nickname || player.full_name || "Player";
+          const status = frozen ? "FROZEN" : "ACTIVE";
+          const date = player.created_at ? new Date(player.created_at).toLocaleDateString() : "Date unavailable";
+          return '<article class="admin-player"><div class="admin-player-info"><strong>' + escapeHtml(name) + ' · ' + escapeHtml(player.player_id) + '</strong><span>' + escapeHtml(player.full_name) + ' · Joined ' + escapeHtml(date) + '</span><span class="player-status ' + (frozen ? "frozen" : "") + '">' + status + '</span>' + (frozen && player.status_reason ? '<span>Reason: ' + escapeHtml(player.status_reason) + '</span>' : '') + '</div><div class="player-actions">' + (frozen ? '<button class="player-action restore" data-action="restore" data-user="' + escapeHtml(player.user_id) + '">RESTORE</button>' : '<button class="player-action freeze" data-action="freeze" data-user="' + escapeHtml(player.user_id) + '">FREEZE</button>') + '</div></article>';
+        }).join("");
+      };
+      searchButton.addEventListener("click", loadPlayers);
+      refreshButton.addEventListener("click", () => { searchInput.value = ""; loadPlayers(); });
+      searchInput.addEventListener("keydown", (event) => { if (event.key === "Enter") loadPlayers(); });
+      playersList.addEventListener("click", async (event) => {
+        const button = event.target.closest("button[data-action]");
+        if (!button) return;
+        const action = button.dataset.action;
+        const userId = button.dataset.user;
+        const reason = window.prompt(action === "freeze" ? "Enter the reason for freezing this player account:" : "Enter the reason for restoring this player account:");
+        if (reason === null) return;
+        if (reason.trim().length < 3) { window.alert("Please enter a reason of at least 3 characters."); return; }
+        const confirmation = window.confirm(action === "freeze" ? "Freeze this player's IGEE ARENA account?" : "Restore this player's IGEE ARENA account?");
+        if (!confirmation) return;
+        button.disabled = true;
+        const { error } = await supabase.rpc(action === "freeze" ? "freeze_player" : "restore_player", {
+          p_user_id: userId, p_reason: reason.trim()
+        });
+        if (error) {
+          window.alert("Action failed: " + error.message);
+          button.disabled = false;
+          return;
+        }
+        window.alert(action === "freeze" ? "Player account frozen." : "Player account restored.");
+        await loadPlayers();
+        const { data: latestLogs } = await supabase.rpc("get_admin_activity_logs", { p_limit: 15, p_offset: 0 });
+        if (Array.isArray(latestLogs)) renderLogs(latestLogs);
+      });
+      const renderLogs = (logs) => {
+        if (!Array.isArray(logs) || logs.length === 0) {
+          activity.innerHTML = '<p class="admin-empty">No administrator actions have been recorded yet.</p>'; return;
+        }
+        activity.innerHTML = logs.map((log) => {
+          const date = log.created_at ? new Date(log.created_at).toLocaleString() : "";
+          const target = [log.target_type, log.target_id].filter(Boolean).join(" • ");
+          return '<article class="admin-log"><strong>' + escapeHtml(log.action) + '</strong><span>' + escapeHtml(target) + '</span><time>' + escapeHtml(date) + '</time></article>';
+        }).join("");
+      };
       const deny = async () => {
         if (supabase) await supabase.auth.signOut();
         window.location.replace("admin-login.html");
@@ -104,6 +189,7 @@
         });
         if (roleError || allowed !== true) { await deny(); return; }
 
+        await loadPlayers();
         const { data: logs, error: logError } = await supabase.rpc("get_admin_activity_logs", {
           p_limit: 15,
           p_offset: 0
@@ -112,15 +198,7 @@
           activity.innerHTML = '<p class="admin-empty">The activity log is temporarily unavailable. Admin access remains verified.</p>';
           return;
         }
-        if (!Array.isArray(logs) || logs.length === 0) {
-          activity.innerHTML = '<p class="admin-empty">No administrator actions have been recorded yet.</p>';
-          return;
-        }
-        activity.innerHTML = logs.map((log) => {
-          const date = log.created_at ? new Date(log.created_at).toLocaleString() : "";
-          const target = [log.target_type, log.target_id].filter(Boolean).join(" • ");
-          return '<article class="admin-log"><strong>' + escapeHtml(log.action) + '</strong><span>' + escapeHtml(target) + '</span><time>' + escapeHtml(date) + '</time></article>';
-        }).join("");
+        renderLogs(logs);
       };
       logout.addEventListener("click", async () => {
         logout.disabled = true;
