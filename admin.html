@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#080817">
+  <title>Admin Control Centre | IGEE ARENA</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    body{background:#080817;color:#fff}
+    .admin-shell{max-width:1450px;margin:auto;padding:18px}
+    .admin-top{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0 20px;border-bottom:1px solid #292943}
+    .admin-top-actions{display:flex;align-items:center;gap:10px}
+    .admin-pill{padding:7px 10px;border:1px solid #397b65;border-radius:20px;color:#9af0b9;font-size:10px;font-weight:900;letter-spacing:.6px}
+    .admin-logout{padding:10px 13px;border-radius:8px;border:1px solid #514078;background:#211d39;color:#fff;font-weight:800;cursor:pointer}
+    .admin-welcome{padding:28px 0 20px}
+    .admin-welcome h1{font-size:clamp(25px,5vw,36px);margin:7px 0}
+    .admin-welcome p{color:#aaaac5;font-size:13px}
+    .admin-section-title{font-size:18px;margin:24px 0 13px}
+    .admin-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+    .admin-card{display:block;min-height:150px;padding:18px;border:1px solid #30294b;border-radius:13px;background:linear-gradient(145deg,#17152e,#101020);transition:.2s}
+    .admin-card:hover{border-color:#8b5cf6;transform:translateY(-2px)}
+    .admin-card .ico{font-size:25px;margin-bottom:12px}
+    .admin-card h3{font-size:14px;margin:0 0 7px}
+    .admin-card p{font-size:11px;line-height:1.55;color:#aaaac5;margin:0}
+    .admin-card .state{display:inline-block;margin-top:12px;color:#c5a9ff;font-size:10px;font-weight:900;letter-spacing:.6px}
+    .admin-card.planned{opacity:.82}
+    .admin-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+    .admin-stat{padding:16px;border-radius:11px;background:#111126;border:1px solid #292943}
+    .admin-stat strong{display:block;color:#c5a9ff;font-size:20px}
+    .admin-stat span{color:#aaaac5;font-size:11px}
+    .admin-panel{margin-top:25px;padding:17px;border-radius:13px;background:#111126;border:1px solid #292943}
+    .admin-panel h2{font-size:15px;margin-bottom:12px}
+    .admin-log{display:grid;grid-template-columns:1fr auto;gap:5px 12px;padding:12px 0;border-top:1px solid #292943}
+    .admin-log strong{font-size:12px}
+    .admin-log span,.admin-empty{color:#aaaac5;font-size:11px}
+    .admin-log time{grid-column:1/-1;color:#77778f;font-size:10px}
+    .admin-footer{text-align:center;color:#77778f;font-size:10px;padding:30px 0 15px}
+    @media(max-width:850px){.admin-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:520px){.admin-shell{padding:14px}.admin-grid{grid-template-columns:1fr 1fr;gap:9px}.admin-card{padding:13px;min-height:145px}.admin-overview{grid-template-columns:1fr 1fr}.admin-pill{display:none}.brand{font-size:15px}.brand-mark{width:38px;height:38px}}
+  </style>
+</head>
+<body>
+  <main class="admin-shell">
+    <header class="admin-top">
+      <a href="admin.html" class="brand"><span class="brand-mark">IA</span><span>IGEE <strong>ARENA</strong></span></a>
+      <div class="admin-top-actions"><span class="admin-pill">● AUTHORISED ADMIN SESSION</span><button class="admin-logout" id="adminLogout" type="button">SIGN OUT</button></div>
+    </header>
+    <section class="admin-welcome">
+      <span class="eyebrow">PLATFORM MANAGEMENT</span>
+      <h1>ADMIN CONTROL CENTRE</h1>
+      <p>Manage the arena, review platform activity and control administrative operations.</p>
+    </section>
+    <section aria-label="Platform overview">
+      <h2 class="admin-section-title">ADMIN OVERVIEW</h2>
+      <div class="admin-overview">
+        <div class="admin-stat"><strong>SUPER ADMIN</strong><span>Your current access level</span></div>
+        <div class="admin-stat"><strong>ACTIVE</strong><span>Administrator account status</span></div>
+        <div class="admin-stat"><strong>Protected</strong><span>Every page rechecks your admin role</span></div>
+      </div>
+    </section>
+    <section aria-label="Admin modules">
+      <h2 class="admin-section-title">MANAGEMENT MODULES</h2>
+      <div class="admin-grid">
+        <a class="admin-card planned" href="#module-status"><div class="ico">👥</div><h3>PLAYER MANAGEMENT</h3><p>Search player accounts, review profiles and manage account status.</p><span class="state">MODULE TO BUILD</span></a>
+        <a class="admin-card planned" href="#module-status"><div class="ico">⚔️</div><h3>MATCH CONTROL</h3><p>Monitor 1v1 and team matches, match states and verification.</p><span class="state">MODULE TO BUILD</span></a>
+        <a class="admin-card planned" href="#module-status"><div class="ico">🛡️</div><h3>REPORTS & APPEALS</h3><p>Review player complaints, evidence, appeals and moderation actions.</p><span class="state">MODULE TO BUILD</span></a>
+        <a class="admin-card planned" href="#module-status"><div class="ico">📊</div><h3>TRANSACTIONS</h3><p>Review wallet ledger activity, match stakes, winnings and fees.</p><span class="state">MODULE TO BUILD</span></a>
+        <a class="admin-card planned" href="#module-status"><div class="ico">🏦</div><h3>IGEE ARENA BANK</h3><p>Deposit and withdrawal operations will be managed here after the wallet audit.</p><span class="state">PLANNED — NOT ACTIVE</span></a>
+        <a class="admin-card planned" href="#module-status"><div class="ico">🎥</div><h3>AI SPECTATOR</h3><p>Monitor spectator sessions, evidence processing and verification status.</p><span class="state">MODULE TO BUILD</span></a>
+        <a class="admin-card" href="#adminActivity"><div class="ico">📋</div><h3>ADMIN ACTIVITY</h3><p>Review recorded administrator actions and audit history.</p><span class="state">OPEN ACTIVITY LOG ↓</span></a>
+        <a class="admin-card planned" href="#module-status"><div class="ico">⚙️</div><h3>PLATFORM SETTINGS</h3><p>Administrative configuration and platform controls.</p><span class="state">MODULE TO BUILD</span></a>
+      </div>
+    </section>
+    <section class="admin-panel" id="adminActivity">
+      <h2>RECENT ADMIN ACTIVITY</h2>
+      <div id="adminActivityList" aria-live="polite"><p class="admin-empty">Loading secure activity log…</p></div>
+    </section>
+    <section class="admin-panel" id="module-status">
+      <h2>MODULE BUILD STATUS</h2>
+      <p class="admin-empty">This is the first secure admin-area release. The login and access gate are active; management modules will be implemented and connected one by one. No banking, player, match or wallet actions are exposed from these placeholder cards yet.</p>
+    </section>
+    <footer class="admin-footer">IGEE ARENA • RESTRICTED ADMINISTRATOR AREA</footer>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase.js"></script>
+  <script>
+    (() => {
+      "use strict";
+      const supabase = window.igeeSupabase;
+      const activity = document.getElementById("adminActivityList");
+      const logout = document.getElementById("adminLogout");
+      const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+      const deny = async () => {
+        if (supabase) await supabase.auth.signOut();
+        window.location.replace("admin-login.html");
+      };
+      const boot = async () => {
+        if (!supabase) { window.location.replace("admin-login.html"); return; }
+        const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+        if (sessionError || !sessionData.session) { await deny(); return; }
+        const { data: allowed, error: roleError } = await supabase.rpc("has_admin_role", {
+          p_allowed_roles: ["super_admin", "admin"]
+        });
+        if (roleError || allowed !== true) { await deny(); return; }
+
+        const { data: logs, error: logError } = await supabase.rpc("get_admin_activity_logs", {
+          p_limit: 15,
+          p_offset: 0
+        });
+        if (logError) {
+          activity.innerHTML = '<p class="admin-empty">The activity log is temporarily unavailable. Admin access remains verified.</p>';
+          return;
+        }
+        if (!Array.isArray(logs) || logs.length === 0) {
+          activity.innerHTML = '<p class="admin-empty">No administrator actions have been recorded yet.</p>';
+          return;
+        }
+        activity.innerHTML = logs.map((log) => {
+          const date = log.created_at ? new Date(log.created_at).toLocaleString() : "";
+          const target = [log.target_type, log.target_id].filter(Boolean).join(" • ");
+          return '<article class="admin-log"><strong>' + escapeHtml(log.action) + '</strong><span>' + escapeHtml(target) + '</span><time>' + escapeHtml(date) + '</time></article>';
+        }).join("");
+      };
+      logout.addEventListener("click", async () => {
+        logout.disabled = true;
+        await supabase.auth.signOut();
+        window.location.replace("admin-login.html");
+      });
+      boot().catch(() => deny());
+    })();
+  </script>
+</body>
+</html>
