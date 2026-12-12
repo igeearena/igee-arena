@@ -1,489 +1,64 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#080817">
-  <meta name="description" content="Create and manage player challenges on IGEE ARENA.">
-  <title>Challenges | IGEE ARENA</title>
-  <link rel="stylesheet" href="css/style.css">
-
-  <style>
-    * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      background: #080817;
-      color: #fff;
-      font-family: Arial, sans-serif;
-    }
-
-    a { color: inherit; text-decoration: none; }
-
-    .page {
-      max-width: 1150px;
-      margin: auto;
-      padding: 20px;
-    }
-
-    .header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      padding: 12px 0 22px;
-      border-bottom: 1px solid #292943;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-weight: 900;
-    }
-
-    .brand-mark {
-      width: 38px;
-      height: 38px;
-      display: grid;
-      place-items: center;
-      border-radius: 10px;
-      background: linear-gradient(135deg, #8b5cf6, #397bff);
-    }
-
-    .back-link {
-      color: #c5b5ff;
-      font-size: 12px;
-      font-weight: bold;
-    }
-
-    .hero { padding: 35px 0 20px; }
-
-    .hero h1 {
-      font-size: clamp(28px, 6vw, 42px);
-      margin: 12px 0;
-    }
-
-    .hero p {
-      color: #aaaac5;
-      line-height: 1.7;
-      font-size: 14px;
-      max-width: 650px;
-    }
-
-    .notice {
-      padding: 14px;
-      margin: 15px 0 25px;
-      background: #29213d;
-      border: 1px solid #614b91;
-      color: #dfd2ff;
-      border-radius: 9px;
-      font-size: 12px;
-      line-height: 1.7;
-    }
-
-    .section-title {
-      font-size: 18px;
-      margin: 28px 0 15px;
-    }
-
-    .tabs {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 9px;
-      margin-bottom: 20px;
-    }
-
-    .tab {
-      padding: 10px 15px;
-      border: 1px solid #39305f;
-      border-radius: 25px;
-      background: #111126;
-      color: #c9c4df;
-      font-size: 12px;
-      cursor: pointer;
-    }
-
-    .tab.active {
-      background: #7446d6;
-      border-color: #a78bfa;
-      color: white;
-    }
-
-    .tab:focus-visible,
-    button:focus-visible,
-    input:focus-visible,
-    select:focus-visible,
-    textarea:focus-visible {
-      outline: 2px solid #a78bfa;
-      outline-offset: 3px;
-    }
-
-    .panel {
-      padding: 20px;
-      border: 1px solid #292943;
-      border-radius: 12px;
-      background: #111126;
-      margin-bottom: 20px;
-    }
-
-    .form-group { margin-bottom: 17px; }
-
-    .form-group label {
-      display: block;
-      font-size: 13px;
-      font-weight: bold;
-      margin-bottom: 8px;
-    }
-
-    .form-group input,
-    .form-group select,
-    .form-group textarea {
-      width: 100%;
-      padding: 13px;
-      border: 1px solid #39305f;
-      border-radius: 8px;
-      background: #09091a;
-      color: white;
-      font-size: 13px;
-      outline: none;
-    }
-
-    .form-group textarea {
-      min-height: 85px;
-      resize: vertical;
-    }
-
-    .form-group input:focus,
-    .form-group select:focus,
-    .form-group textarea:focus {
-      border-color: #a78bfa;
-    }
-
-    .form-help {
-      display: block;
-      margin-top: 7px;
-      color: #9292ae;
-      font-size: 11px;
-      line-height: 1.6;
-    }
-
-    .main-btn {
-      width: 100%;
-      padding: 15px;
-      border: none;
-      border-radius: 8px;
-      background: linear-gradient(120deg, #8b5cf6, #397bff);
-      color: white;
-      font-size: 13px;
-      font-weight: 900;
-      cursor: pointer;
-    }
-
-    .main-btn:disabled {
-      opacity: .6;
-      cursor: not-allowed;
-    }
-
-    .challenge-list {
-      display: grid;
-      gap: 13px;
-    }
-
-    .empty-state {
-      padding: 30px 15px;
-      text-align: center;
-      color: #aaaac5;
-      background: #111126;
-      border: 1px solid #292943;
-      border-radius: 12px;
-      font-size: 13px;
-      line-height: 1.7;
-    }
-
-    .empty-icon {
-      font-size: 35px;
-      margin-bottom: 10px;
-    }
-
-    .challenge-card {
-      padding: 17px;
-      border: 1px solid #39305f;
-      background: #111126;
-      border-radius: 12px;
-    }
-
-    .challenge-top {
-      display: flex;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 12px;
-    }
-
-    .challenge-top h3 {
-      font-size: 15px;
-      margin: 0;
-    }
-
-    .status {
-      color: #d8c7ff;
-      background: #30204d;
-      padding: 6px 9px;
-      border-radius: 5px;
-      font-size: 10px;
-      font-weight: bold;
-      white-space: nowrap;
-    }
-
-    .challenge-details {
-      color: #aaaac5;
-      font-size: 12px;
-      line-height: 1.9;
-      white-space: pre-line;
-    }
-
-    .challenge-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 9px;
-      margin-top: 14px;
-    }
-
-    .small-btn {
-      padding: 9px 13px;
-      border: 1px solid #614b91;
-      border-radius: 6px;
-      background: #29213d;
-      color: white;
-      font-size: 11px;
-      cursor: pointer;
-    }
-
-    .message {
-      display: none;
-      padding: 12px;
-      margin-top: 15px;
-      border: 1px solid #614b91;
-      border-radius: 8px;
-      background: #29213d;
-      color: #dfd2ff;
-      font-size: 12px;
-      line-height: 1.7;
-    }
-
-    .message.error {
-      border-color: #914b5a;
-      background: #351b29;
-      color: #ffc6d0;
-    }
-
-    .footer {
-      text-align: center;
-      padding: 35px 0 15px;
-      color: #77778f;
-      font-size: 11px;
-    }
-
-    @media(min-width: 700px) {
-      .form-grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 0 15px;
-      }
-    }
-
-    @media(max-width: 420px) {
-      .page { padding: 14px; }
-      .panel { padding: 15px; }
-      .header { flex-wrap: wrap; }
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080817">
+<meta name="description" content="Discover and join open IGEE ARENA challenges.">
+<title>Challenge Arena | IGEE ARENA</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080817;color:#fff;font-family:Arial,sans-serif}a{color:inherit;text-decoration:none}
+.page{max-width:1120px;margin:auto;padding:18px}.header{display:flex;justify-content:space-between;align-items:center;padding:12px 0 20px;border-bottom:1px solid #292943}
+.brand{display:flex;align-items:center;gap:10px;font-weight:900}.brand-mark{width:38px;height:38px;display:grid;place-items:center;border-radius:10px;background:linear-gradient(135deg,#8b5cf6,#397bff)}
+.back{font-size:12px;color:#c5b5ff;font-weight:bold}.hero{padding:28px 0 16px}.hero h1{font-size:clamp(28px,6vw,42px);margin:10px 0}.hero p,.muted{color:#aaaac5;line-height:1.65;font-size:13px}
+.toolbar{display:grid;grid-template-columns:1fr;gap:12px;margin:18px 0}.searchbar,.field input,.field select,.field textarea{width:100%;padding:13px;border:1px solid #39305f;border-radius:8px;background:#09091a;color:#fff;font-size:13px}
+.searchrow{display:flex;gap:8px}.searchrow button,.btn{border:0;border-radius:8px;padding:12px 15px;background:linear-gradient(120deg,#8b5cf6,#397bff);color:white;font-size:12px;font-weight:900;cursor:pointer}
+.searchrow button{white-space:nowrap}.tabs{display:flex;gap:8px;overflow:auto;margin:18px 0}.tab{white-space:nowrap;border:1px solid #39305f;border-radius:24px;padding:9px 14px;background:#111126;color:#c9c4df;font-size:11px;cursor:pointer}.tab.active{background:#7446d6;color:#fff}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:25px 0 13px}.section-head h2{font-size:17px;margin:0}.panel,.challenge{background:#111126;border:1px solid #292943;border-radius:12px;padding:17px;margin-bottom:15px}
+.formgrid{display:grid;grid-template-columns:1fr;gap:13px}.field label{display:block;font-size:12px;font-weight:bold;margin-bottom:7px}.field small{display:block;color:#9292ae;font-size:10px;margin-top:6px;line-height:1.5}
+.btn.secondary{background:#29213d;border:1px solid #614b91}.btn:disabled{opacity:.55;cursor:not-allowed}.full{width:100%}
+.challenge-list{display:grid;grid-template-columns:1fr;gap:12px}.challenge-top{display:flex;justify-content:space-between;gap:10px;align-items:start}.challenge-title{font-weight:900;font-size:14px}.pill{font-size:10px;font-weight:bold;padding:6px 9px;border-radius:20px;background:#203d31;color:#a9f1c7;white-space:nowrap}.meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:15px 0}.meta div{background:#09091a;padding:10px;border-radius:8px}.meta small{display:block;color:#9292ae;font-size:10px;margin-bottom:5px}.meta strong{font-size:13px}.challenge-actions{display:flex;flex-wrap:wrap;gap:8px}.empty{padding:28px 14px;text-align:center;color:#aaaac5;border:1px dashed #39305f;border-radius:12px;font-size:13px;line-height:1.7}
+.message{display:none;margin-top:12px;padding:12px;border-radius:8px;background:#29213d;border:1px solid #614b91;color:#e0d5ff;font-size:12px;line-height:1.6}.message.error{background:#351b29;border-color:#914b5a;color:#ffc6d0}
+.code{font-family:monospace;letter-spacing:1px;color:#d7c4ff}.footer{text-align:center;color:#77778f;font-size:11px;padding:30px 0}
+@media(min-width:700px){.toolbar{grid-template-columns:1fr 1fr}.formgrid{grid-template-columns:1fr 1fr}.challenge-list{grid-template-columns:1fr 1fr}.panel{padding:20px}}
+</style>
 </head>
-
 <body>
-  <main class="page">
+<main class="page">
+<header class="header"><a href="index.html" class="brand"><span class="brand-mark">IA</span><span>IGEE <strong>ARENA</strong></span></a><a class="back" href="dashboard.html">MY DASHBOARD →</a></header>
+<section class="hero"><span class="eyebrow">FIND YOUR NEXT OPPONENT</span><h1>CHALLENGE ARENA</h1><p>Discover open matches, create your own challenge, or share a Match ID with a friend so they can join you.</p></section>
 
-    <header class="header">
-      <a href="index.html" class="brand">
-        <span class="brand-mark">IA</span>
-        <span>IGEE <strong>ARENA</strong></span>
-      </a>
+<div class="toolbar">
+  <div class="searchrow"><input id="matchSearch" class="searchbar" maxlength="8" placeholder="Search by Match ID (e.g. IG82KQ1)" autocomplete="off"><button id="searchButton" type="button">FIND</button></div>
+  <select id="gameFilter" class="searchbar"><option value="">All active games</option><option>Dream League Soccer</option><option>Call of Duty Mobile</option><option>Free Fire</option><option>PUBG Mobile</option><option>Blood Strike</option><option>eFootball</option></select>
+</div>
 
-      <a href="dashboard.html" class="back-link">
-        MY DASHBOARD →
-      </a>
-    </header>
+<div class="section-head"><h2>OPEN CHALLENGES</h2><button id="refreshButton" class="btn secondary" type="button">REFRESH</button></div>
+<div class="tabs" role="group" aria-label="Challenge type"><button class="tab active" data-filter="all" type="button">ALL OPEN</button><button class="tab" data-filter="public" type="button">PUBLIC</button><button class="tab" data-filter="friends" type="button">FRIENDS</button></div>
+<section id="challengeList" class="challenge-list" aria-live="polite"><div class="empty">Loading available challenges…</div></section>
 
-    <section class="hero">
-      <span class="eyebrow">PROVE YOUR SKILL</span>
-      <h1>PLAYER CHALLENGES</h1>
-      <p>
-        Find opponents, create competitions and prepare
-        to prove yourself in the arena. Challenge players
-        and build your reputation through skill.
-      </p>
-    </section>
+<div class="section-head"><h2>CREATE A CHALLENGE</h2></div>
+<section class="panel">
+<form id="createChallengeForm">
+<div class="formgrid">
+ <div class="field"><label for="createGame">Game</label><select id="createGame" required><option value="Dream League Soccer">Dream League Soccer</option><option value="Call of Duty Mobile">Call of Duty Mobile</option><option value="Free Fire">Free Fire</option><option value="PUBG Mobile">PUBG Mobile</option><option value="Blood Strike">Blood Strike</option><option value="eFootball">eFootball</option></select></div>
+ <div class="field"><label for="createStake">Entry stake (₦)</label><input id="createStake" type="number" min="1000" step="1" placeholder="Minimum ₦1,000" required><small>Your stake is reserved when you publish the challenge. A second player must match the same stake.</small></div>
+ <div class="field"><label for="visibility">Who can join?</label><select id="visibility"><option value="public">Everyone (Public)</option><option value="friends">My friends only</option></select></div>
+ <div class="field"><label for="challengeRules">Match details (optional)</label><input id="challengeRules" maxlength="500" placeholder="Add agreed rules or details"></div>
+</div>
+<button id="createButton" class="btn full" type="submit" style="margin-top:15px">PUBLISH CHALLENGE</button>
+<div id="createMessage" class="message" role="status" aria-live="polite"></div>
+</form>
+</section>
 
-    <div class="notice">
-      <strong>DLS Friend Match:</strong>
-      Challenge another IGEE ARENA player. Once the invited player accepts,
-      both players' agreed stakes are reserved and IGEE ARENA creates one
-      shared Friend Match code. Both players enter that code inside DLS.
-    </div>
-
-    <h2 class="section-title">CREATE A DLS CHALLENGE</h2>
-
-    <section class="panel">
-      <form id="challengeForm">
-
-        <div class="form-grid">
-
-          <div class="form-group">
-            <label for="game">Select Game</label>
-            <select id="game" name="game" required>
-              <option value="Dream League Soccer">Dream League Soccer</option>
-            </select>
-          </div>
-
-          <div class="form-group">
-            <label for="opponent">Opponent Player ID</label>
-            <input
-              type="text"
-              id="opponent"
-              name="opponent"
-              placeholder="Enter 6-digit player ID"
-              inputmode="numeric"
-              pattern="[0-9]{6}"
-              maxlength="6"
-              minlength="6"
-              autocomplete="off"
-              required
-            >
-            <span class="form-help">
-              Enter the unique six-digit player ID of the person
-              you want to challenge.
-            </span>
-          </div>
-
-          <div class="form-group">
-            <label for="mode">Competition Mode</label>
-            <select id="mode" name="mode" required>
-              <option value="One-on-One">One-on-One Friend Match</option>
-            </select>
-          </div>
-
-          <div class="form-group">
-            <label for="schedule">Preferred Match Time</label>
-            <input
-              type="datetime-local"
-              id="schedule"
-              name="schedule"
-              required
-            >
-            <span class="form-help">
-              Choose a match time at least two minutes from now. The invited player must accept before then.
-            </span>
-          </div>
-
-          <div class="form-group">
-            <label for="stake">Proposed Stake (₦)</label>
-            <input
-              type="number"
-              id="stake"
-              name="stake"
-              min="0"
-              step="1"
-              inputmode="numeric"
-              placeholder="Enter proposed amount"
-            >
-            <span class="form-help">
-              Optional preview field. No money is collected.
-              When the backend is activated, opponents will only
-              be able to accept the exact same stake amount.
-            </span>
-          </div>
-
-        </div>
-
-        <div class="form-group">
-          <label for="rules">Additional Match Details</label>
-          <textarea
-            id="rules"
-            name="rules"
-            maxlength="500"
-            placeholder="Add any agreed match details or rules..."
-          ></textarea>
-          <span class="form-help">
-            Maximum 500 characters.
-          </span>
-        </div>
-
-        <button type="submit" class="main-btn">
-          CREATE CHALLENGE
-        </button>
-
-        <div
-          class="message"
-          id="formMessage"
-          role="status"
-          aria-live="polite"
-        ></div>
-      </form>
-    </section>
-
-    <h2 class="section-title">YOUR READY MATCH ROOMS</h2>
-    <p class="form-help">Open your real 1v1 or team room here. Every participant must enable AI Spectator before a match can start.</p>
-    <section class="challenge-list" id="spectatorRoomList" aria-live="polite">
-      <div class="empty-state">Loading your match rooms…</div>
-    </section>
-
-    <h2 class="section-title">YOUR CHALLENGES</h2>
-
-    <div class="tabs" role="group" aria-label="Filter challenges">
-      <button type="button" class="tab active" data-tab="all" aria-pressed="true">
-        ALL
-      </button>
-      <button type="button" class="tab" data-tab="incoming" aria-pressed="false">
-        INCOMING
-      </button>
-      <button type="button" class="tab" data-tab="outgoing" aria-pressed="false">
-        OUTGOING
-      </button>
-      <button type="button" class="tab" data-tab="active" aria-pressed="false">
-        ACTIVE MATCHES
-      </button>
-    </div>
-
-    <section
-      class="challenge-list"
-      id="challengeList"
-      aria-live="polite"
-    >
-      <div class="empty-state">
-        <div class="empty-icon">⚔️</div>
-        <strong>No challenges yet</strong>
-        <p>
-          Your incoming, outgoing and active matches
-          will appear here after your account is connected
-          to the secure challenge system.
-        </p>
-      </div>
-    </section>
-
-    <footer class="footer">
-      <p>IGEE ARENA — COMPETE WITH SKILL. WIN WITH HONOUR.</p>
-      <p>© <span id="year"></span> IGEE ARENA</p>
-    </footer>
-
-  </main>
-
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/supabase.js"></script>
-  <script src="js/my-spectator-rooms.js"></script>
-  <script>
-    document.getElementById("year").textContent = new Date().getFullYear();
-  </script>
-  <script src="js/dls-challenges.js"></script>
-</body>
-</html>
+<div class="section-head"><h2>YOUR MATCH ROOMS</h2></div>
+<p class="muted">When a challenge is filled, open the match room to continue with readiness and AI Spectator.</p>
+<section id="spectatorRoomList" class="challenge-list"><div class="empty">Loading your match rooms…</div></section>
+<footer class="footer">IGEE ARENA — COMPETE WITH SKILL. WIN WITH HONOUR.</footer>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/supabase.js"></script>
+<script src="js/my-spectator-rooms.js"></script>
+<script src="js/public-challenges.js"></script>
+</body></html>
