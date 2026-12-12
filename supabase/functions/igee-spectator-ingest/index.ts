@@ -146,6 +146,42 @@ Deno.serve(async (req: Request) => {
       return reply({ ok: true, reading_id: reading.id, authoritative: false });
     }
 
+    if (eventType === "recording_uploaded") {
+      const expectedPath = `${session.id}/${userData.user.id}/recording.mp4`;
+      if (body.object_path !== expectedPath) return reply({ error: "Recording path does not match this session." }, 403);
+      const { data: files, error: listError } = await admin.storage
+        .from("spectator-recordings")
+        .list(`${session.id}/${userData.user.id}`, { search: "recording.mp4" });
+      if (listError) {
+        console.error("Recording object check failed:", listError.message);
+        return reply({ error: "Unable to verify uploaded recording." }, 500);
+      }
+      const uploaded = (files || []).find((file: { name?: string }) => file.name === "recording.mp4");
+      if (!uploaded) return reply({ error: "Recording upload was not found." }, 404);
+      const size = Number((uploaded as { metadata?: { size?: number } }).metadata?.size || 0);
+      if (!Number.isSafeInteger(size) || size <= 0 || size > 262144000) {
+        return reply({ error: "Recording size is invalid or exceeds 250 MB." }, 413);
+      }
+      const { data: evidence, error: evidenceError } = await admin.from("spectator_evidence")
+        .upsert({
+          session_id: session.id,
+          player_id: userData.user.id,
+          bucket_id: "spectator-recordings",
+          object_path: expectedPath,
+          mime_type: "video/mp4",
+          file_size_bytes: size,
+          evidence_type: "full_recording",
+          expires_at: new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString(),
+        }, { onConflict: "session_id,evidence_type" })
+        .select("id,object_path,file_size_bytes")
+        .single();
+      if (evidenceError) {
+        console.error("Recording evidence metadata insert failed:", evidenceError.message);
+        return reply({ error: "Recording uploaded but evidence registration failed." }, 500);
+      }
+      return reply({ ok: true, evidence_id: evidence.id, file_size_bytes: evidence.file_size_bytes, expires_in_hours: 48 });
+    }
+
     if (eventType === "verification") {
       return reply({ error: "Mobile clients cannot submit authoritative winners. AI verification must run in the trusted backend." }, 403);
     }
