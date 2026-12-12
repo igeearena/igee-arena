@@ -1,0 +1,88 @@
+"use strict";
+(function(){
+ const client=window.igeeSupabase;
+ const list=document.getElementById("challengeList");
+ const form=document.getElementById("createChallengeForm");
+ const search=document.getElementById("matchSearch");
+ const searchButton=document.getElementById("searchButton");
+ const gameFilter=document.getElementById("gameFilter");
+ const createButton=document.getElementById("createButton");
+ const message=document.getElementById("createMessage");
+ const tabs=[...document.querySelectorAll(".tab")];
+ if(!client||!list||!form)return;
+ let userId=null,visibilityFilter="all",busy=false,refreshTimer=null;
+ function showMessage(text,error){message.style.display="block";message.textContent=text;message.classList.toggle("error",!!error)}
+ function make(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e}
+ function showEmpty(text){list.replaceChildren(make("div","empty",text))}
+ function addMeta(parent,label,value){const box=make("div");box.append(make("small","",label),make("strong","",value));parent.append(box)}
+ function render(rows){
+   list.replaceChildren();
+   const filtered=rows.filter(r=>visibilityFilter==="all"||r.visibility===visibilityFilter);
+   if(!filtered.length){showEmpty("No open challenges found. You can publish one below or share a Match ID with a friend.");return}
+   filtered.forEach(r=>{
+     const card=make("article","challenge");
+     const top=make("div","challenge-top");
+     top.append(make("div","challenge-title",r.game_name),make("span","pill",Number(r.players_joined)===1?"1 PLAYER JOINED":"OPEN CHALLENGE"));
+     const meta=make("div","meta");
+     addMeta(meta,"MATCH ID",r.match_code);addMeta(meta,"ENTRY STAKE","₦"+Number(r.stake_amount).toLocaleString("en-NG"));
+     addMeta(meta,"PLAYERS",String(r.players_joined)+ " / 2");addMeta(meta,"CREATED BY",r.creator_nickname||"IGEE ARENA");
+     const actions=make("div","challenge-actions");
+     const copy=make("button","btn secondary","COPY MATCH ID");copy.type="button";copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(r.match_code);copy.textContent="COPIED"}catch(_){search.value=r.match_code;search.focus();search.select()}});
+     actions.append(copy);
+     if(r.creator_id===userId){const own=make("span","muted","Your challenge — waiting for a player");actions.append(own)}
+     else {const join=make("button","btn","JOIN CHALLENGE");join.type="button";join.addEventListener("click",()=>joinChallenge(r.match_code,join));actions.append(join)}
+     card.append(top,meta,actions);list.append(card);
+   });
+ }
+ async function load(code){
+   if(!userId){showEmpty("Sign in to discover and join challenges.");return}
+   list.replaceChildren(make("div","empty","Loading challenges…"));
+   const args={p_game_name:gameFilter.value||null,p_match_code:code||null};
+   const {data,error}=await client.rpc("list_public_challenges",args);
+   if(error)throw error;
+   render(data||[]);
+ }
+ async function joinChallenge(code,button){
+   if(busy)return;
+   if(!confirm("Join challenge "+code+"? Your stake will be reserved from your available wallet balance."))return;
+   busy=true;button.disabled=true;button.textContent="JOINING…";
+   try{
+     const {data,error}=await client.rpc("join_public_challenge",{p_match_code:code});
+     if(error)throw error;
+     if(data&&data.status==="filled"&&data.match_id){
+       alert("Challenge joined. Both players are matched. Opening your match room.");
+       location.href="match-room.html?match_id="+encodeURIComponent(data.match_id);return;
+     }
+     alert("You joined this challenge. Your Match ID is "+code+". The challenge is waiting for its second player.");
+     await load();
+   }catch(e){alert(e.message||"Could not join this challenge.");button.disabled=false;button.textContent="JOIN CHALLENGE"}
+   finally{busy=false}
+ }
+ form.addEventListener("submit",async e=>{
+   e.preventDefault();if(busy)return;
+   const game=document.getElementById("createGame").value;
+   const stake=Number(document.getElementById("createStake").value);
+   if(!Number.isInteger(stake)||stake<1000){showMessage("The minimum challenge stake is ₦1,000.",true);return}
+   busy=true;createButton.disabled=true;createButton.textContent="PUBLISHING…";message.style.display="none";
+   try{
+     const {data,error}=await client.rpc("create_public_challenge",{p_game_name:game,p_stake_amount:stake,p_visibility:document.getElementById("visibility").value,p_rules:document.getElementById("challengeRules").value.trim()||null});
+     if(error)throw error;
+     showMessage("Challenge published. Share this Match ID with your friend: "+data.match_code,false);
+     form.reset();await load();
+   }catch(err){showMessage(err.message||"Could not publish challenge.",true)}
+   finally{busy=false;createButton.disabled=false;createButton.textContent="PUBLISH CHALLENGE"}
+ });
+ async function initialize(){
+   const {data,error}=await client.auth.getUser();if(error)throw error;
+   if(!data.user){showEmpty("Please sign in to use Challenge Arena.");form.querySelectorAll("input,select,button").forEach(x=>x.disabled=true);return}
+   userId=data.user.id;await load();
+ }
+ searchButton.addEventListener("click",async()=>{const code=search.value.trim().toUpperCase();if(!code){await load();return}if(!/^IG[A-Z0-9]{6}$/.test(code)){showEmpty("Enter a valid 8-character Match ID beginning with IG.");return}try{await load(code)}catch(e){showEmpty(e.message||"Could not search for that Match ID.")}});
+ search.addEventListener("input",()=>{search.value=search.value.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,8)});
+ gameFilter.addEventListener("change",()=>load().catch(e=>showEmpty(e.message)));
+ document.getElementById("refreshButton").addEventListener("click",()=>load().catch(e=>showEmpty(e.message)));
+ tabs.forEach(t=>t.addEventListener("click",()=>{visibilityFilter=t.dataset.filter;tabs.forEach(x=>x.classList.toggle("active",x===t));load().catch(e=>showEmpty(e.message))}));
+ initialize().catch(e=>{console.error(e);showEmpty(e.message||"Unable to load challenges.")});
+ refreshTimer=window.setInterval(()=>{if(!document.hidden&&userId)load().catch(console.error)},15000);
+ window.addEventListener("beforeunload",()=>clearInterval(refreshTimer));
+})();
