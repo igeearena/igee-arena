@@ -62,9 +62,13 @@
           if (error) {
             console.error("Could not mark notification as read:", error);
           }
-          window.location.href = "match-room.html?match_id=" +
-            encodeURIComponent(row.match_id);
-        }
+          if (row.match_id) {
+            window.location.href = "match-room.html?match_id=" +
+              encodeURIComponent(row.match_id);
+          } else if (row.challenge_id) {
+            window.location.href = "challenges.html?challenge_id=" +
+              encodeURIComponent(row.challenge_id);
+          }
       });
       list.appendChild(item);
     });
@@ -81,7 +85,7 @@
 
       const { data, error } = await client
         .from("player_notifications")
-        .select("id,title,body,match_id,created_at,read_at")
+        .select("id,title,body,match_id,challenge_id,created_at,read_at")
         .eq("recipient_id", currentUserId)
         .order("created_at", { ascending: false })
         .limit(20);
