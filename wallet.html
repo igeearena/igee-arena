@@ -135,6 +135,11 @@
     }
 
     .action-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      text-decoration: none;
       padding: 15px 10px;
       border: none;
       border-radius: 9px;
@@ -310,109 +315,15 @@
     </section>
 
     <section class="actions">
-      <button class="action-btn" type="button" disabled>
-        DEPOSIT FUNDS
-      </button>
-
-      <button class="action-btn secondary" type="button" disabled>
-        WITHDRAW FUNDS
-      </button>
+      <a class="action-btn" href="deposit.html">DEPOSIT FUNDS</a>
+      <a class="action-btn secondary" href="withdraw.html">WITHDRAW FUNDS</a>
     </section>
 
     <div class="notice">
-      <strong>TEST MODE ONLY.</strong>
-      You may open a Paystack test checkout. Your wallet will
-      not be credited until the verified webhook and ledger
-      processing stages have been completed and tested.
-      Withdrawals remain disabled.
+      <strong>WALLET STATUS.</strong>
+      Deposits are in Test integration. Wallet credits are not active yet.
+      Withdrawals are unavailable until bank verification and payout setup are completed.
     </div>
-
-    <h2 class="section-title">DEPOSIT FUNDS</h2>
-
-    <section class="panel">
-      <div class="field">
-        <label for="depositAmount">Amount (₦)</label>
-        <input
-          id="depositAmount"
-          type="number"
-          min="50"
-          max="5000000"
-          step="1"
-          inputmode="numeric"
-          placeholder="Enter amount in Naira (minimum ₦50)"
-          required
-        >
-      </div>
-
-      <button class="action-btn" id="startDepositBtn" type="button">
-        CONTINUE TO TEST CHECKOUT
-      </button>
-      <div class="deposit-message" id="depositMessage" role="status" aria-live="polite"></div>
-
-      <p class="account-note">
-        This currently opens Paystack Test checkout only.
-        Do not use real card or bank details. No wallet
-        credit is made at this stage.
-      </p>
-    </section>
-
-    <h2 class="section-title">WITHDRAW FUNDS</h2>
-
-    <section class="panel">
-
-      <div class="field">
-        <label for="bankName">Select Bank</label>
-        <select id="bankName" disabled>
-          <option value="">Bank selection will be available later</option>
-        </select>
-      </div>
-
-      <div class="field">
-        <label for="accountNumber">Account Number</label>
-        <input
-          id="accountNumber"
-          type="text"
-          inputmode="numeric"
-          maxlength="10"
-          placeholder="Enter your 10-digit account number"
-          disabled
-        >
-      </div>
-
-      <div class="field">
-        <label for="accountHolder">Verified Account Holder Name</label>
-        <input
-          id="accountHolder"
-          type="text"
-          placeholder="Automatically verified by bank service"
-          disabled
-        >
-      </div>
-
-      <div class="field">
-        <label for="withdrawAmount">Withdrawal Amount (₦)</label>
-        <input
-          id="withdrawAmount"
-          type="number"
-          min="1"
-          placeholder="Enter withdrawal amount"
-          disabled
-        >
-      </div>
-
-      <button class="disabled-btn" type="button" disabled>
-        WITHDRAWAL UNAVAILABLE
-      </button>
-
-      <p class="account-note">
-        Bank account verification will securely resolve
-        the official account holder name after you select
-        a bank and enter your account number. You will
-        confirm the verified details before requesting
-        a withdrawal.
-      </p>
-
-    </section>
 
     <h2 class="section-title">TRANSACTION HISTORY</h2>
 
