@@ -289,17 +289,15 @@
 
     <section class="balance-card">
       <div class="balance-label">AVAILABLE BALANCE</div>
-      <strong class="balance">₦0.00</strong>
-      <div class="balance-note">
-        Test integration in progress — wallet credits are not enabled yet
-      </div>
+      <strong class="balance" id="availableBalance">Loading...</strong>
+      <div class="balance-note" id="walletBalanceNote">Your available IGEE ARENA test wallet balance.</div>
     </section>
 
     <section class="summary-grid">
 
       <div class="summary-card">
         <span>RESERVED FOR MATCHES</span>
-        <strong>₦0.00</strong>
+        <strong id="reservedBalance">Loading...</strong>
       </div>
 
       <div class="summary-card">
@@ -363,6 +361,50 @@
         document.querySelectorAll(".section-title").forEach(title=>{const label=title.textContent.toUpperCase();if(label.includes("DEPOSIT")||label.includes("WITHDRAW")){title.hidden=true;if(title.nextElementSibling)title.nextElementSibling.hidden=true;}});
       }
     })().catch(error=>console.error("Wallet access check failed:",error));
+  </script>
+  <script>
+    (async function loadWalletBalance(){
+      const db = window.igeeSupabase;
+      const balanceEl = document.getElementById("availableBalance");
+      const reservedEl = document.getElementById("reservedBalance");
+      const noteEl = document.getElementById("walletBalanceNote");
+
+      try {
+        if (!db) throw new Error("Wallet connection is unavailable.");
+        const { data: { user }, error: authError } = await db.auth.getUser();
+        if (authError) throw authError;
+        if (!user) {
+          location.replace("login.html");
+          return;
+        }
+
+        const { data: wallet, error } = await db
+          .from("wallet_accounts")
+          .select("available_balance,reserved_balance,currency")
+          .eq("user_id", user.id)
+          .maybeSingle();
+
+        if (error) throw error;
+        if (!wallet) throw new Error("No wallet account was found for this signed-in account.");
+
+        const currency = wallet.currency || "NGN";
+        const formatter = new Intl.NumberFormat("en-NG", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        });
+
+        balanceEl.textContent = (currency === "NGN" ? "₦" : "") +
+          formatter.format(Number(wallet.available_balance || 0));
+        reservedEl.textContent = (currency === "NGN" ? "₦" : "") +
+          formatter.format(Number(wallet.reserved_balance || 0));
+        noteEl.textContent = "Live balance from your IGEE ARENA test wallet. Test funds are not real or withdrawable.";
+      } catch (error) {
+        console.error("Could not load wallet balance:", error);
+        balanceEl.textContent = "Unavailable";
+        reservedEl.textContent = "Unavailable";
+        noteEl.textContent = "We couldn't load your wallet balance. Refresh the page or sign in again.";
+      }
+    })();
   </script>
   <script>
     document.getElementById("year").textContent =
