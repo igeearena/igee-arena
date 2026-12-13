@@ -370,60 +370,7 @@
   </script>
 
 
-  <script>
-    (function setupPaystackTestCheckout() {
-      const button = document.getElementById("startDepositBtn");
-      const amountInput = document.getElementById("depositAmount");
-      const message = document.getElementById("depositMessage");
 
-      function showMessage(text) {
-        message.textContent = text;
-        message.style.display = "block";
-      }
-
-      const returnedReference = new URLSearchParams(window.location.search).get("reference");
-      if (returnedReference) {
-        showMessage("Paystack returned you to IGEE ARENA. Payment confirmation is not yet connected to wallet crediting. Please do not retry the payment; wait until the verification stage is completed.");
-      }
-
-      button.addEventListener("click", async function () {
-        const amount = Number(amountInput.value);
-        if (!Number.isSafeInteger(amount) || amount < 50 || amount > 5000000) {
-          showMessage("Enter a whole Naira amount between ₦50 and ₦5,000,000.");
-          return;
-        }
-
-        button.disabled = true;
-        button.textContent = "CONNECTING TO PAYSTACK...";
-        message.style.display = "none";
-
-        try {
-          const db = window.igeeSupabase;
-          if (!db) throw new Error("Wallet connection is unavailable. Refresh and sign in again.");
-
-          const { data, error } = await db.functions.invoke("paystack-initialize", {
-            body: { amount_naira: amount }
-          });
-
-          if (error) {
-            let detail = error.message || "Payment initialization failed.";
-            if (data && data.error) detail = data.error;
-            throw new Error(detail);
-          }
-          if (!data || data.success !== true || typeof data.authorization_url !== "string") {
-            throw new Error(data && data.error ? data.error : "Paystack did not return a checkout link.");
-          }
-
-          showMessage("Test checkout created. Opening Paystack...");
-          window.location.assign(data.authorization_url);
-        } catch (error) {
-          showMessage(error.message || "Could not start test checkout. Please try again.");
-          button.disabled = false;
-          button.textContent = "CONTINUE TO TEST CHECKOUT";
-        }
-      });
-    })();
-  </script>
 
 </body>
 </html>
