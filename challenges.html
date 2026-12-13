@@ -43,7 +43,7 @@
 <form id="createChallengeForm">
 <div class="formgrid">
  <div class="field"><label for="createGame">Game</label><select id="createGame" required><option value="Dream League Soccer">Dream League Soccer</option><option value="Call of Duty Mobile">Call of Duty Mobile</option><option value="Free Fire">Free Fire</option><option value="PUBG Mobile">PUBG Mobile</option><option value="Blood Strike">Blood Strike</option><option value="eFootball">eFootball</option></select></div>
- <div class="field"><label for="createStake">Entry stake (₦)</label><input id="createStake" type="number" min="1000" step="1" placeholder="Minimum ₦1,000" required><small>Your stake is reserved when you publish the challenge. A second player must match the same stake.</small></div>
+ <div class="field"><label for="createStake">Entry stake (₦)</label><input id="createStake" type="number" min="200" max="50000000" step="1" placeholder="₦200 – ₦50,000,000" required><small>Custom challenge stakes: ₦200–₦50,000,000. Your stake is reserved when published; the second player must match it exactly.</small></div>
  <div class="field"><label for="visibility">Who can join?</label><select id="visibility"><option value="public">Everyone (Public)</option><option value="friends">My friends only</option></select></div>
  <div class="field"><label for="challengeRules">Match details (optional)</label><input id="challengeRules" maxlength="500" placeholder="Add agreed rules or details"></div>
 </div>
