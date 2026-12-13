@@ -5,10 +5,10 @@
 <body><main class="page">
 <header class="header"><a href="index.html" class="brand"><span class="brand-mark">IA</span><span>IGEE <strong>ARENA</strong></span></a><a href="wallet.html" class="back-link">← MY WALLET</a></header>
 <section class="hero"><h1>DEPOSIT FUNDS</h1><p>Add funds to your IGEE ARENA wallet. Enter the amount below to continue to the secure payment provider.</p></section>
-<div class="notice"><strong>TEST MODE ONLY.</strong> This integration is still being tested. Do not use real card or bank details. Your wallet will not be credited until verified webhook and ledger processing are completed.</div>
+<div class="notice"><strong>TEST MODE ONLY.</strong> Paystack Test mode is active. Use test payment details only. A successful payment is credited after the signed webhook is verified and recorded in your wallet ledger. Test funds are simulated and cannot be withdrawn.</div>
 <section class="panel"><div class="field"><label for="depositAmount">Amount (₦)</label><input id="depositAmount" type="number" min="50" max="5000000" step="1" inputmode="numeric" placeholder="Minimum ₦50" required></div>
 <button class="action-btn" id="startDepositBtn" type="button">CONTINUE TO TEST CHECKOUT</button><div class="message" id="depositMessage" role="status" aria-live="polite"></div>
-<p class="note">Minimum ₦50. Maximum ₦5,000,000. Test checkout only; no wallet credit is made yet.</p></section>
+<p class="note">Minimum ₦50. Maximum ₦5,000,000. Test checkout only. Wallet credit happens only after server-side payment verification.</p></section>
 <footer class="footer">IGEE ARENA — COMPETE WITH SKILL. WIN WITH HONOUR.<br>© 2026 IGEE ARENA</footer></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="js/supabase.js"></script><script>
 (async()=>{const db=window.igeeSupabase;if(!db){document.body.innerHTML="Wallet connection unavailable.";return;}const {data:{user},error}=await db.auth.getUser();if(error||!user){location.replace("login.html");return;}const access=await db.rpc("get_my_account_access");if(access.error){console.error(access.error);return;}if(access.data?.[0]?.is_frozen){document.querySelector(".panel").hidden=true;const n=document.createElement("div");n.className="notice";n.textContent="FROZEN ACCOUNT — Deposits are unavailable for this account.";document.querySelector(".hero").after(n);}})().catch(e=>console.error(e));
