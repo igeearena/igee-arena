@@ -213,6 +213,18 @@
       cursor: not-allowed;
     }
 
+    .deposit-message {
+      display: none;
+      margin-top: 12px;
+      padding: 12px;
+      border: 1px solid #6546a4;
+      border-radius: 8px;
+      background: #21183a;
+      color: #dfd2ff;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
     .account-note {
       color: #9292ae;
       font-size: 11px;
@@ -274,7 +286,7 @@
       <div class="balance-label">AVAILABLE BALANCE</div>
       <strong class="balance">₦0.00</strong>
       <div class="balance-note">
-        Preview balance — not connected to a live account
+        Test integration in progress — wallet credits are not enabled yet
       </div>
     </section>
 
@@ -308,10 +320,11 @@
     </section>
 
     <div class="notice">
-      <strong>Payment system not activated.</strong>
-      Deposits and withdrawals are currently disabled.
-      They will be connected through a secure backend
-      after the required payment-provider approval.
+      <strong>TEST MODE ONLY.</strong>
+      You may open a Paystack test checkout. Your wallet will
+      not be credited until the verified webhook and ledger
+      processing stages have been completed and tested.
+      Withdrawals remain disabled.
     </div>
 
     <h2 class="section-title">DEPOSIT FUNDS</h2>
@@ -322,20 +335,24 @@
         <input
           id="depositAmount"
           type="number"
-          min="1"
-          placeholder="Enter deposit amount"
-          disabled
+          min="50"
+          max="5000000"
+          step="1"
+          inputmode="numeric"
+          placeholder="Enter amount in Naira (minimum ₦50)"
+          required
         >
       </div>
 
-      <button class="disabled-btn" type="button" disabled>
-        DEPOSIT UNAVAILABLE
+      <button class="action-btn" id="startDepositBtn" type="button">
+        CONTINUE TO TEST CHECKOUT
       </button>
+      <div class="deposit-message" id="depositMessage" role="status" aria-live="polite"></div>
 
       <p class="account-note">
-        Deposits will use a secure payment checkout.
-        Your wallet will only be credited after verified
-        payment confirmation from the payment provider.
+        This currently opens Paystack Test checkout only.
+        Do not use real card or bank details. No wallet
+        credit is made at this stage.
       </p>
     </section>
 
@@ -439,6 +456,62 @@
   <script>
     document.getElementById("year").textContent =
       new Date().getFullYear();
+  </script>
+
+
+  <script>
+    (function setupPaystackTestCheckout() {
+      const button = document.getElementById("startDepositBtn");
+      const amountInput = document.getElementById("depositAmount");
+      const message = document.getElementById("depositMessage");
+
+      function showMessage(text) {
+        message.textContent = text;
+        message.style.display = "block";
+      }
+
+      const returnedReference = new URLSearchParams(window.location.search).get("reference");
+      if (returnedReference) {
+        showMessage("Paystack returned you to IGEE ARENA. Payment confirmation is not yet connected to wallet crediting. Please do not retry the payment; wait until the verification stage is completed.");
+      }
+
+      button.addEventListener("click", async function () {
+        const amount = Number(amountInput.value);
+        if (!Number.isSafeInteger(amount) || amount < 50 || amount > 5000000) {
+          showMessage("Enter a whole Naira amount between ₦50 and ₦5,000,000.");
+          return;
+        }
+
+        button.disabled = true;
+        button.textContent = "CONNECTING TO PAYSTACK...";
+        message.style.display = "none";
+
+        try {
+          const db = window.igeeSupabase;
+          if (!db) throw new Error("Wallet connection is unavailable. Refresh and sign in again.");
+
+          const { data, error } = await db.functions.invoke("paystack-initialize", {
+            body: { amount_naira: amount }
+          });
+
+          if (error) {
+            let detail = error.message || "Payment initialization failed.";
+            if (data && data.error) detail = data.error;
+            throw new Error(detail);
+          }
+          if (!data || data.success !== true || typeof data.authorization_url !== "string") {
+            throw new Error(data && data.error ? data.error : "Paystack did not return a checkout link.");
+          }
+
+          showMessage("Test checkout created. Opening Paystack...");
+          window.location.assign(data.authorization_url);
+        } catch (error) {
+          showMessage(error.message || "Could not start test checkout. Please try again.");
+          button.disabled = false;
+          button.textContent = "CONTINUE TO TEST CHECKOUT";
+        }
+      });
+    })();
   </script>
 
 </body>
