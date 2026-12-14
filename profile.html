@@ -372,29 +372,30 @@
       </a>
     </header>
 
-    <section class="hero">
-      <div class="profile-top">
-
-        <div class="avatar" id="avatar">
+    <section class="profile-hero">
+      <div class="cover-area" id="coverArea">
+        <img id="coverImage" alt="Player cover photo">
+        <div class="cover-shade"></div>
+        <div class="cover-brand">IGEE <span>ARENA</span></div>
+      </div>
+      <div class="profile-identity">
+        <div class="avatar avatar-large" id="avatar">
           <span id="avatarFallback">👤</span>
           <img id="avatarImage" alt="Player profile picture">
         </div>
-
-        <div class="profile-info">
-          <h1 id="playerName">Loading profile...</h1>
-          <p>Player ID: <strong id="playerId">Loading...</strong></p>
-          <p id="displayGamingName">Gaming Name: Loading...</p>
-          <span class="status" id="profileStatus">
-            CONNECTING PROFILE
-          </span>
-          <span class="presence-live" id="presenceStatus"><i></i> CHECKING STATUS</span>
+        <div class="identity-copy">
+          <div class="identity-name-row">
+            <div><h1 id="playerName">Loading profile...</h1><p id="displayGamingName">Gaming Name: Loading...</p></div>
+            <button class="edit-toggle" id="editToggle" type="button" aria-label="Edit profile"><span aria-hidden="true">✎</span> <span class="edit-label">EDIT PROFILE</span></button>
+          </div>
+          <div class="identity-meta">
+            <span>PLAYER ID <strong id="playerId">Loading...</strong></span>
+            <span class="status" id="profileStatus">CONNECTING PROFILE</span>
+            <span class="presence-live" id="presenceStatus"><i></i> CHECKING STATUS</span>
+          </div>
         </div>
-
       </div>
-
-      <button class="edit-toggle" id="editToggle" type="button">
-        ✏️ EDIT MY PROFILE
-      </button>
+      <div class="profile-hero-footer"><span>PLAYER PROFILE</span><span>YOUR SKILL. YOUR GLORY.</span></div>
     </section>
 
 
@@ -444,20 +445,16 @@
         </div>
 
         <div class="form-group">
-          <label for="avatarInput">Change Profile Picture</label>
-          <input
-            type="file"
-            id="avatarInput"
-            accept="image/jpeg,image/png,image/webp"
-          >
-          <p class="muted">
-            Choose a JPG, PNG or WEBP image. Maximum size: 5MB.
-          </p>
-          <img
-            id="photoPreview"
-            class="photo-preview"
-            alt="New profile picture preview"
-          >
+          <label for="avatarInput">Profile picture</label>
+          <input type="file" id="avatarInput" accept="image/jpeg,image/png,image/webp">
+          <p class="muted">Square image recommended. JPG, PNG or WEBP · Maximum 5MB.</p>
+          <img id="photoPreview" class="photo-preview" alt="New profile picture preview">
+        </div>
+        <div class="form-group">
+          <label for="coverInput">Cover photo</label>
+          <input type="file" id="coverInput" accept="image/jpeg,image/png,image/webp">
+          <p class="muted">A wide landscape image works best. JPG, PNG or WEBP · Maximum 5MB.</p>
+          <img id="coverPreview" class="cover-preview" alt="New cover photo preview">
         </div>
 
         <div class="form-buttons">
@@ -589,6 +586,7 @@
 
       const client = window.igeeSupabase;
       const BUCKET = "profile-photos";
+      const COVER_BUCKET = "profile-covers";
       const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
       const el = {
@@ -609,6 +607,9 @@
         fullNameInput: document.getElementById("fullNameInput"),
         nicknameInput: document.getElementById("nicknameInput"),
         avatarInput: document.getElementById("avatarInput"),
+        coverInput: document.getElementById("coverInput"),
+        coverImage: document.getElementById("coverImage"),
+        coverPreview: document.getElementById("coverPreview"),
         photoPreview: document.getElementById("photoPreview"),
         saveButton: document.getElementById("saveButton"),
         cancelButton: document.getElementById("cancelButton")
@@ -675,11 +676,28 @@
         }
       }
 
+
+      async function displayCover(path) {
+        el.coverImage.style.display = "none";
+        el.coverImage.removeAttribute("src");
+        if (!path) return;
+        try {
+          const { data, error } = await client.storage.from(COVER_BUCKET).createSignedUrl(path, 3600);
+          if (error) throw error;
+          if (!data?.signedUrl) return;
+          el.coverImage.onload = () => { el.coverImage.style.display = "block"; };
+          el.coverImage.onerror = () => { el.coverImage.style.display = "none"; };
+          el.coverImage.src = data.signedUrl;
+        } catch (error) { console.warn("Cover photo display error:", error); }
+      }
+
       function openEditor() {
         el.fullNameInput.value = currentProfile.full_name || "";
         el.nicknameInput.value = currentProfile.nickname || "Player";
         el.avatarInput.value = "";
+        el.coverInput.value = "";
         el.photoPreview.style.display = "none";
+        el.coverPreview.style.display = "none";
 
         if (previewUrl) {
           URL.revokeObjectURL(previewUrl);
@@ -697,6 +715,7 @@
         el.editCard.classList.add("hidden");
         el.profileForm.reset();
         el.photoPreview.style.display = "none";
+        el.coverPreview.style.display = "none";
 
         if (previewUrl) {
           URL.revokeObjectURL(previewUrl);
@@ -806,6 +825,7 @@
         }
 
         displayAvatar(profile.avatar_path, fullName);
+        displayCover(profile.cover_photo_path);
       }
 
       try {
@@ -832,7 +852,7 @@
         let profile;
 
         if (isViewingOther) {
-          const { data, error } = await client.rpc("get_public_player_profile", { p_profile_id: requestedId });
+          const { data, error } = await client.rpc("get_public_player_profile_with_cover", { p_profile_id: requestedId });
           if (error) throw error;
           const publicProfile = data?.[0];
           if (!publicProfile) throw new Error("This player profile is unavailable.");
@@ -841,6 +861,7 @@
             nickname: publicProfile.nickname || "Player",
             player_id: publicProfile.player_id,
             avatar_path: publicProfile.avatar_path,
+            cover_photo_path: publicProfile.cover_photo_path,
             created_at: publicProfile.created_at
           };
           el.editToggle.classList.add("hidden");
@@ -873,7 +894,7 @@
         } else {
           const { data, error } = await client
             .from("profiles")
-            .select("full_name, nickname, player_id, avatar_path, created_at")
+            .select("full_name, nickname, player_id, avatar_path, cover_photo_path, created_at")
             .eq("id", user.id)
             .maybeSingle();
           if (error) throw error;
@@ -943,6 +964,19 @@
         showNotice("New profile picture selected. Save your changes to apply it.");
       });
 
+
+      el.coverInput.addEventListener("change", function () {
+        const file = this.files?.[0];
+        if (!file) return;
+        if (!["image/jpeg","image/png","image/webp"].includes(file.type)) { this.value = ""; showNotice("Please choose a JPG, PNG or WEBP cover image.", true); return; }
+        if (file.size > MAX_FILE_SIZE) { this.value = ""; showNotice("Your cover photo must not exceed 5MB.", true); return; }
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        previewUrl = URL.createObjectURL(file);
+        el.coverPreview.src = previewUrl;
+        el.coverPreview.style.display = "block";
+        showNotice("New cover photo selected. Save your changes to apply it.");
+      });
+
       el.profileForm.addEventListener("submit", async function (event) {
         event.preventDefault();
 
@@ -951,6 +985,7 @@
         const fullName = el.fullNameInput.value.trim();
         const nickname = el.nicknameInput.value.trim();
         const imageFile = el.avatarInput.files?.[0] || null;
+        const coverFile = el.coverInput.files?.[0] || null;
 
         if (!fullName || !nickname) {
           showNotice("Please enter both your full name and gaming name.", true);
@@ -966,9 +1001,11 @@
         el.saveButton.textContent = "SAVING...";
 
         let uploadedPath = null;
+        let uploadedCoverPath = null;
 
         try {
           let newAvatarPath = currentProfile.avatar_path || null;
+          let newCoverPath = currentProfile.cover_photo_path || null;
 
           if (imageFile) {
             const extension = imageFile.type === "image/png"
@@ -996,12 +1033,21 @@
             newAvatarPath = uploadedPath;
           }
 
+          if (coverFile) {
+            const extension = coverFile.type === "image/png" ? "png" : coverFile.type === "image/webp" ? "webp" : "jpg";
+            uploadedCoverPath = currentUser.id + "/" + Date.now() + "-" + Math.random().toString(36).slice(2) + "." + extension;
+            const { error: coverUploadError } = await client.storage.from(COVER_BUCKET).upload(uploadedCoverPath, coverFile, { contentType: coverFile.type, cacheControl: "3600", upsert: false });
+            if (coverUploadError) throw coverUploadError;
+            newCoverPath = uploadedCoverPath;
+          }
+
           const { data: updatedProfile, error: updateError } = await client
             .from("profiles")
             .update({
               full_name: fullName,
               nickname: nickname,
-              avatar_path: newAvatarPath
+              avatar_path: newAvatarPath,
+              cover_photo_path: newCoverPath
             })
             .eq("id", currentUser.id)
             .select("full_name, nickname, player_id, avatar_path, created_at")
@@ -1010,9 +1056,15 @@
           if (updateError) throw updateError;
 
           const oldAvatarPath = currentProfile.avatar_path;
+          const oldCoverPath = currentProfile.cover_photo_path;
 
           currentProfile = updatedProfile;
           renderProfile(updatedProfile);
+
+          if (coverFile && oldCoverPath && oldCoverPath !== uploadedCoverPath && oldCoverPath.startsWith(currentUser.id + "/")) {
+            const { error: oldCoverDeleteError } = await client.storage.from(COVER_BUCKET).remove([oldCoverPath]);
+            if (oldCoverDeleteError) console.warn("Old cover cleanup failed:", oldCoverDeleteError);
+          }
 
           // Remove the previous uploaded picture after the new one is saved.
           if (
@@ -1039,11 +1091,8 @@
           console.error("Profile update error:", error);
 
           // Clean up a newly uploaded image if the profile update failed.
-          if (uploadedPath) {
-            await client.storage
-              .from(BUCKET)
-              .remove([uploadedPath]);
-          }
+          if (uploadedPath) await client.storage.from(BUCKET).remove([uploadedPath]);
+          if (uploadedCoverPath) await client.storage.from(COVER_BUCKET).remove([uploadedCoverPath]);
 
           showNotice(
             error.message || "Could not save your profile changes.",
