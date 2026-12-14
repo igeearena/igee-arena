@@ -684,10 +684,14 @@
     async function loadDashboardChallenges() {
       const preview = document.getElementById("dashboardChallengePreview");
       if (!preview || !client) return;
-      const { data, error } = await client.rpc("list_public_challenges_with_avatars", {
-        p_game_name: null,
-        p_match_code: null
-      });
+      const [{ data, error }, authResult] = await Promise.all([
+        client.rpc("list_public_challenges_with_avatars", {
+          p_game_name: null,
+          p_match_code: null
+        }),
+        client.auth.getUser()
+      ]);
+      const currentUserId = authResult?.data?.user?.id || null;
       if (error) throw error;
       preview.replaceChildren();
       const sourceRows = data || [];
@@ -837,13 +841,19 @@
         code.textContent = row.match_code || "—";
         match.append(code);
         side.append(open,match);
-        if (!full) {
+        const alreadyJoined = !!currentUserId && (row.player_one_id === currentUserId || row.player_two_id === currentUserId);
+        if (!full && !alreadyJoined) {
           const join = document.createElement("button");
           join.className = "arena-join";
           join.type = "button";
           join.textContent = "JOIN CHALLENGE";
           join.addEventListener("click", () => { location.href = "challenges.html?match_id=" + encodeURIComponent(row.match_code); });
           side.append(join);
+        } else if (alreadyJoined && !full) {
+          const ownLabel = document.createElement("span");
+          ownLabel.className = "arena-ends";
+          ownLabel.textContent = "YOU JOINED";
+          side.append(ownLabel);
         } else {
           const fullLabel = document.createElement("span");
           fullLabel.className = "arena-ends";
