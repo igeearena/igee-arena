@@ -2,6 +2,35 @@
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080817"><title>Friends | IGEE ARENA</title><link rel="stylesheet" href="css/style.css">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#080817;color:#fff;font-family:Arial,sans-serif}.page{max-width:900px;margin:auto;padding:18px}.head{display:flex;justify-content:space-between;align-items:center;padding:12px 0 20px;border-bottom:1px solid #292943}.brand{font-weight:900}.brand span{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:9px;background:linear-gradient(135deg,#8b5cf6,#397bff);margin-right:8px}.back{color:#c5b5ff;font-size:12px;font-weight:bold;text-decoration:none}.hero{padding:28px 0 15px}.hero h1{font-size:32px;margin:8px 0}.muted{color:#aaaac5;font-size:12px;line-height:1.6}.panel,.person{padding:16px;border:1px solid #292943;border-radius:12px;background:#111126;margin:12px 0}.searchrow{display:flex;gap:8px}.searchrow input{flex:1;min-width:0;padding:13px;border:1px solid #39305f;border-radius:8px;background:#09091a;color:#fff}.btn{padding:10px 13px;border:1px solid #614b91;border-radius:7px;background:#29213d;color:#fff;font-weight:bold;font-size:11px;cursor:pointer}.btn.primary{background:linear-gradient(120deg,#8b5cf6,#397bff);border:0}.list{display:grid;gap:10px}.person{display:flex;align-items:center;gap:12px;margin:0}.avatar{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#29213d;font-weight:bold}.info{flex:1;min-width:0}.info strong{display:block;font-size:13px}.info small{color:#aaaac5;font-size:10px}.presence{display:inline-flex;align-items:center;gap:5px;color:#a9f1c7;font-size:10px}.dot{width:7px;height:7px;border-radius:50%;background:#4bd18a}.dot.off{background:#777}.actions{display:flex;gap:6px;flex-wrap:wrap}.empty{padding:22px;text-align:center;color:#aaaac5;border:1px dashed #39305f;border-radius:10px;font-size:12px}.msg{display:none;margin-top:10px;padding:10px;border-radius:8px;background:#29213d;color:#e0d5ff;font-size:12px}.msg.error{background:#351b29;color:#ffc6d0}
+
+/* Mobile layout correction: compact, readable and aligned */
+*{box-sizing:border-box}
+html{min-width:320px;overflow-x:hidden}
+body{margin:0;background:#070a18;color:#f5f6ff;font-family:Inter,Arial,sans-serif;overflow-x:hidden}
+.page{width:min(100%,900px);margin:0 auto;padding:0 16px 30px}
+.head{min-height:72px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #242b45}
+.brand{display:flex;align-items:center;gap:9px;font-size:16px;letter-spacing:.4px}
+.brand span{width:42px;height:42px;display:grid;place-items:center;border-radius:12px;background:linear-gradient(135deg,#fff,#9bdcff 48%,#397bff);color:#111b37;font-size:17px;font-weight:1000;margin:0}
+.back{font-size:11px;color:#b8c9ff;white-space:nowrap}
+.hero{display:block!important;min-height:0!important;height:auto!important;padding:24px 0 16px!important;margin:0!important;background:none!important;text-align:left!important}
+.hero .eyebrow{font-size:10px;letter-spacing:2px;color:#a98aff;font-weight:800}
+.hero h1{font-size:clamp(26px,7vw,34px);line-height:1.12;margin:7px 0 8px;letter-spacing:.3px}
+.hero p,.muted{font-size:13px;line-height:1.55;color:#aeb8d0;margin:0;max-width:620px}
+.panel,.person{padding:17px;border:1px solid #283452;border-radius:14px;background:linear-gradient(145deg,#111a31,#0c1223);margin:12px 0;box-shadow:0 10px 26px #0003}
+.panel h2{font-size:14px!important;letter-spacing:.6px;margin:0 0 13px!important}
+.searchrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;align-items:stretch}
+.searchrow input{width:100%;min-width:0;min-height:48px;padding:12px 13px;border:1px solid #34405f;border-radius:10px;background:#080d1b;color:#fff;font-size:13px}
+.searchrow input::placeholder{color:#77829d}
+.btn{min-height:48px;padding:0 16px;border:0;border-radius:10px;background:linear-gradient(120deg,#8b5cf6,#397bff);color:#fff;font-size:11px;font-weight:900;letter-spacing:.5px}
+.list{display:grid;gap:10px}
+.person{display:flex;align-items:center;gap:12px;margin:0;min-width:0}
+.avatar{width:44px;height:44px;flex:0 0 44px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#7650d9,#2879dc);font-weight:800}
+.info{flex:1;min-width:0}.info strong{display:block;font-size:13px;overflow-wrap:anywhere}.info small{display:block;color:#aab5ce;font-size:11px;margin-top:4px}
+.presence{display:inline-flex;align-items:center;gap:5px;color:#a9f1c7;font-size:10px}.dot{width:7px;height:7px;border-radius:50%;background:#4bd18a}.dot.off{background:#777}
+.actions{display:flex;gap:6px;flex-wrap:wrap}.empty{padding:20px 14px;text-align:center;color:#aab5ce;border:1px dashed #34405f;border-radius:11px;font-size:12px;line-height:1.6}
+.msg{display:none;margin-top:10px;padding:11px;border-radius:9px;background:#211a3b;color:#e0d5ff;font-size:12px;line-height:1.5}.msg.error{background:#351b29;color:#ffc6d0}
+@media(max-width:380px){.page{padding-left:12px;padding-right:12px}.head{min-height:64px}.brand{font-size:14px}.brand span{width:38px;height:38px}.panel{padding:13px}.searchrow{grid-template-columns:minmax(0,1fr) 88px}.searchrow input{font-size:12px;padding:10px}.btn{padding:0 9px;font-size:10px}.hero{padding-top:20px!important}}
+
 </style></head><body><main class="page">
 <header class="head"><a href="dashboard.html" class="brand"><span>IA</span>IGEE ARENA</a><a href="dashboard.html" class="back">DASHBOARD →</a></header>
 <section class="hero"><span class="eyebrow">YOUR GAMING CIRCLE</span><h1>FRIENDS</h1><p class="muted">Find players, add friends, see who is online and build your regular gaming circle.</p></section>
