@@ -442,7 +442,7 @@
   .arena-challenge-list{display:grid;gap:10px}.arena-challenge-list>div:not(.arena-empty){border:1px solid #27314e;border-radius:13px;background:linear-gradient(120deg,#101a31,#0b1020);padding:14px}
   .arena-challenge-list .action-btn{background:linear-gradient(120deg,#8b5cf6,#397bff);color:#fff;border:0;border-radius:9px}
   .arena-empty{padding:22px 14px;text-align:center;color:#aab4ce;border:1px dashed #34405e;border-radius:12px;font-size:12px;line-height:1.6}
-  .arena-hidden-profile{display:none!important}.arena-signout{display:block;margin:25px auto 10px;border:1px solid #34405e;border-radius:8px;background:#11182b;color:#aab4ce;padding:8px 14px;font-size:11px}
+  .arena-hidden-profile{display:none!important}.arena-signout{display:none!important;margin:25px auto 10px;border:1px solid #34405e;border-radius:8px;background:#11182b;color:#aab4ce;padding:8px 14px;font-size:11px}
   .arena-bottom-nav{position:fixed;z-index:30;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:#070b18f5;border-top:1px solid #28304a;backdrop-filter:blur(16px)}
   .arena-bottom-nav a,.arena-bottom-nav button{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;color:#aeb7cd;text-decoration:none;border:0;background:none;padding:2px 0;font:inherit}
   .arena-bottom-nav span{font-size:23px;line-height:1.2}.arena-bottom-nav small{font-size:10px}.arena-bottom-nav .active{color:#a77aff}.arena-bottom-nav .active span{filter:drop-shadow(0 0 7px #8b5cf6)}
@@ -709,10 +709,12 @@
         avatar.className = "arena-avatar";
         const creatorName = row.creator_nickname || "IGEE ARENA";
         const platformCreator = /igee\s*arena/i.test(creatorName);
-        avatar.textContent = platformCreator ? "IG" : creatorName.trim().charAt(0).toUpperCase();
+        avatar.textContent = platformCreator ? "" : creatorName.trim().charAt(0).toUpperCase();
         if (platformCreator) {
-          avatar.style.background = "linear-gradient(135deg,#fff,#8ed8ff 48%,#397bff)";
-          avatar.style.color = "#07132b";
+          const brandImage = document.createElement("img");
+          brandImage.src = "assets/images/igee-arena-avatar.svg";
+          brandImage.alt = "IGEE ARENA";
+          avatar.appendChild(brandImage);
           avatar.style.borderColor = "#70baff";
         }
         const creator = document.createElement("div");
