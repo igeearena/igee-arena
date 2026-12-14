@@ -880,6 +880,7 @@
           profile = data;
           if (!profile) throw new Error("Your player profile could not be found.");
           startProfilePresence();
+          await updatePresence("online");
         }
 
         currentProfile = profile;
