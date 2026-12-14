@@ -451,6 +451,31 @@
   @media(min-width:700px){.dashboard.arena-shell{padding-left:28px;padding-right:28px}.arena-games-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.arena-game-card .game-art{height:170px}.arena-game-card .game-art span{font-size:26px}.arena-shortcuts span{width:58px;height:58px}.arena-shortcuts small{font-size:12px}.arena-section-heading h2{font-size:17px}}
   @media(max-width:380px){.dashboard.arena-shell{padding-left:12px;padding-right:12px}.arena-brand-mark{font-size:23px}.arena-brand-copy strong{font-size:18px}.arena-wallet{gap:5px;padding:0 7px}.arena-wallet strong{font-size:13px}.arena-search{width:40px;height:42px}.arena-game-card .game-art{height:98px}.arena-game-card>strong{font-size:10px}}
 
+
+  .arena-challenge-list{gap:10px}
+  .arena-challenge-card{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:12px;border:1px solid #26324f;border-radius:14px;background:linear-gradient(110deg,#101a31,#0a1020);min-width:0}
+  .arena-challenge-main{min-width:0}
+  .arena-challenge-game{display:flex;align-items:center;gap:8px;margin-bottom:11px;min-width:0}
+  .arena-game-mini{width:34px;height:34px;flex:0 0 34px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(135deg,#7650df,#2375c9);font-size:12px;font-weight:900;color:#fff}
+  .arena-challenge-game strong{font-size:12px;overflow-wrap:anywhere}
+  .arena-mode{font-size:9px;color:#c7a5ff;border:1px solid #563b9a;border-radius:20px;padding:4px 7px;white-space:nowrap}
+  .arena-duel-row{display:grid;grid-template-columns:minmax(0,1fr) 42px minmax(0,1fr);align-items:center;gap:5px}
+  .arena-player{display:flex;align-items:center;gap:7px;min-width:0}
+  .arena-player.right{flex-direction:row}
+  .arena-avatar{width:43px;height:43px;flex:0 0 43px;border-radius:50%;display:grid;place-items:center;overflow:hidden;border:2px solid #6d53ba;background:linear-gradient(135deg,#31215a,#172c56);color:#fff;font-size:13px;font-weight:900}
+  .arena-avatar img{width:100%;height:100%;object-fit:cover}
+  .arena-player-name{font-size:11px;font-weight:800;overflow-wrap:anywhere}
+  .arena-player-sub{display:block;color:#9ca9c5;font-size:9px;margin-top:4px}
+  .arena-vs{width:38px;height:38px;border:1px solid #283653;border-radius:50%;display:grid;place-items:center;color:#9daac4;font-weight:900;font-size:11px}
+  .arena-prize{display:grid;gap:4px;text-align:center;align-content:center;padding:0 5px}
+  .arena-prize small{color:#aab6d0;font-size:9px}.arena-prize strong{color:#65e69a;font-size:13px}.arena-prize em{color:#ffd65a;font-size:11px;font-style:normal;font-weight:800}
+  .arena-challenge-side{display:flex;flex-direction:column;align-items:flex-end;justify-content:space-between;gap:12px}
+  .arena-open-tag{font-size:10px;color:#54e3a0;border:1px solid #176e50;background:#0b2a23;padding:5px 9px;border-radius:20px}
+  .arena-ends{font-size:9px;color:#9eabc5;text-align:right}.arena-ends strong{display:block;color:#b18aff;font-size:12px;margin-top:3px}
+  .arena-join{border:0;border-radius:9px;padding:10px 12px;background:linear-gradient(120deg,#8b5cf6,#397bff);color:#fff;font-size:10px;font-weight:900;white-space:nowrap}
+  .arena-filter-button{background:transparent;cursor:pointer;font-family:inherit}
+  @media(max-width:390px){.arena-challenge-card{padding:10px;gap:6px}.arena-avatar{width:36px;height:36px;flex-basis:36px}.arena-player{gap:5px}.arena-player-name{font-size:10px}.arena-vs{width:32px;height:32px}.arena-join{padding:9px 8px;font-size:9px}.arena-prize strong{font-size:11px}}
+
 </style>
 </head>
 
@@ -476,7 +501,7 @@
     <a href="world-chat.html"><span>☏</span><small>World Chat</small></a>
     <a href="games.html"><span>⌘</span><small>Games</small></a>
     <a href="challenges.html"><span>⚔</span><small>Challenges</small></a>
-    <button type="button" id="aiAssistantShortcut"><span>♧</span><small>AI Assistant</small></button>
+    <a href="private-chat.html"><span>✉</span><small>Private Chat</small></a>
   </nav>
 
   <section class="arena-section games-section" aria-labelledby="activeGamesTitle">
@@ -651,35 +676,107 @@
       });
       if (error) throw error;
       preview.replaceChildren();
-      if (!data || !data.length) {
+      const rows = (data || []).slice(0, 4);
+      if (!rows.length) {
         const empty = document.createElement("p");
-        empty.className = "empty-activity";
-        empty.textContent = "No open matches at the moment. Be the first to create a challenge.";
+        empty.className = "arena-empty";
+        empty.textContent = "No open challenges right now. Create one and invite the arena.";
         preview.appendChild(empty);
         return;
       }
-      data.slice(0, 3).forEach(row => {
-        const item = document.createElement("div");
-        item.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #292943";
-        const info = document.createElement("div");
+      const money = value => "₦" + Number(value || 0).toLocaleString("en-NG", {maximumFractionDigits:0});
+      rows.forEach(row => {
+        const card = document.createElement("article");
+        card.className = "arena-challenge-card";
+        const main = document.createElement("div");
+        main.className = "arena-challenge-main";
+        const game = document.createElement("div");
+        game.className = "arena-challenge-game";
+        const logo = document.createElement("span");
+        logo.className = "arena-game-mini";
+        logo.textContent = ({ "Call of Duty Mobile":"COD", "Blood Strike":"BS", "eFootball":"eF", "Free Fire":"FF", "Dream League Soccer":"DLS", "Dream League Soccer 2027":"DLS", "PUBG Mobile":"PUBG" })[row.game_name] || "IG";
         const title = document.createElement("strong");
-        title.style.cssText = "display:block;font-size:13px";
-        title.textContent = row.game_name;
-        const detail = document.createElement("small");
-        detail.style.cssText = "display:block;color:#aaaac5;font-size:11px;margin-top:5px";
-        detail.textContent = "Stake ₦" + Number(row.stake_amount).toLocaleString("en-NG") + " · " + row.players_joined + "/2 players";
-        info.append(title, detail);
-        const link = document.createElement("a");
-        link.href = "challenges.html?match_id=" + encodeURIComponent(row.match_code);
-        link.className = "action-btn secondary-btn";
-        link.style.cssText = "padding:9px 12px;font-size:10px;white-space:nowrap";
-        link.textContent = "JOIN CHALLENGE";
-        item.append(info, link);
-        preview.appendChild(item);
+        title.textContent = row.game_name === "Dream League Soccer" ? "Dream League Soccer 2027" : row.game_name;
+        const mode = document.createElement("span");
+        mode.className = "arena-mode";
+        mode.textContent = "1v1";
+        game.append(logo,title,mode);
+        const duel = document.createElement("div");
+        duel.className = "arena-duel-row";
+        const player = document.createElement("div");
+        player.className = "arena-player";
+        const avatar = document.createElement("span");
+        avatar.className = "arena-avatar";
+        const creatorName = row.creator_nickname || "IGEE ARENA";
+        const platformCreator = /igee\s*arena/i.test(creatorName);
+        avatar.textContent = platformCreator ? "IG" : creatorName.trim().charAt(0).toUpperCase();
+        if (platformCreator) {
+          avatar.style.background = "linear-gradient(135deg,#fff,#8ed8ff 48%,#397bff)";
+          avatar.style.color = "#07132b";
+          avatar.style.borderColor = "#70baff";
+        }
+        const creator = document.createElement("div");
+        const creatorLabel = document.createElement("strong");
+        creatorLabel.className = "arena-player-name";
+        creatorLabel.textContent = creatorName;
+        const creatorSub = document.createElement("small");
+        creatorSub.className = "arena-player-sub";
+        creatorSub.textContent = platformCreator ? "Official arena challenge" : "Challenge creator";
+        creator.append(creatorLabel,creatorSub);
+        player.append(avatar,creator);
+        const vs = document.createElement("span");
+        vs.className = "arena-vs";
+        vs.textContent = "VS";
+        const prize = document.createElement("div");
+        prize.className = "arena-prize";
+        const stakeLabel = document.createElement("small");
+        stakeLabel.textContent = "STAKE";
+        const stake = document.createElement("strong");
+        stake.textContent = money(row.stake_amount);
+        const poolLabel = document.createElement("small");
+        poolLabel.textContent = "PRIZE POOL";
+        const pool = document.createElement("em");
+        pool.textContent = money(Number(row.stake_amount) * 1.8);
+        prize.append(stakeLabel,stake,poolLabel,pool);
+        const opponent = document.createElement("div");
+        opponent.className = "arena-player right";
+        const opponentAvatar = document.createElement("span");
+        opponentAvatar.className = "arena-avatar";
+        opponentAvatar.textContent = "?";
+        opponentAvatar.style.opacity = ".55";
+        const opponentDetails = document.createElement("div");
+        const opponentName = document.createElement("strong");
+        opponentName.className = "arena-player-name";
+        opponentName.textContent = "Open slot";
+        const opponentSub = document.createElement("small");
+        opponentSub.className = "arena-player-sub";
+        opponentSub.textContent = "Waiting for player";
+        opponentDetails.append(opponentName,opponentSub);
+        opponent.append(opponentAvatar,opponentDetails);
+        duel.append(player,vs,opponent);
+        main.append(game,duel,prize);
+        const side = document.createElement("div");
+        side.className = "arena-challenge-side";
+        const open = document.createElement("span");
+        open.className = "arena-open-tag";
+        open.textContent = "OPEN";
+        const ends = document.createElement("span");
+        ends.className = "arena-ends";
+        ends.textContent = "CHALLENGE";
+        const endValue = document.createElement("strong");
+        endValue.textContent = "AVAILABLE";
+        ends.append(endValue);
+        const join = document.createElement("button");
+        join.className = "arena-join";
+        join.type = "button";
+        join.textContent = "JOIN CHALLENGE";
+        join.addEventListener("click", () => { location.href = "challenges.html?match_id=" + encodeURIComponent(row.match_code); });
+        side.append(open,ends,join);
+        card.append(main,side);
+        preview.appendChild(card);
       });
     }
 
-    document.getElementById("aiAssistantShortcut")?.addEventListener("click", () => alert("IGEE ARENA AI Assistant is coming soon."));
     document.getElementById("aiAssistantBottom")?.addEventListener("click", () => alert("IGEE ARENA AI Assistant is coming soon."));
 
     document.getElementById("logoutBtn").addEventListener(
