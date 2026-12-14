@@ -455,7 +455,21 @@
   .arena-challenge-list{gap:10px}
   .arena-challenge-card{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:12px;border:1px solid #26324f;border-radius:14px;background:linear-gradient(110deg,#101a31,#0a1020);min-width:0}
   .arena-challenge-main{min-width:0}
-  .arena-challenge-game{display:flex;align-items:center;gap:8px;margin-bottom:11px;min-width:0}
+  .arena-challenge-game{display:flex;align-items:center;gap:8px;margin-bottom:8px;min-width:0}
+  .arena-challenge-host{display:flex;align-items:center;gap:7px;margin:0 0 9px;color:#aebbd4;font-size:10px;min-width:0}
+  .arena-host-avatar{width:23px;height:23px;flex:0 0 23px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#182b4b;border:1px solid #70baff;font-size:9px;font-weight:900;color:#fff}
+  .arena-host-avatar img{width:100%;height:100%;object-fit:cover}
+  .arena-challenge-host strong{color:#dce8ff;font-size:10px}
+  .arena-players-count{margin-left:auto;color:#9ab8ed;font-size:9px;white-space:nowrap;border:1px solid #31466b;border-radius:20px;padding:3px 7px}
+  .arena-duel-row{display:grid;grid-template-columns:minmax(0,1fr) 30px minmax(0,1fr);align-items:center;gap:7px}
+  .arena-player-slot{display:flex;align-items:center;gap:7px;min-width:0}
+  .arena-player-slot:last-child{justify-content:flex-end;text-align:right}
+  .arena-player-slot:last-child .arena-avatar{order:2}
+  .arena-player-slot:last-child .arena-player-details{order:1}
+  .arena-player-details{min-width:0}
+  .arena-prize{display:flex;justify-content:center;align-items:center;gap:14px;text-align:center;margin-top:9px;padding:7px 4px;border-top:1px solid #202d48}
+  .arena-prize-part{display:grid;gap:3px}
+  .arena-prize small{color:#aab6d0;font-size:9px}.arena-prize strong{color:#65e69a;font-size:13px}.arena-prize em{color:#ffd65a;font-size:11px;font-style:normal;font-weight:800}
   .arena-game-mini{width:34px;height:34px;flex:0 0 34px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(135deg,#7650df,#2375c9);font-size:12px;font-weight:900;color:#fff}
   .arena-challenge-game strong{font-size:12px;overflow-wrap:anywhere}
   .arena-mode{font-size:9px;color:#c7a5ff;border:1px solid #563b9a;border-radius:20px;padding:4px 7px;white-space:nowrap}
@@ -680,7 +694,7 @@
       const rows = [];
       const seenGames = new Set();
       sourceRows.forEach(row => {
-        if (rows.length < 4 && !seenGames.has(row.game_name)) {
+        if (rows.length < 10 && !seenGames.has(row.game_name)) {
           rows.push(row);
           seenGames.add(row.game_name);
         }
@@ -696,11 +710,64 @@
         return;
       }
       const money = value => "₦" + Number(value || 0).toLocaleString("en-NG", {maximumFractionDigits:0});
+      const signedAvatar = async path => {
+        if (!path) return "";
+        if (path.startsWith("https://") || path.startsWith("http://")) return path;
+        const { data: signed, error } = await client.storage.from("profile-photos").createSignedUrl(path, 1800);
+        if (error) { console.warn("Profile avatar unavailable:", error); return ""; }
+        return signed?.signedUrl || "";
+      };
+      const makeAvatar = (name, imagePath) => {
+        const avatar = document.createElement("span");
+        avatar.className = "arena-avatar";
+        avatar.textContent = (name || "?").trim().charAt(0).toUpperCase();
+        if (imagePath) signedAvatar(imagePath).then(url => {
+          if (!url) return;
+          const image = document.createElement("img");
+          image.src = url;
+          image.alt = (name || "Player") + " profile picture";
+          image.onerror = () => image.remove();
+          avatar.replaceChildren(image);
+        });
+        return avatar;
+      };
       rows.forEach(row => {
         const card = document.createElement("article");
         card.className = "arena-challenge-card";
         const main = document.createElement("div");
         main.className = "arena-challenge-main";
+        const platformCreator = !!row.creator_is_platform || !row.creator_id;
+        const hostName = platformCreator ? "IGEE ARENA" : (row.creator_nickname || "Challenge creator");
+        const host = document.createElement("div");
+        host.className = "arena-challenge-host";
+        const hostAvatar = document.createElement("span");
+        hostAvatar.className = "arena-host-avatar";
+        hostAvatar.textContent = platformCreator ? "IG" : hostName.trim().charAt(0).toUpperCase();
+        if (platformCreator) {
+          const brand = document.createElement("img");
+          brand.src = "assets/images/igee-arena-avatar.svg";
+          brand.alt = "IGEE ARENA";
+          hostAvatar.replaceChildren(brand);
+        } else if (row.creator_avatar_path) {
+          signedAvatar(row.creator_avatar_path).then(url => {
+            if (!url) return;
+            const image = document.createElement("img");
+            image.src = url;
+            image.alt = hostName + " profile picture";
+            hostAvatar.replaceChildren(image);
+          });
+        }
+        const hostLabel = document.createElement("span");
+        hostLabel.append("Created by ");
+        const hostStrong = document.createElement("strong");
+        hostStrong.textContent = hostName;
+        hostLabel.append(hostStrong);
+        const joined = Number(row.players_joined || 0);
+        const count = document.createElement("span");
+        count.className = "arena-players-count";
+        count.textContent = "PLAYERS " + joined + "/2";
+        host.append(hostAvatar,hostLabel,count);
+
         const game = document.createElement("div");
         game.className = "arena-challenge-game";
         const logo = document.createElement("span");
@@ -712,102 +779,77 @@
         mode.className = "arena-mode";
         mode.textContent = "1v1";
         game.append(logo,title,mode);
+
         const duel = document.createElement("div");
         duel.className = "arena-duel-row";
-        const player = document.createElement("div");
-        player.className = "arena-player";
-        const avatar = document.createElement("span");
-        avatar.className = "arena-avatar";
-        const creatorName = row.creator_nickname || "IGEE ARENA";
-        const platformCreator = /igee\s*arena/i.test(creatorName);
-        avatar.textContent = platformCreator ? "" : creatorName.trim().charAt(0).toUpperCase();
-        if (platformCreator) {
-          const brandImage = document.createElement("img");
-          brandImage.src = "assets/images/igee-arena-avatar.svg";
-          brandImage.alt = "IGEE ARENA";
-          avatar.appendChild(brandImage);
-          avatar.style.borderColor = "#70baff";
-        } else if (row.creator_avatar_path) {
-          const loadCreatorAvatar = async () => {
-            try {
-              let imageUrl = row.creator_avatar_path;
-              if (!imageUrl.startsWith("http://") && !imageUrl.startsWith("https://")) {
-                const { data: signed, error: signedError } = await client.storage
-                  .from("profile-photos")
-                  .createSignedUrl(imageUrl, 1800);
-                if (signedError) throw signedError;
-                imageUrl = signed?.signedUrl || "";
-              }
-              if (imageUrl) {
-                const creatorImage = document.createElement("img");
-                creatorImage.src = imageUrl;
-                creatorImage.alt = creatorName + " profile picture";
-                creatorImage.onerror = () => creatorImage.remove();
-                avatar.replaceChildren(creatorImage);
-              }
-            } catch (avatarError) {
-              console.warn("Challenge creator avatar unavailable:", avatarError);
-            }
-          };
-          loadCreatorAvatar();
-        }
-        const creator = document.createElement("div");
-        const creatorLabel = document.createElement("strong");
-        creatorLabel.className = "arena-player-name";
-        creatorLabel.textContent = creatorName;
-        const creatorSub = document.createElement("small");
-        creatorSub.className = "arena-player-sub";
-        creatorSub.textContent = platformCreator ? "Official arena challenge" : "Challenge creator";
-        creator.append(creatorLabel,creatorSub);
-        player.append(avatar,creator);
+        const makePlayerSlot = (name, avatarPath, label) => {
+          const slot = document.createElement("div");
+          slot.className = "arena-player-slot";
+          const details = document.createElement("div");
+          details.className = "arena-player-details";
+          const playerName = document.createElement("strong");
+          playerName.className = "arena-player-name";
+          playerName.textContent = name || "Open slot";
+          const sub = document.createElement("small");
+          sub.className = "arena-player-sub";
+          sub.textContent = name ? label : "Waiting for player";
+          details.append(playerName,sub);
+          slot.append(makeAvatar(name || "?",avatarPath),details);
+          return slot;
+        };
+        const playerOne = makePlayerSlot(row.player_one_id ? row.player_one_nickname : "",row.player_one_avatar_path,"PLAYER A");
         const vs = document.createElement("span");
         vs.className = "arena-vs";
         vs.textContent = "VS";
+        const playerTwo = makePlayerSlot(row.player_two_id ? row.player_two_nickname : "",row.player_two_avatar_path,"PLAYER B");
+        duel.append(playerOne,vs,playerTwo);
+
         const prize = document.createElement("div");
         prize.className = "arena-prize";
+        const stakePart = document.createElement("div");
+        stakePart.className = "arena-prize-part";
         const stakeLabel = document.createElement("small");
         stakeLabel.textContent = "STAKE";
         const stake = document.createElement("strong");
         stake.textContent = money(row.stake_amount);
+        stakePart.append(stakeLabel,stake);
+        const poolPart = document.createElement("div");
+        poolPart.className = "arena-prize-part";
         const poolLabel = document.createElement("small");
         poolLabel.textContent = "PRIZE POOL";
         const pool = document.createElement("em");
         pool.textContent = money(Number(row.stake_amount) * 1.8);
-        prize.append(stakeLabel,stake,poolLabel,pool);
-        const opponent = document.createElement("div");
-        opponent.className = "arena-player right";
-        const opponentAvatar = document.createElement("span");
-        opponentAvatar.className = "arena-avatar";
-        opponentAvatar.textContent = "?";
-        opponentAvatar.style.opacity = ".55";
-        const opponentDetails = document.createElement("div");
-        const opponentName = document.createElement("strong");
-        opponentName.className = "arena-player-name";
-        opponentName.textContent = "Open slot";
-        const opponentSub = document.createElement("small");
-        opponentSub.className = "arena-player-sub";
-        opponentSub.textContent = "Waiting for player";
-        opponentDetails.append(opponentName,opponentSub);
-        opponent.append(opponentAvatar,opponentDetails);
-        duel.append(player,vs,prize,opponent);
-        main.append(game,duel);
+        poolPart.append(poolLabel,pool);
+        prize.append(stakePart,poolPart);
+        main.append(host,game,duel,prize);
+
         const side = document.createElement("div");
         side.className = "arena-challenge-side";
         const open = document.createElement("span");
         open.className = "arena-open-tag";
-        open.textContent = "OPEN";
-        const ends = document.createElement("span");
-        ends.className = "arena-ends";
-        ends.textContent = "CHALLENGE";
-        const endValue = document.createElement("strong");
-        endValue.textContent = "AVAILABLE";
-        ends.append(endValue);
-        const join = document.createElement("button");
-        join.className = "arena-join";
-        join.type = "button";
-        join.textContent = "JOIN CHALLENGE";
-        join.addEventListener("click", () => { location.href = "challenges.html?match_id=" + encodeURIComponent(row.match_code); });
-        side.append(open,ends,join);
+        const full = row.status === "filled" || joined >= 2;
+        open.textContent = full ? "FULL" : "OPEN";
+        if (full) { open.style.color="#ffcf70"; open.style.borderColor="#86602c"; }
+        const match = document.createElement("span");
+        match.className = "arena-ends";
+        match.textContent = "MATCH ID";
+        const code = document.createElement("strong");
+        code.textContent = row.match_code || "—";
+        match.append(code);
+        side.append(open,match);
+        if (!full) {
+          const join = document.createElement("button");
+          join.className = "arena-join";
+          join.type = "button";
+          join.textContent = "JOIN CHALLENGE";
+          join.addEventListener("click", () => { location.href = "challenges.html?match_id=" + encodeURIComponent(row.match_code); });
+          side.append(join);
+        } else {
+          const fullLabel = document.createElement("span");
+          fullLabel.className = "arena-ends";
+          fullLabel.textContent = "2/2 PLAYERS";
+          side.append(fullLabel);
+        }
         card.append(main,side);
         preview.appendChild(card);
       });
