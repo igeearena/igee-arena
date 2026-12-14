@@ -676,7 +676,18 @@
       });
       if (error) throw error;
       preview.replaceChildren();
-      const rows = (data || []).slice(0, 4);
+      const sourceRows = data || [];
+      const rows = [];
+      const seenGames = new Set();
+      sourceRows.forEach(row => {
+        if (rows.length < 4 && !seenGames.has(row.game_name)) {
+          rows.push(row);
+          seenGames.add(row.game_name);
+        }
+      });
+      sourceRows.forEach(row => {
+        if (rows.length < 4 && !rows.some(item => item.challenge_id === row.challenge_id)) rows.push(row);
+      });
       if (!rows.length) {
         const empty = document.createElement("p");
         empty.className = "arena-empty";
