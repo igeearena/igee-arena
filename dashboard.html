@@ -399,233 +399,118 @@
       .avatar { width: 68px; height: 68px; }
       .wallet-card { padding: 19px; }
     }
-  </style>
+  
+  /* IGEE ARENA compact mobile dashboard */
+  body{background:#050713;color:#f7f8ff;font-family:Inter,Arial,sans-serif;padding-bottom:calc(82px + env(safe-area-inset-bottom))}
+  .dashboard.arena-shell{width:100%;max-width:1120px;margin:0 auto;padding:0 18px 30px}
+  .arena-topbar{min-height:82px;display:flex;align-items:center;gap:12px;border-bottom:1px solid #1c2440;padding:12px 0;position:relative}
+  .arena-brand{display:flex;align-items:center;gap:9px;min-width:0;margin-right:auto}
+  .arena-brand-mark{font-size:28px;font-weight:1000;letter-spacing:-2px;line-height:1;background:linear-gradient(120deg,#fff 8%,#b7eaff 45%,#5a9dff 85%);color:transparent;background-clip:text;-webkit-background-clip:text;text-shadow:0 0 22px #397bff55}
+  .arena-brand-copy{display:grid;gap:2px}
+  .arena-brand-copy strong{font-size:22px;letter-spacing:1px;line-height:1}
+  .arena-brand-copy small{font-size:8px;letter-spacing:1.1px;color:#aebbdc;white-space:nowrap}
+  .arena-top-actions{display:flex;align-items:center;gap:9px}
+  .arena-search{width:46px;height:46px;border:1px solid #252e4d;background:#10172c;border-radius:13px;display:grid;place-items:center;font-size:30px;line-height:1;color:#fff}
+  .arena-wallet{height:46px;display:flex;align-items:center;gap:8px;padding:0 9px;border:1px solid #6550bd;border-radius:13px;background:linear-gradient(110deg,#17132f,#101c39);white-space:nowrap}
+  .wallet-symbol{font-size:19px;color:#9a70ff}.arena-wallet strong{font-size:15px}.wallet-plus{width:25px;height:25px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(135deg,#8b5cf6,#397bff);font-size:20px;font-weight:800}
+  .arena-notifications{display:none}
+  .arena-shortcuts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;padding:17px 0 18px;border-bottom:1px solid #1c2440}
+  .arena-shortcuts a,.arena-shortcuts button{min-width:0;display:flex;flex-direction:column;align-items:center;gap:7px;border:0;background:none;color:#fff;text-decoration:none;padding:0;font:inherit}
+  .arena-shortcuts span{width:48px;height:48px;border:1px solid #5b40a8;border-radius:50%;display:grid;place-items:center;color:#a77aff;font-size:25px;background:radial-gradient(circle,#251849,#0b1021 72%);box-shadow:0 0 16px #673dba22}
+  .arena-shortcuts small{font-size:10px;color:#e4e7f3;white-space:nowrap}
+  .arena-section{margin-top:22px}
+  .arena-section-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 13px}
+  .arena-section-heading h2{font-size:15px;letter-spacing:.3px;margin:0;padding-left:10px;border-left:3px solid #4d8fff}
+  .arena-section-heading a{color:#a77aff;font-size:12px;font-weight:700;white-space:nowrap}
+  .arena-section-heading a span{font-size:22px;vertical-align:-2px;margin-left:4px}
+  .arena-games-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .arena-game-card{min-width:0;overflow:hidden;border:1px solid #202b4a;border-radius:13px;background:#0c1223;text-decoration:none;box-shadow:0 8px 20px #0005}
+  .arena-game-card .game-art{height:112px;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:12px;background:linear-gradient(135deg,#1c2750,#111629 60%,#31205c);position:relative;isolation:isolate}
+  .arena-game-card .game-art:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(circle at 78% 22%,#6d8dff66,transparent 34%),linear-gradient(130deg,transparent 35%,#7b48e855)}
+  .arena-game-card .game-art span{font-weight:1000;font-size:20px;letter-spacing:-.7px;text-shadow:0 2px 6px #000}
+  .arena-game-card .game-art b{font-size:10px;letter-spacing:2px;text-shadow:0 2px 6px #000}
+  .arena-game-card>strong{display:block;text-align:center;padding:9px 5px;font-size:11px;line-height:1.25;min-height:38px}
+  .arena-game-card.cod .game-art{background:linear-gradient(135deg,#6a531d,#171a20 58%,#292b31)}
+  .arena-game-card.blood .game-art{background:linear-gradient(135deg,#601d2c,#171729 60%,#243e67)}
+  .arena-game-card.efootball .game-art{background:linear-gradient(135deg,#071d87,#11145c 58%,#6425b7)}
+  .arena-game-card.freefire .game-art{background:linear-gradient(135deg,#5a176e,#211339 60%,#b64a27)}
+  .arena-game-card.dls .game-art{background:linear-gradient(135deg,#09285b,#101a39 58%,#b78b19)}
+  .arena-game-card.pubg .game-art{background:linear-gradient(135deg,#68502a,#22242a 60%,#6b3b20)}
+  .coming-soon-banner{margin-top:12px;display:flex;align-items:center;gap:12px;padding:13px;border:1px solid #6846b8;border-radius:13px;background:linear-gradient(100deg,#1b1436,#0d1830);text-decoration:none}
+  .coming-icon{font-size:28px;color:#a77aff}.coming-soon-banner span:nth-child(2){display:grid;gap:4px;min-width:0}.coming-soon-banner strong{font-size:13px;letter-spacing:.8px;color:#b78aff}.coming-soon-banner small{font-size:10px;color:#c0c8dc}.coming-soon-banner>b{margin-left:auto;color:#a77aff;font-size:24px}
+  .challenge-filter-pills{display:flex;gap:7px;overflow-x:auto;padding:0 0 12px;scrollbar-width:none}.challenge-filter-pills span{flex:0 0 auto;padding:8px 13px;border:1px solid #27314e;border-radius:8px;color:#d4d9e9;font-size:11px}.challenge-filter-pills .selected{background:linear-gradient(120deg,#8b5cf6,#397bff);border-color:transparent;color:#fff}
+  .arena-challenge-list{display:grid;gap:10px}.arena-challenge-list>div:not(.arena-empty){border:1px solid #27314e;border-radius:13px;background:linear-gradient(120deg,#101a31,#0b1020);padding:14px}
+  .arena-challenge-list .action-btn{background:linear-gradient(120deg,#8b5cf6,#397bff);color:#fff;border:0;border-radius:9px}
+  .arena-empty{padding:22px 14px;text-align:center;color:#aab4ce;border:1px dashed #34405e;border-radius:12px;font-size:12px;line-height:1.6}
+  .arena-hidden-profile{display:none!important}.arena-signout{display:block;margin:25px auto 10px;border:1px solid #34405e;border-radius:8px;background:#11182b;color:#aab4ce;padding:8px 14px;font-size:11px}
+  .arena-bottom-nav{position:fixed;z-index:30;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:#070b18f5;border-top:1px solid #28304a;backdrop-filter:blur(16px)}
+  .arena-bottom-nav a,.arena-bottom-nav button{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;color:#aeb7cd;text-decoration:none;border:0;background:none;padding:2px 0;font:inherit}
+  .arena-bottom-nav span{font-size:23px;line-height:1.2}.arena-bottom-nav small{font-size:10px}.arena-bottom-nav .active{color:#a77aff}.arena-bottom-nav .active span{filter:drop-shadow(0 0 7px #8b5cf6)}
+  .arena-bottom-nav i{position:absolute;top:-2px;left:calc(50% + 8px);font-style:normal;font-size:9px;background:#7446d6;color:#fff;border-radius:12px;padding:2px 5px}
+  .welcome,.profile-panel,.wallet-card,.arena-motto,.stats-grid,#features,#announcements,.dash-footer{display:none!important}
+  @media(min-width:700px){.dashboard.arena-shell{padding-left:28px;padding-right:28px}.arena-games-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.arena-game-card .game-art{height:170px}.arena-game-card .game-art span{font-size:26px}.arena-shortcuts span{width:58px;height:58px}.arena-shortcuts small{font-size:12px}.arena-section-heading h2{font-size:17px}}
+  @media(max-width:380px){.dashboard.arena-shell{padding-left:12px;padding-right:12px}.arena-brand-mark{font-size:23px}.arena-brand-copy strong{font-size:18px}.arena-wallet{gap:5px;padding:0 7px}.arena-wallet strong{font-size:13px}.arena-search{width:40px;height:42px}.arena-game-card .game-art{height:98px}.arena-game-card>strong{font-size:10px}}
+
+</style>
 </head>
 
 <body>
-  <main class="dashboard">
-
-    <header class="dash-header">
-      <a href="index.html" class="brand">
-        <span class="brand-mark">IA</span>
-        <span>IGEE <strong>ARENA</strong></span>
-      </a>
-
-      <div class="header-actions">
-        <a href="#features" class="header-link">EXPLORE</a>
-        <div class="notification-wrap">
-          <button class="notification-button" id="notificationsButton"
-                  type="button" aria-label="Notifications" aria-expanded="false"
-                  aria-controls="notificationPanel">
-            🔔<span class="notification-count" id="notificationCount" hidden>0</span>
-          </button>
-          <section class="notification-panel" id="notificationPanel" hidden
-                   aria-label="Your notifications">
-            <h2>NOTIFICATIONS</h2>
-            <div id="notificationList" aria-live="polite">
-              <p class="notification-empty">Loading notifications…</p>
-            </div>
-          </section>
-        </div>
-        <button class="logout-btn" id="logoutBtn" type="button">
-          SIGN OUT
-        </button>
-      </div>
-    </header>
-
-    <section class="welcome">
-      <span class="eyebrow">PLAYER CONTROL CENTRE</span>
-      <h1>WELCOME TO THE ARENA</h1>
-      <p>Your competition journey starts here. Prepare, challenge and rise.</p>
-    </section>
-
-
-    <a href="profile.html" class="profile-panel">
-      <div class="avatar" id="dashboardAvatar">P</div>
-
-      <div class="profile-info">
-        <h2 id="dashboardName">Loading player...</h2>
-        <p id="dashboardGamingName">Gaming Name: Loading...</p>
-        <span class="player-id" id="dashboardPlayerId">
-          PLAYER ID: Loading...
-        </span>
-      </div>
+  <main class="dashboard arena-shell">
+  <header class="arena-topbar">
+    <a href="dashboard.html" class="arena-brand" aria-label="IGEE ARENA home">
+      <span class="arena-brand-mark">IGEE</span>
+      <span class="arena-brand-copy"><strong>ARENA</strong><small>YOUR SKILL. YOUR GLORY.</small></span>
     </a>
+    <div class="arena-top-actions">
+      <a class="arena-search" href="challenges.html" aria-label="Search challenges">⌕</a>
+      <a class="arena-wallet" href="wallet.html"><span class="wallet-symbol">▣</span><strong id="walletHeaderBalance">₦0.00</strong><span class="wallet-plus">+</span></a>
+    </div>
+    <div class="notification-wrap arena-notifications">
+      <button class="notification-button" id="notificationsButton" type="button" aria-label="Notifications" aria-expanded="false" aria-controls="notificationPanel">♧<span class="notification-count" id="notificationCount" hidden>0</span></button>
+      <section class="notification-panel" id="notificationPanel" hidden aria-label="Your notifications"><h2>NOTIFICATIONS</h2><div id="notificationList" aria-live="polite"><p class="notification-empty">Loading notifications…</p></div></section>
+    </div>
+  </header>
 
-    <section class="dashboard-challenges" aria-labelledby="dashboardChallengesTitle">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin:25px 0 13px">
-        <h2 class="section-title" id="dashboardChallengesTitle" style="margin:0">AVAILABLE MATCHES</h2>
-        <a href="challenges.html" class="header-link">VIEW ALL →</a>
-      </div>
-      <div id="dashboardChallengePreview" class="activity-card">Loading open challenges…</div>
-    </section>
+  <nav class="arena-shortcuts" aria-label="Quick navigation">
+    <a href="profile.html"><span>♙</span><small>Profile</small></a>
+    <a href="world-chat.html"><span>☏</span><small>World Chat</small></a>
+    <a href="games.html"><span>⌘</span><small>Games</small></a>
+    <a href="challenges.html"><span>⚔</span><small>Challenges</small></a>
+    <button type="button" id="aiAssistantShortcut"><span>♧</span><small>AI Assistant</small></button>
+  </nav>
 
-    <h2 class="section-title">YOUR WALLET</h2>
+  <section class="arena-section games-section" aria-labelledby="activeGamesTitle">
+    <div class="arena-section-heading"><h2 id="activeGamesTitle">ACTIVE GAMES</h2><a href="games.html">View All <span>›</span></a></div>
+    <div class="arena-games-grid">
+      <a class="arena-game-card cod" href="challenges.html?game=Call%20of%20Duty%20Mobile"><div class="game-art"><span>CALL OF DUTY</span><b>MOBILE</b></div><strong>Call of Duty Mobile</strong></a>
+      <a class="arena-game-card blood" href="challenges.html?game=Blood%20Strike"><div class="game-art"><span>BLOOD</span><b>STRIKE</b></div><strong>Blood Strike</strong></a>
+      <a class="arena-game-card efootball" href="challenges.html?game=eFootball"><div class="game-art"><span>eFOOTBALL</span><b>YOUR GAME</b></div><strong>eFootball</strong></a>
+      <a class="arena-game-card freefire" href="challenges.html?game=Free%20Fire"><div class="game-art"><span>FREE FIRE</span><b>BOOYAH!</b></div><strong>Free Fire</strong></a>
+      <a class="arena-game-card dls" href="challenges.html?game=Dream%20League%20Soccer"><div class="game-art"><span>DLS</span><b>2027</b></div><strong>Dream League Soccer 2027</strong></a>
+      <a class="arena-game-card pubg" href="challenges.html?game=PUBG%20Mobile"><div class="game-art"><span>PUBG</span><b>MOBILE</b></div><strong>PUBG Mobile</strong></a>
+    </div>
+    <a class="coming-soon-banner" href="games.html"><span class="coming-icon">⌘</span><span><strong>MORE GAMES COMING SOON</strong><small>Stay tuned. Bigger battles ahead.</small></span><b>›</b></a>
+  </section>
 
-    <section class="wallet-card">
-      <div class="wallet-label">Available Balance</div>
-      <div class="wallet-balance">₦0.00</div>
+  <section class="arena-section challenge-section" aria-labelledby="dashboardChallengesTitle">
+    <div class="arena-section-heading"><h2 id="dashboardChallengesTitle">AVAILABLE CHALLENGES</h2><a href="challenges.html">View All <span>›</span></a></div>
+    <div class="challenge-filter-pills" aria-label="Challenge categories"><span class="selected">All</span><span>1v1</span><span>Team</span><span>Popular</span><span>New</span></div>
+    <div id="dashboardChallengePreview" class="arena-challenge-list" aria-live="polite"><div class="arena-empty">Loading available challenges…</div></div>
+  </section>
 
-      <div class="wallet-actions">
-        <a href="wallet.html" class="action-btn primary-btn">DEPOSIT</a>
-        <a href="wallet.html" class="action-btn secondary-btn">WITHDRAW</a>
-      </div>
-
-      <p class="wallet-note">
-        Your available balance will appear here after secure wallet
-        integration. No real-money transactions are active yet.
-      </p>
-    </section>
-
-    <section class="arena-motto" aria-label="IGEE ARENA motto">
-      <h2>PLAY. WIN. EARN.</h2>
-      <p class="motto-subtitle">Your Skills. Your Victory. Your Reward.</p>
-      <p>Every move counts. Every match is an opportunity. Put your skills to work, prove your worth, and turn your victories into rewards.</p>
-      <p class="motto-fingers">Your fingers can do more than you think. 👆</p>
-      <p>Take control. Challenge players. Show your skills. Make every victory count.</p>
-      <p class="motto-signoff">YOUR SKILL. YOUR GLORY. IGEE ARENA</p>
-    </section>
-
-    <h2 class="section-title">YOUR ACTIVITY</h2>
-
-    <section class="stats-grid">
-      <div class="stat-card">
-        <span>Total Matches</span>
-        <strong id="totalMatches">0</strong>
-      </div>
-
-      <div class="stat-card">
-        <span>Matches Won</span>
-        <strong id="matchesWon">0</strong>
-      </div>
-
-      <div class="stat-card">
-        <span>Matches Lost</span>
-        <strong id="matchesLost">0</strong>
-      </div>
-
-      <div class="stat-card">
-        <span>Win Rate</span>
-        <strong id="winRate">0%</strong>
-      </div>
-    </section>
-
-    <section id="features">
-      <h2 class="section-title">ENTER THE ARENA</h2>
-
-      <div class="feature-grid">
-
-        <a href="world-chat.html"
-           class="feature-card world-chat-card">
-          <div class="feature-icon">🌍</div>
-          <h3>WORLD CHAT</h3>
-          <p>Join the global community and connect with other players.</p>
-        </a>
-
-        <a href="messages.html"
-           class="feature-card private-chat-card">
-          <div class="feature-icon">💬</div>
-          <h3>PRIVATE CHAT</h3>
-          <p>Send private messages and connect with other players.</p>
-        </a>
-
-        <a href="friends.html" class="feature-card">
-          <div class="feature-icon">👥</div>
-          <h3>FRIENDS</h3>
-          <p>Add players, see who is online and build your gaming circle.</p>
-        </a>
-
-        <a href="games.html" class="feature-card">
-          <div class="feature-icon">🎮</div>
-          <h3>GAMES</h3>
-          <p>Explore available competitive games.</p>
-        </a>
-
-        <a href="challenges.html" class="feature-card">
-          <div class="feature-icon">⚔️</div>
-          <h3>CHALLENGES</h3>
-          <p>Find opponents and compete.</p>
-        </a>
-
-        <a href="tournaments.html" class="feature-card">
-          <div class="feature-icon">🏆</div>
-          <h3>TOURNAMENTS</h3>
-          <p>Discover upcoming competitions.</p>
-        </a>
-
-        <a href="leaderboard.html" class="feature-card">
-          <div class="feature-icon">📊</div>
-          <h3>LEADERBOARD</h3>
-          <p>Track rankings and player performance.</p>
-        </a>
-
-        <a href="wallet.html" class="feature-card">
-          <div class="feature-icon">💳</div>
-          <h3>WALLET</h3>
-          <p>View wallet activity and payment history.</p>
-        </a>
-
-        <a href="profile.html" class="feature-card">
-          <div class="feature-icon">👤</div>
-          <h3>MY PROFILE</h3>
-          <p>Manage your player information.</p>
-        </a>
-
-        <a href="#referrals" class="feature-card">
-          <div class="feature-icon">🎁</div>
-          <h3>REFERRALS</h3>
-          <p>Invite friends and track rewards.</p>
-        </a>
-
-        <a href="#" class="feature-card" id="notificationsFeature">
-          <div class="feature-icon">🔔</div>
-          <h3>NOTIFICATIONS</h3>
-          <p>Stay updated with arena activity.</p>
-        </a>
-
-        <a href="#support" class="feature-card">
-          <div class="feature-icon">🛟</div>
-          <h3>HELP & SUPPORT</h3>
-          <p>Get assistance with your account.</p>
-        </a>
-
-      </div>
-    </section>
-
-    <section id="announcements">
-      <h2 class="section-title">ARENA ANNOUNCEMENTS</h2>
-
-      <div class="announcement-card">
-        <div class="announcement-label">
-          ★ OFFICIAL IGEE ARENA UPDATES
-        </div>
-
-        <div class="announcement-empty">
-          <div class="announcement-icon">📢</div>
-          <h3>Stay Updated</h3>
-          <p>
-            Tournament announcements, competition news and important
-            updates will appear here.
-          </p>
-        </div>
-      </div>
-    </section>
-
-    <h2 class="section-title">RECENT ACTIVITY</h2>
-
-    <section class="activity-card">
-      <div class="empty-activity">
-        No activity yet. Your match and transaction history
-        will appear here when available.
-      </div>
-    </section>
-
-    <footer class="dash-footer">
-      <p>IGEE ARENA — COMPETE WITH SKILL. WIN WITH HONOUR.</p>
-      <p>© <span id="currentYear"></span> IGEE ARENA. All rights reserved.</p>
-    </footer>
-
-  </main>
+  <div class="arena-hidden-profile" aria-hidden="true">
+    <div id="dashboardAvatar">P</div><span id="dashboardName">Loading player...</span>
+    <span id="dashboardGamingName">Gaming Name: Loading...</span><span id="dashboardPlayerId">PLAYER ID: Loading...</span>
+  </div>
+  <button class="arena-signout" id="logoutBtn" type="button">Sign out</button>
+  <nav class="arena-bottom-nav" aria-label="Main navigation">
+    <a class="active" href="dashboard.html"><span>⌂</span><small>Home</small></a>
+    <a href="friends.html"><span>☰</span><small>Menu</small></a>
+    <a href="games.html"><span>⌘</span><small>Games</small></a>
+    <button type="button" id="aiAssistantBottom"><span>♧</span><small>AI Assistant</small><i id="aiAssistantBadge">0</i></button>
+    <a href="profile.html"><span>♙</span><small>Me</small></a>
+  </nav>
+</main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/supabase.js"></script>
@@ -635,8 +520,7 @@
 
     const client = window.igeeSupabase;
 
-    document.getElementById("currentYear").textContent =
-      new Date().getFullYear();
+    document.getElementById("currentYear") && (document.getElementById("currentYear").textContent = new Date().getFullYear());
 
     (async function initializeDashboard() {
       document.body.style.visibility = "hidden";
@@ -783,17 +667,20 @@
         title.textContent = row.game_name;
         const detail = document.createElement("small");
         detail.style.cssText = "display:block;color:#aaaac5;font-size:11px;margin-top:5px";
-        detail.textContent = row.match_code + " · " + row.players_joined + "/2 players · ₦" + Number(row.stake_amount).toLocaleString("en-NG");
+        detail.textContent = "Stake ₦" + Number(row.stake_amount).toLocaleString("en-NG") + " · " + row.players_joined + "/2 players";
         info.append(title, detail);
         const link = document.createElement("a");
         link.href = "challenges.html?match_id=" + encodeURIComponent(row.match_code);
         link.className = "action-btn secondary-btn";
         link.style.cssText = "padding:9px 12px;font-size:10px;white-space:nowrap";
-        link.textContent = "VIEW";
+        link.textContent = "JOIN CHALLENGE";
         item.append(info, link);
         preview.appendChild(item);
       });
     }
+
+    document.getElementById("aiAssistantShortcut")?.addEventListener("click", () => alert("IGEE ARENA AI Assistant is coming soon."));
+    document.getElementById("aiAssistantBottom")?.addEventListener("click", () => alert("IGEE ARENA AI Assistant is coming soon."));
 
     document.getElementById("logoutBtn").addEventListener(
       "click",
