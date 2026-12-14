@@ -617,6 +617,8 @@
       let currentUser = null;
       let currentProfile = null;
       let previewUrl = null;
+      let isViewingOther = false;
+      let viewedProfileId = null;
 
       document.getElementById("year").textContent =
         new Date().getFullYear();
@@ -703,8 +705,8 @@
       }
 
 
-      async function loadSocialStats() {
-        const { data, error } = await client.rpc("get_player_social_stats", { p_profile_id: currentUser.id });
+      async function loadSocialStats(profileId = currentUser.id) {
+        const { data, error } = await client.rpc("get_player_social_stats", { p_profile_id: profileId });
         if (error) throw error;
         const stats = data?.[0];
         if (!stats) throw new Error("Social profile statistics are unavailable.");
@@ -824,27 +826,69 @@
         }
 
         currentUser = user;
+        const requestedId = new URLSearchParams(window.location.search).get("player_id");
+        isViewingOther = !!requestedId && requestedId !== user.id;
+        viewedProfileId = isViewingOther ? requestedId : user.id;
+        let profile;
 
-        const { data: profile, error: profileError } = await client
-          .from("profiles")
-          .select("full_name, nickname, player_id, avatar_path, created_at")
-          .eq("id", user.id)
-          .maybeSingle();
-
-        if (profileError) throw profileError;
-
-        if (!profile) {
-          throw new Error("Your player profile could not be found.");
+        if (isViewingOther) {
+          const { data, error } = await client.rpc("get_public_player_profile", { p_profile_id: requestedId });
+          if (error) throw error;
+          const publicProfile = data?.[0];
+          if (!publicProfile) throw new Error("This player profile is unavailable.");
+          profile = {
+            full_name: publicProfile.nickname || "IGEE Player",
+            nickname: publicProfile.nickname || "Player",
+            player_id: publicProfile.player_id,
+            avatar_path: publicProfile.avatar_path,
+            created_at: publicProfile.created_at
+          };
+          el.editToggle.classList.add("hidden");
+          document.getElementById("profileVisitorsPanel").classList.add("hidden");
+          el.profileForm?.classList.add("hidden");
+          const followButton = document.createElement("button");
+          followButton.type = "button";
+          followButton.className = "edit-toggle";
+          followButton.id = "followPlayerButton";
+          followButton.textContent = publicProfile.viewer_follows ? "✓ FOLLOWING" : "+ FOLLOW";
+          followButton.addEventListener("click", async () => {
+            followButton.disabled = true;
+            try {
+              const rpc = publicProfile.viewer_follows ? "unfollow_player" : "follow_player";
+              const { error } = await client.rpc(rpc, { p_target_id: requestedId });
+              if (error) throw error;
+              publicProfile.viewer_follows = !publicProfile.viewer_follows;
+              followButton.textContent = publicProfile.viewer_follows ? "✓ FOLLOWING" : "+ FOLLOW";
+              await loadSocialStats(requestedId);
+            } catch (e) {
+              showNotice(e.message || "Could not update follow status.", true);
+            } finally {
+              followButton.disabled = false;
+            }
+          });
+          el.editToggle.insertAdjacentElement("afterend", followButton);
+          await client.rpc("record_profile_visit", { p_profile_id: requestedId });
+          document.querySelector(".profile-actions .chat-btn").href = "private-chat.html?user_id=" + encodeURIComponent(requestedId);
+          document.querySelector(".profile-actions .challenge-btn").href = "challenges.html?friend_id=" + encodeURIComponent(requestedId);
+        } else {
+          const { data, error } = await client
+            .from("profiles")
+            .select("full_name, nickname, player_id, avatar_path, created_at")
+            .eq("id", user.id)
+            .maybeSingle();
+          if (error) throw error;
+          profile = data;
+          if (!profile) throw new Error("Your player profile could not be found.");
+          startProfilePresence();
         }
 
         currentProfile = profile;
         renderProfile(profile);
-        startProfilePresence();
-        await Promise.all([loadSocialStats(), loadProfileVisitors()]);
-
+        await Promise.all([loadSocialStats(viewedProfileId), isViewingOther ? Promise.resolve() : loadProfileVisitors()]);
         el.profileStatus.textContent = "PROFILE CONNECTED";
-        showNotice(
-          "Your player information has been loaded securely. You can edit your name, gaming name and profile picture."
+        showNotice(isViewingOther
+          ? "You are viewing " + (profile.nickname || "this player's") + " public player profile."
+          : "Your player information has been loaded securely. You can edit your name, gaming name and profile picture."
         );
 
       } catch (error) {
