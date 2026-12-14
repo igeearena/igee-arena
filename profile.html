@@ -1050,7 +1050,7 @@
               cover_photo_path: newCoverPath
             })
             .eq("id", currentUser.id)
-            .select("full_name, nickname, player_id, avatar_path, created_at")
+            .select("full_name, nickname, player_id, avatar_path, cover_photo_path, created_at")
             .single();
 
           if (updateError) throw updateError;
