@@ -670,7 +670,7 @@
     async function loadDashboardChallenges() {
       const preview = document.getElementById("dashboardChallengePreview");
       if (!preview || !client) return;
-      const { data, error } = await client.rpc("list_public_challenges", {
+      const { data, error } = await client.rpc("list_public_challenges_with_avatars", {
         p_game_name: null,
         p_match_code: null
       });
@@ -716,6 +716,29 @@
           brandImage.alt = "IGEE ARENA";
           avatar.appendChild(brandImage);
           avatar.style.borderColor = "#70baff";
+        } else if (row.creator_avatar_path) {
+          const loadCreatorAvatar = async () => {
+            try {
+              let imageUrl = row.creator_avatar_path;
+              if (!imageUrl.startsWith("http://") && !imageUrl.startsWith("https://")) {
+                const { data: signed, error: signedError } = await client.storage
+                  .from("profile-photos")
+                  .createSignedUrl(imageUrl, 1800);
+                if (signedError) throw signedError;
+                imageUrl = signed?.signedUrl || "";
+              }
+              if (imageUrl) {
+                const creatorImage = document.createElement("img");
+                creatorImage.src = imageUrl;
+                creatorImage.alt = creatorName + " profile picture";
+                creatorImage.onerror = () => creatorImage.remove();
+                avatar.replaceChildren(creatorImage);
+              }
+            } catch (avatarError) {
+              console.warn("Challenge creator avatar unavailable:", avatarError);
+            }
+          };
+          loadCreatorAvatar();
         }
         const creator = document.createElement("div");
         const creatorLabel = document.createElement("strong");
