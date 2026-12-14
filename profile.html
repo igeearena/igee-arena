@@ -331,7 +331,15 @@
       .hero { padding: 24px 17px; }
       .profile-info h1 { font-size: 21px; }
     }
-  </style>
+  
+.account-menu{display:grid;margin-top:12px}
+.account-menu a{display:flex;align-items:center;gap:13px;padding:15px 2px;border-bottom:1px solid #292943;text-decoration:none;color:#fff}
+.account-menu a:last-child{border-bottom:0}
+.account-menu a>span:first-child{width:38px;height:38px;display:grid;place-items:center;border-radius:11px;background:#21183a;color:#bca0ff;font-size:18px;flex:0 0 38px}
+.account-menu a>span:nth-child(2){display:grid;gap:4px;min-width:0}
+.account-menu strong{font-size:13px}.account-menu small{font-size:11px;color:#9fa9c2;line-height:1.4}.account-menu b{margin-left:auto;color:#a78bfa;font-size:23px}
+
+</style>
 </head>
 
 <body>
@@ -460,6 +468,19 @@
           ⚔️ CHALLENGE
         </a>
       </div>
+    </section>
+
+    
+    <section class="profile-actions" style="margin-top:18px">
+      <h2>ACCOUNT CENTRE</h2>
+      <p class="muted">Manage your IGEE ARENA experience and account information.</p>
+      <nav class="account-menu" aria-label="Account centre">
+        <a href="settings.html"><span>⚙</span><span><strong>Settings</strong><small>Appearance, notifications and account security</small></span><b>›</b></a>
+        <a href="private-chat.html"><span>✉</span><span><strong>Private Chat</strong><small>Your player conversations</small></span><b>›</b></a>
+        <a href="privacy.html"><span>◈</span><span><strong>Privacy &amp; Security</strong><small>Understand your information and account safety</small></span><b>›</b></a>
+        <a href="about.html"><span>✦</span><span><strong>About IGEE ARENA</strong><small>Our platform, features and mission</small></span><b>›</b></a>
+        <a href="terms.html"><span>▤</span><span><strong>Terms &amp; Conditions</strong><small>Platform rules and responsible competition</small></span><b>›</b></a>
+      </nav>
     </section>
 
     <h2 class="section-title">PLAYER STATISTICS</h2>
