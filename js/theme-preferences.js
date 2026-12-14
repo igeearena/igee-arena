@@ -24,9 +24,10 @@
     let userId=null;
     if(window.igeeSupabase){const {data}=await window.igeeSupabase.auth.getUser();userId=data?.user?.id||null}
     let prefs={};
-    const key=userId?"igee_settings_"+userId:null;
-    try{prefs=JSON.parse(localStorage.getItem(key)||"{}")}catch(_){}
+    let key=userId?"igee_settings_"+userId:null;
+    if(!key){try{key=Object.keys(localStorage).find(k=>k.startsWith("igee_settings_"))||null}catch(_){}}
+    try{prefs=JSON.parse(key?localStorage.getItem(key)||"{}":"{}")}catch(_){}
     apply(prefs);
-    if(window.matchMedia){matchMedia("(prefers-color-scheme: light)").addEventListener?.("change",()=>{try{const p=JSON.parse(localStorage.getItem(key)||"{}");if(p.theme==="system")apply(p)}catch(_){}})}
+    if(window.matchMedia){matchMedia("(prefers-color-scheme: light)").addEventListener?.("change",()=>{try{const p=JSON.parse(key?localStorage.getItem(key)||"{}":"{}");if(p.theme==="system")apply(p)}catch(_){}})}
   }catch(_){apply({theme:"dark"})}
 })();
