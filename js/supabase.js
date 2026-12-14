@@ -17,3 +17,8 @@ window.igeeSupabase = window.supabase.createClient(
 );
 
 console.log("IGEE ARENA Supabase connection initialized.");
+
+const igeeThemeScript = document.createElement("script");
+igeeThemeScript.src = "js/theme-preferences.js";
+igeeThemeScript.defer = true;
+document.head.appendChild(igeeThemeScript);
