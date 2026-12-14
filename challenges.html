@@ -11,7 +11,31 @@
 *{box-sizing:border-box}body{margin:0;background:#080817;color:#fff;font-family:Arial,sans-serif}a{color:inherit;text-decoration:none}
 .page{max-width:1120px;margin:auto;padding:18px}.header{display:flex;justify-content:space-between;align-items:center;padding:12px 0 20px;border-bottom:1px solid #292943}
 .brand{display:flex;align-items:center;gap:10px;font-weight:900}.brand-mark{width:38px;height:38px;display:grid;place-items:center;border-radius:10px;background:linear-gradient(135deg,#8b5cf6,#397bff)}
-.back{font-size:12px;color:#c5b5ff;font-weight:bold}.hero{padding:28px 0 16px}.hero h1{font-size:clamp(28px,6vw,42px);margin:10px 0}.hero p,.muted{color:#aaaac5;line-height:1.65;font-size:13px}
+.back{font-size:12px;color:#c5b5ff;font-weight:bold;white-space:nowrap}
+.hero{display:block!important;min-height:0!important;height:auto!important;padding:26px 0 16px!important;margin:0!important;background:none!important;text-align:left!important}
+.hero .eyebrow{display:inline-block;font-size:10px;letter-spacing:2.5px;color:#a98aff;font-weight:900}
+.hero h1{display:block;font-size:clamp(27px,7vw,38px);line-height:1.12;letter-spacing:.4px;margin:8px 0 9px;max-width:100%}
+.hero p,.muted{display:block;color:#aeb8d0;line-height:1.6;font-size:13px;margin:0;max-width:620px}
+.toolbar{display:grid;grid-template-columns:minmax(0,1fr);gap:11px;margin:16px 0 24px}
+.searchbar,.field input,.field select,.field textarea{width:100%;min-height:48px;padding:13px 14px;border:1px solid #34405f;border-radius:11px;background:#0c1223;color:#f5f6ff;font-size:13px}
+.searchbar::placeholder,.field input::placeholder{color:#7d89a4}
+.game-picker{position:relative;min-width:0}
+.game-picker-trigger{width:100%;min-height:54px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border:1px solid #46547a;border-radius:12px;background:linear-gradient(145deg,#151d35,#0c1223);color:#f5f6ff;text-align:left;cursor:pointer;box-shadow:0 8px 22px #0003}
+.game-picker-left{display:flex;align-items:center;gap:11px;min-width:0}
+.game-picker-icon{width:35px;height:35px;flex:0 0 35px;display:grid;place-items:center;border-radius:10px;background:linear-gradient(135deg,#7549d8,#347de8);font-size:15px;font-weight:900;color:white}
+.game-picker-copy{min-width:0;display:grid;gap:3px}.game-picker-copy small{font-size:9px;letter-spacing:1.4px;color:#9caed0;font-weight:800}.game-picker-copy strong{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.game-picker-chevron{color:#b99aff;font-size:19px;transition:transform .18s}.game-picker.open .game-picker-chevron{transform:rotate(180deg)}
+.game-picker-menu{display:none;position:absolute;z-index:40;top:calc(100% + 8px);left:0;right:0;padding:7px;border:1px solid #34466b;border-radius:15px;background:#0d1427;box-shadow:0 18px 42px #000b;max-height:min(390px,60vh);overflow-y:auto}
+.game-picker.open .game-picker-menu{display:grid;gap:5px}
+.game-option{width:100%;min-height:53px;display:flex;align-items:center;gap:11px;padding:8px 10px;border:1px solid transparent;border-radius:10px;background:transparent;color:#e8edff;text-align:left;cursor:pointer}
+.game-option:hover,.game-option[aria-selected="true"]{background:#1a2541;border-color:#4b5c88}
+.game-option-icon{width:36px;height:36px;flex:0 0 36px;display:grid;place-items:center;border-radius:10px;background:#202e50;color:#c8b5ff;font-weight:900;font-size:11px}
+.game-option-copy{display:grid;gap:3px;min-width:0}.game-option-copy strong{font-size:12px}.game-option-copy small{font-size:9px;color:#93a2c2}.game-option-check{margin-left:auto;color:#91aaff;font-size:15px}
+#gameFilter{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important;left:-9999px!important}
+.searchrow{display:flex;gap:8px;min-width:0}.searchrow button,.btn{border:0;border-radius:10px;padding:12px 15px;background:linear-gradient(120deg,#8b5cf6,#397bff);color:white;font-size:12px;font-weight:900;cursor:pointer}.searchrow .searchbar{flex:1;min-width:0}
+.section-head{border-left:3px solid #62a7ff;padding-left:11px;margin:26px 0 14px}.section-head h2{font-size:16px;letter-spacing:.35px}.section-head .btn{min-height:38px}
+.field select{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,#b99aff 50%),linear-gradient(135deg,#b99aff 50%,transparent 50%);background-position:calc(100% - 18px) 21px,calc(100% - 13px) 21px;background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-right:34px}
+.panel,.challenge{background:linear-gradient(145deg,#111a31,#0c1223);border:1px solid #283452;border-radius:15px;padding:16px;margin-bottom:14px;box-shadow:0 10px 26px #0003}
 .toolbar{display:grid;grid-template-columns:1fr;gap:12px;margin:18px 0}.searchbar,.field input,.field select,.field textarea{width:100%;padding:13px;border:1px solid #39305f;border-radius:8px;background:#09091a;color:#fff;font-size:13px}
 .searchrow{display:flex;gap:8px}.searchrow button,.btn{border:0;border-radius:8px;padding:12px 15px;background:linear-gradient(120deg,#8b5cf6,#397bff);color:white;font-size:12px;font-weight:900;cursor:pointer}
 .searchrow button{white-space:nowrap}.tabs{display:flex;gap:8px;overflow:auto;margin:18px 0}.tab{white-space:nowrap;border:1px solid #39305f;border-radius:24px;padding:9px 14px;background:#111126;color:#c9c4df;font-size:11px;cursor:pointer}.tab.active{background:#7446d6;color:#fff}
@@ -31,7 +55,18 @@
 
 <div class="toolbar">
   <div class="searchrow"><input id="matchSearch" class="searchbar" maxlength="8" placeholder="Search by Match ID (e.g. IG82KQ1)" autocomplete="off"><button id="searchButton" type="button">FIND</button></div>
-  <select id="gameFilter" class="searchbar"><option value="">All active games</option><option>Dream League Soccer</option><option>Call of Duty Mobile</option><option>Free Fire</option><option>PUBG Mobile</option><option>Blood Strike</option><option>eFootball</option></select>
+  <div class="game-picker" id="gamePicker">
+<button class="game-picker-trigger" id="gamePickerTrigger" type="button" aria-haspopup="listbox" aria-expanded="false"><span class="game-picker-left"><span class="game-picker-icon">✦</span><span class="game-picker-copy"><small>FILTER CHALLENGES BY GAME</small><strong id="gamePickerLabel">All active games</strong></span></span><span class="game-picker-chevron">⌄</span></button>
+<div class="game-picker-menu" id="gamePickerMenu" role="listbox" aria-label="Choose a game">
+<button class="game-option" type="button" data-value="" role="option" aria-selected="true"><span class="game-option-icon">✦</span><span class="game-option-copy"><strong>All active games</strong><small>Show challenges from every game</small></span><span class="game-option-check">✓</span></button>
+<button class="game-option" type="button" data-value="Dream League Soccer" role="option" aria-selected="false"><span class="game-option-icon">DLS</span><span class="game-option-copy"><strong>Dream League Soccer 2027</strong><small>Football challenges</small></span><span class="game-option-check"></span></button>
+<button class="game-option" type="button" data-value="Call of Duty Mobile" role="option" aria-selected="false"><span class="game-option-icon">COD</span><span class="game-option-copy"><strong>Call of Duty Mobile</strong><small>Battle challenges</small></span><span class="game-option-check"></span></button>
+<button class="game-option" type="button" data-value="Free Fire" role="option" aria-selected="false"><span class="game-option-icon">FF</span><span class="game-option-copy"><strong>Free Fire</strong><small>Battle challenges</small></span><span class="game-option-check"></span></button>
+<button class="game-option" type="button" data-value="PUBG Mobile" role="option" aria-selected="false"><span class="game-option-icon">PUBG</span><span class="game-option-copy"><strong>PUBG Mobile</strong><small>Battle challenges</small></span><span class="game-option-check"></span></button>
+<button class="game-option" type="button" data-value="Blood Strike" role="option" aria-selected="false"><span class="game-option-icon">BS</span><span class="game-option-copy"><strong>Blood Strike</strong><small>Battle challenges</small></span><span class="game-option-check"></span></button>
+<button class="game-option" type="button" data-value="eFootball" role="option" aria-selected="false"><span class="game-option-icon">eF</span><span class="game-option-copy"><strong>eFootball</strong><small>Football challenges</small></span><span class="game-option-check"></span></button>
+</div></div>
+<select id="gameFilter" aria-hidden="true" tabindex="-1"><option value="">All active games</option><option value="Dream League Soccer">Dream League Soccer</option><option>Call of Duty Mobile</option><option>Free Fire</option><option>PUBG Mobile</option><option>Blood Strike</option><option>eFootball</option></select>
 </div>
 
 <div class="section-head"><h2>OPEN CHALLENGES</h2><button id="refreshButton" class="btn secondary" type="button">REFRESH</button></div>
@@ -61,4 +96,18 @@
 <script src="js/supabase.js"></script><script src="js/player-access.js"></script>
 <script src="js/my-spectator-rooms.js"></script>
 <script src="js/public-challenges.js"></script>
+<script>
+(() => {
+const picker=document.getElementById("gamePicker"),trigger=document.getElementById("gamePickerTrigger"),menu=document.getElementById("gamePickerMenu"),filter=document.getElementById("gameFilter"),label=document.getElementById("gamePickerLabel");
+if(!picker||!trigger||!menu||!filter||!label)return;
+trigger.addEventListener("click",()=>{const open=picker.classList.toggle("open");trigger.setAttribute("aria-expanded",String(open));});
+menu.querySelectorAll(".game-option").forEach(option=>option.addEventListener("click",()=>{
+const value=option.dataset.value||"";filter.value=value;label.textContent=value?option.querySelector("strong").textContent:"All active games";
+menu.querySelectorAll(".game-option").forEach(item=>{const selected=item===option;item.setAttribute("aria-selected",String(selected));item.querySelector(".game-option-check").textContent=selected?"✓":"";});
+picker.classList.remove("open");trigger.setAttribute("aria-expanded","false");filter.dispatchEvent(new Event("change",{bubbles:true}));
+}));
+document.addEventListener("click",event=>{if(!picker.contains(event.target)){picker.classList.remove("open");trigger.setAttribute("aria-expanded","false");}});
+document.addEventListener("keydown",event=>{if(event.key==="Escape"){picker.classList.remove("open");trigger.setAttribute("aria-expanded","false");trigger.focus();}});
+})();
+</script>
 </body></html>
