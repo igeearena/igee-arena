@@ -57,6 +57,184 @@
       font-weight: bold;
     }
 
+    /* Layered player profile header: cover in the background, avatar in front. */
+    .profile-hero {
+      position: relative;
+      overflow: hidden;
+      margin-top: 25px;
+      border: 1px solid #30294c;
+      border-radius: 20px;
+      background: linear-gradient(145deg, #111126, #090b19 72%);
+      box-shadow: 0 18px 48px rgba(0,0,0,.28);
+    }
+
+    .cover-area {
+      position: relative;
+      height: clamp(170px, 34vw, 270px);
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse at 75% 20%, rgba(111,73,190,.42), transparent 55%),
+        linear-gradient(120deg, #101c3c, #24164a 55%, #10152c);
+    }
+
+    .cover-area > img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 38%;
+      opacity: .62;
+      filter: saturate(.82) brightness(.78);
+      display: none;
+    }
+
+    .cover-shade {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(7,8,23,.08) 0%, rgba(7,8,23,.12) 42%, #0b0c1b 100%);
+      pointer-events: none;
+    }
+
+    .cover-brand {
+      position: absolute;
+      right: 20px;
+      top: 17px;
+      color: rgba(255,255,255,.72);
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      text-shadow: 0 2px 12px rgba(0,0,0,.5);
+    }
+
+    .cover-brand span { color: #c4a4ff; }
+
+    .profile-identity {
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      gap: 18px;
+      padding: 0 24px 22px;
+      margin-top: -62px;
+    }
+
+    .avatar.avatar-large {
+      position: relative;
+      z-index: 2;
+      width: 124px;
+      height: 124px;
+      flex: 0 0 124px;
+      border: 4px solid #0d1022;
+      outline: 3px solid #9a78f5;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #39266b, #183d78);
+      box-shadow: 0 8px 28px rgba(0,0,0,.55), 0 0 22px rgba(139,92,246,.28);
+      font-size: 38px;
+    }
+
+    .avatar.avatar-large img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 50%;
+    }
+
+    .identity-copy { min-width: 0; flex: 1; padding-bottom: 3px; }
+
+    .identity-name-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .identity-name-row > div { min-width: 0; }
+
+    .identity-name-row h1 {
+      margin: 0 0 6px;
+      font-size: clamp(21px, 4vw, 29px);
+      line-height: 1.15;
+      font-weight: 900;
+      overflow-wrap: anywhere;
+    }
+
+    .identity-name-row p {
+      margin: 0;
+      color: #b8b8d0;
+      font-size: 13px;
+      overflow-wrap: anywhere;
+    }
+
+    .identity-name-row .edit-toggle {
+      flex: 0 0 auto;
+      margin: 0;
+      padding: 11px 14px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, rgba(112,62,197,.28), rgba(44,78,161,.22));
+      box-shadow: inset 0 0 0 1px rgba(184,151,255,.12);
+    }
+
+    .identity-meta {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      margin-top: 12px;
+      color: #aeb2cc;
+      font-size: 10px;
+      letter-spacing: .45px;
+    }
+
+    .identity-meta > span:first-child strong { color: #fff; }
+
+    .profile-hero-footer {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 22px;
+      border-top: 1px solid rgba(151,133,207,.14);
+      color: #8586a5;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 1.3px;
+    }
+
+    .cover-preview {
+      display: none;
+      width: 100%;
+      max-height: 190px;
+      margin-top: 12px;
+      border: 1px solid #39305f;
+      border-radius: 12px;
+      object-fit: cover;
+    }
+
+    @media(max-width: 520px) {
+      .profile-identity {
+        align-items: flex-start;
+        gap: 13px;
+        padding: 0 15px 18px;
+        margin-top: -48px;
+      }
+      .avatar.avatar-large {
+        width: 96px;
+        height: 96px;
+        flex-basis: 96px;
+        border-width: 3px;
+        outline-width: 2px;
+      }
+      .identity-name-row {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .identity-name-row h1 { font-size: 21px; }
+      .identity-name-row .edit-toggle { padding: 9px 11px; font-size: 11px; }
+      .identity-meta { gap: 7px; margin-top: 9px; }
+      .profile-hero-footer { padding: 11px 15px; font-size: 8px; }
+      .cover-brand { right: 14px; top: 13px; font-size: 9px; }
+    }
+
     .hero {
       margin-top: 25px;
       padding: 30px 22px;
