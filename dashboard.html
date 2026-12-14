@@ -459,7 +459,7 @@
   .arena-game-mini{width:34px;height:34px;flex:0 0 34px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(135deg,#7650df,#2375c9);font-size:12px;font-weight:900;color:#fff}
   .arena-challenge-game strong{font-size:12px;overflow-wrap:anywhere}
   .arena-mode{font-size:9px;color:#c7a5ff;border:1px solid #563b9a;border-radius:20px;padding:4px 7px;white-space:nowrap}
-  .arena-duel-row{display:grid;grid-template-columns:minmax(0,1fr) 42px minmax(0,1fr);align-items:center;gap:5px}
+  .arena-duel-row{display:grid;grid-template-columns:minmax(0,1fr) 34px minmax(74px,.8fr) minmax(0,1fr);align-items:center;gap:5px}
   .arena-player{display:flex;align-items:center;gap:7px;min-width:0}
   .arena-player.right{flex-direction:row}
   .arena-avatar{width:43px;height:43px;flex:0 0 43px;border-radius:50%;display:grid;place-items:center;overflow:hidden;border:2px solid #6d53ba;background:linear-gradient(135deg,#31215a,#172c56);color:#fff;font-size:13px;font-weight:900}
@@ -474,7 +474,7 @@
   .arena-ends{font-size:9px;color:#9eabc5;text-align:right}.arena-ends strong{display:block;color:#b18aff;font-size:12px;margin-top:3px}
   .arena-join{border:0;border-radius:9px;padding:10px 12px;background:linear-gradient(120deg,#8b5cf6,#397bff);color:#fff;font-size:10px;font-weight:900;white-space:nowrap}
   .arena-filter-button{background:transparent;cursor:pointer;font-family:inherit}
-  @media(max-width:390px){.arena-challenge-card{padding:10px;gap:6px}.arena-avatar{width:36px;height:36px;flex-basis:36px}.arena-player{gap:5px}.arena-player-name{font-size:10px}.arena-vs{width:32px;height:32px}.arena-join{padding:9px 8px;font-size:9px}.arena-prize strong{font-size:11px}}
+  @media(max-width:390px){.arena-challenge-card{padding:10px;gap:6px}.arena-avatar{width:32px;height:32px;flex-basis:32px}.arena-player{gap:4px}.arena-player-name{font-size:9px}.arena-vs{width:28px;height:28px;font-size:9px}.arena-duel-row{grid-template-columns:minmax(0,1fr) 28px minmax(60px,.7fr) minmax(0,1fr);gap:3px}.arena-join{padding:9px 8px;font-size:9px}.arena-prize strong{font-size:10px}.arena-prize em{font-size:9px}}
 
 </style>
 </head>
@@ -755,8 +755,8 @@
         opponentSub.textContent = "Waiting for player";
         opponentDetails.append(opponentName,opponentSub);
         opponent.append(opponentAvatar,opponentDetails);
-        duel.append(player,vs,opponent);
-        main.append(game,duel,prize);
+        duel.append(player,vs,prize,opponent);
+        main.append(game,duel);
         const side = document.createElement("div");
         side.className = "arena-challenge-side";
         const open = document.createElement("span");
