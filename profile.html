@@ -339,6 +339,22 @@
 .account-menu a>span:nth-child(2){display:grid;gap:4px;min-width:0}
 .account-menu strong{font-size:13px}.account-menu small{font-size:11px;color:#9fa9c2;line-height:1.4}.account-menu b{margin-left:auto;color:#a78bfa;font-size:23px}
 
+
+.social-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0}
+.social-stat{padding:14px 8px;text-align:center;background:linear-gradient(145deg,#111a31,#0b1223);border:1px solid #293653;border-radius:12px;min-width:0}
+.social-stat strong{display:block;color:#c5a9ff;font-size:22px;font-weight:900}
+.social-stat span{display:block;color:#aebbd4;font-size:10px;margin-top:5px}
+.presence-live{display:inline-flex;align-items:center;gap:7px;margin-top:9px;padding:7px 11px;border-radius:20px;background:#123b2b;color:#8bf0b4;font-size:10px;font-weight:900;letter-spacing:.5px}
+.presence-live i{width:7px;height:7px;border-radius:50%;background:#45e58c;box-shadow:0 0 8px #45e58c}
+.visitor-list{display:grid;gap:9px}
+.visitor-row{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid #252d46}
+.visitor-row:last-child{border-bottom:0}
+.visitor-avatar{width:38px;height:38px;flex:0 0 38px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#29204b;color:#fff;font-weight:900}
+.visitor-avatar img{width:100%;height:100%;object-fit:cover}
+.visitor-copy{min-width:0;flex:1}
+.visitor-copy strong{display:block;font-size:12px;overflow-wrap:anywhere}
+.visitor-copy small{display:block;color:#9faac4;font-size:10px;margin-top:4px}
+@media(max-width:360px){.social-stats{gap:5px}.social-stat{padding:12px 4px}.social-stat strong{font-size:19px}.social-stat span{font-size:9px}}
 </style>
 </head>
 
@@ -371,6 +387,7 @@
           <span class="status" id="profileStatus">
             CONNECTING PROFILE
           </span>
+          <span class="presence-live" id="presenceStatus"><i></i> CHECKING STATUS</span>
         </div>
 
       </div>
@@ -380,6 +397,17 @@
       </button>
     </section>
 
+
+    <section class="social-stats" aria-label="Player social statistics">
+      <div class="social-stat"><strong id="followersCount">—</strong><span>FOLLOWERS</span></div>
+      <div class="social-stat"><strong id="followingCount">—</strong><span>FOLLOWING</span></div>
+      <div class="social-stat"><strong id="profileVisitsCount">—</strong><span>PROFILE VISITS</span></div>
+    </section>
+    <section class="info-card" id="profileVisitorsPanel">
+      <h2 style="font-size:15px;margin:0 0 10px">RECENT PROFILE VISITORS</h2>
+      <p class="muted" style="margin:0 0 10px">Players who recently visited your profile.</p>
+      <div id="profileVisitors" class="visitor-list"><p class="muted">Loading visitors…</p></div>
+    </section>
     <div class="notice" id="profileNotice">
       Connecting securely to your IGEE ARENA account...
     </div>
@@ -674,6 +702,77 @@
         }
       }
 
+
+      async function loadSocialStats() {
+        const { data, error } = await client.rpc("get_player_social_stats", { p_profile_id: currentUser.id });
+        if (error) throw error;
+        const stats = data?.[0];
+        if (!stats) throw new Error("Social profile statistics are unavailable.");
+        document.getElementById("followersCount").textContent = Number(stats.followers_count || 0).toLocaleString("en-NG");
+        document.getElementById("followingCount").textContent = Number(stats.following_count || 0).toLocaleString("en-NG");
+        document.getElementById("profileVisitsCount").textContent = Number(stats.profile_visits_count || 0).toLocaleString("en-NG");
+        const status = document.getElementById("presenceStatus");
+        const online = ["online","in_game"].includes(stats.presence_status);
+        status.innerHTML = online ? "<i></i> ONLINE" : "<i></i> OFFLINE";
+        status.style.background = online ? "#123b2b" : "#252b3c";
+        status.style.color = online ? "#8bf0b4" : "#b5bfd4";
+        status.querySelector("i").style.background = online ? "#45e58c" : "#78839a";
+        status.querySelector("i").style.boxShadow = online ? "0 0 8px #45e58c" : "none";
+      }
+
+      async function loadProfileVisitors() {
+        const list = document.getElementById("profileVisitors");
+        const { data, error } = await client.rpc("get_my_profile_visitors");
+        if (error) {
+          list.textContent = error.message.includes("disabled") ? "Visitor history is hidden in your privacy settings." : "Visitor list is temporarily unavailable.";
+          return;
+        }
+        if (!data?.length) {
+          list.textContent = "No profile visitors yet. When players visit your profile, they will appear here.";
+          return;
+        }
+        list.replaceChildren();
+        for (const visitor of data) {
+          const row = document.createElement("div");
+          row.className = "visitor-row";
+          const avatar = document.createElement("span");
+          avatar.className = "visitor-avatar";
+          avatar.textContent = (visitor.nickname || "P").charAt(0).toUpperCase();
+          if (visitor.avatar_path) {
+            const { data: signed } = await client.storage.from(BUCKET).createSignedUrl(visitor.avatar_path, 1800);
+            if (signed?.signedUrl) {
+              const img = document.createElement("img");
+              img.src = signed.signedUrl;
+              img.alt = "Visitor profile picture";
+              avatar.replaceChildren(img);
+            }
+          }
+          const copy = document.createElement("div");
+          copy.className = "visitor-copy";
+          const name = document.createElement("strong");
+          name.textContent = visitor.nickname || "IGEE Player";
+          const when = document.createElement("small");
+          when.textContent = "Visited " + new Date(visitor.visited_at).toLocaleString("en-NG");
+          copy.append(name, when);
+          row.append(avatar, copy);
+          list.append(row);
+        }
+      }
+
+      async function updatePresence(status) {
+        try { await client.rpc("set_my_presence", { p_status: status, p_current_game: null }); }
+        catch (error) { console.warn("Presence update failed:", error); }
+      }
+
+      function startProfilePresence() {
+        updatePresence("online");
+        const heartbeat = setInterval(() => {
+          if (!document.hidden) updatePresence("online");
+        }, 45000);
+        document.addEventListener("visibilitychange", () => updatePresence(document.hidden ? "away" : "online"));
+        window.addEventListener("pagehide", () => clearInterval(heartbeat), { once: true });
+      }
+
       function renderProfile(profile) {
         const fullName = profile.full_name || "IGEE ARENA PLAYER";
         const gamingName = profile.nickname || "Player";
@@ -740,6 +839,8 @@
 
         currentProfile = profile;
         renderProfile(profile);
+        startProfilePresence();
+        await Promise.all([loadSocialStats(), loadProfileVisitors()]);
 
         el.profileStatus.textContent = "PROFILE CONNECTED";
         showNotice(
