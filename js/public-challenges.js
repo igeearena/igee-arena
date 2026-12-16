@@ -65,8 +65,12 @@
      const {data,error}=await client.rpc("join_public_challenge",{p_match_code:code});
      if(error)throw error;
      if(data&&data.status==="filled"&&data.match_id){
-       alert("Challenge joined. Both players are matched. Opening your match room.");
-       location.href="match-room.html?match_id="+encodeURIComponent(data.match_id);return;
+       alert("Challenge joined. Both players are matched. Opening your game's private match room.");
+       const {data:match,error:matchError}=await client.from("arena_matches").select("game_name").eq("id",data.match_id).maybeSingle();
+       if(matchError)throw matchError;
+       const game=String(match&&match.game_name||"").toLowerCase();
+       const roomPage=game.includes("efootball")?"efootball-match-room.html":"dls-match-room.html";
+       location.href=roomPage+"?match_id="+encodeURIComponent(data.match_id);return;
      }
      alert("You joined this challenge. Your Match ID is "+code+". The challenge is waiting for its second player.");
      await load();
