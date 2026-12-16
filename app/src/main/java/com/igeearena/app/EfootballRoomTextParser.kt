@@ -13,10 +13,10 @@ data class EfootballRoomDetails(
 
 object EfootballRoomTextParser {
     private val roomLabel = Regex(
-        """(?im)\\b(?:match\\s*)?room\\s*(?:number|no\\.?|id|code)\\s*[:#\\-]?\\s*([A-Z0-9][A-Z0-9\\-]{3,15})\\b"""
+        """(?im)\b(?:match\s*)?room\s*(?:number|no\.?|id|code)\s*[:#\-]?\s*([A-Z0-9][A-Z0-9\-]{3,15})\b"""
     )
     private val passwordLabel = Regex(
-        """(?im)\\b(?:room\\s*)?password\\s*[:#\\-]?\\s*([A-Z0-9][A-Z0-9\\-]{2,15})\\b"""
+        """(?im)\b(?:room\s*)?password\s*[:#\-]?\s*([A-Z0-9][A-Z0-9\-]{2,15})\b"""
     )
 
     fun parse(ocrText: String): EfootballRoomDetails? {
