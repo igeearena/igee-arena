@@ -38,7 +38,7 @@
     const myReady = isPlayerOne ? match.player_one_ready : match.player_two_ready;
     const opponentReady = isPlayerOne ? match.player_two_ready : match.player_one_ready;
     const allReady = Boolean(match.player_one_ready && match.player_two_ready);
-    const fundingReady = ["reserved", "not_required"].includes(match.funding_status);
+    const fundingReady = match.funding_status === "reserved";
     window.dispatchEvent(new CustomEvent("igee-dls-readiness", {
       detail: { allReady: allReady }
     }));
@@ -49,9 +49,9 @@
         Number(match.stake_amount).toLocaleString();
     }
 
-    if (codeEl) codeEl.textContent = match.dls_room_code || "Preparing code…";
-    if (codeWrap) codeWrap.hidden = !isDls(match.game_name) || !match.dls_room_code;
-    if (copyBtn) copyBtn.disabled = !match.dls_room_code;
+    if (codeEl) codeEl.textContent = fundingReady ? (match.dls_room_code || "Preparing code…") : "ROOM CODE LOCKED";
+    if (codeWrap) codeWrap.hidden = !isDls(match.game_name) || !fundingReady || !match.dls_room_code;
+    if (copyBtn) copyBtn.disabled = !fundingReady || !match.dls_room_code;
 
     if (readinessEl) {
       readinessEl.textContent =
@@ -125,7 +125,7 @@
 
     currentMatch = data;
     render();
-    if (!["reserved", "not_required"].includes(data.funding_status)) return;
+    if (data.funding_status !== "reserved") return;
 
     if (!data.dls_room_code ||
         (data.dls_room_code_expires_at &&
