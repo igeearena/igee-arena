@@ -5,6 +5,8 @@ import android.graphics.BitmapFactory
 import android.media.projection.MediaProjectionManager
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.ViewGroup
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -35,6 +37,17 @@ class MainActivity : ComponentActivity() {
     private lateinit var preview: VideoView
     private lateinit var web: WebView
     private val network = Executors.newSingleThreadExecutor()
+    private val statusHandler = Handler(Looper.getMainLooper())
+    private val statusRefresh = object : Runnable {
+        override fun run() {
+            if (!isFinishing && ::status.isInitialized) {
+                val latest = getSharedPreferences(SpectatorCaptureService.PREFERENCES, MODE_PRIVATE)
+                    .getString(SpectatorCaptureService.KEY_UPLOAD_STATUS, null)
+                if (!latest.isNullOrBlank() && status.text.toString() != latest) status.text = latest
+                statusHandler.postDelayed(this, 700L)
+            }
+        }
+    }
     private var pendingSessionId: String? = null
     private var pendingMatchId: String? = null
     private var pendingAccessToken: String? = null
@@ -114,8 +127,10 @@ class MainActivity : ComponentActivity() {
         }
         status = TextView(this).apply {
             text = "Sign in, open a 1v1 match room and enable AI Spectator. Capture starts only after everyone has consented."
-            textSize = 13f
-            setPadding(0, 8, 0, 8)
+            textSize = 14f
+            setPadding(10, 12, 10, 12)
+            setTextColor(0xFF17122B.toInt())
+            setBackgroundColor(0xFFEDE7F6.toInt())
         }
         val findMatch = Button(this).apply {
             text = "FIND MY MATCH & START AI SPECTATOR"
@@ -206,6 +221,7 @@ class MainActivity : ComponentActivity() {
         root.addView(preview, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 160))
         root.addView(web, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         setContentView(root)
+        statusHandler.post(statusRefresh)
     }
 
     private fun beginSecureCapture(matchId: String) {
@@ -287,6 +303,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        statusHandler.removeCallbacks(statusRefresh)
         web.destroy()
         roomTextRecognizer.close()
         network.shutdown()
