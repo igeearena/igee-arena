@@ -1,0 +1,739 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#080817">
+  <meta name="description" content="IGEE ARENA Match Room">
+  <title>eFootball Match Room | IGEE ARENA</title>
+  <link rel="stylesheet" href="css/style.css">
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: #080817;
+      color: white;
+      font-family: Arial, sans-serif;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+    }
+
+    .page {
+      max-width: 950px;
+      margin: auto;
+      padding: 20px;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 0 22px;
+      border-bottom: 1px solid #292943;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 900;
+    }
+
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      display: grid;
+      place-items: center;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #8b5cf6, #397bff);
+    }
+
+    .back-link {
+      color: #c5b5ff;
+      font-size: 12px;
+      font-weight: bold;
+    }
+
+    .hero {
+      padding: 32px 0 20px;
+    }
+
+    .hero h1 {
+      font-size: 30px;
+      margin: 10px 0;
+    }
+
+    .hero p {
+      color: #aaaac5;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .notice {
+      padding: 14px;
+      margin: 17px 0;
+      background: #29213d;
+      border: 1px solid #614b91;
+      border-radius: 9px;
+      color: #dfd2ff;
+      font-size: 12px;
+      line-height: 1.7;
+    }
+
+    .section-title {
+      margin: 27px 0 15px;
+      font-size: 18px;
+    }
+
+    .panel {
+      padding: 18px;
+      background: #111126;
+      border: 1px solid #292943;
+      border-radius: 12px;
+      margin-bottom: 16px;
+    }
+
+    .match-status {
+      display: inline-block;
+      padding: 7px 11px;
+      border-radius: 5px;
+      background: #302451;
+      color: #d4c5ff;
+      font-size: 10px;
+      font-weight: bold;
+      letter-spacing: 1px;
+    }
+
+    .match-id {
+      margin-top: 13px;
+      color: #9292ae;
+      font-size: 11px;
+    }
+
+    .players {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      align-items: center;
+      margin-top: 20px;
+    }
+
+    .player {
+      padding: 17px 10px;
+      text-align: center;
+      background: #080817;
+      border: 1px solid #39305f;
+      border-radius: 10px;
+    }
+
+    .avatar {
+      width: 55px;
+      height: 55px;
+      margin: auto auto 12px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: #302451;
+      font-size: 23px;
+    }
+
+    .player strong {
+      display: block;
+      font-size: 13px;
+      overflow-wrap: anywhere;
+    }
+
+    .player span {
+      display: block;
+      margin-top: 7px;
+      color: #9292ae;
+      font-size: 10px;
+    }
+
+    .versus {
+      color: #a78bfa;
+      font-size: 17px;
+      font-weight: 900;
+      text-align: center;
+    }
+
+    .details {
+      margin-top: 20px;
+      border-top: 1px solid #292943;
+    }
+
+    .detail-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 0;
+      border-bottom: 1px solid #292943;
+      font-size: 12px;
+    }
+
+    .detail-row span {
+      color: #9292ae;
+    }
+
+    .detail-row strong {
+      text-align: right;
+    }
+
+    .timer {
+      padding: 20px;
+      text-align: center;
+      background: #21183a;
+      border: 1px solid #6546a4;
+      border-radius: 10px;
+    }
+
+    .timer span {
+      display: block;
+      color: #c5b5ff;
+      font-size: 11px;
+    }
+
+    .timer strong {
+      display: block;
+      margin-top: 10px;
+      font-size: 27px;
+    }
+
+    .field {
+      margin-bottom: 15px;
+    }
+
+    .field label {
+      display: block;
+      margin-bottom: 8px;
+      color: #aaaac5;
+      font-size: 12px;
+    }
+
+    .field input,
+    .field select,
+    .field textarea {
+      width: 100%;
+      padding: 13px;
+      background: #080817;
+      border: 1px solid #39305f;
+      border-radius: 8px;
+      color: white;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .field textarea {
+      min-height: 95px;
+      resize: vertical;
+    }
+
+    .primary-btn,
+    .secondary-btn,
+    .win-btn,
+    .loss-btn {
+      width: 100%;
+      padding: 14px;
+      margin-top: 9px;
+      border: none;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .primary-btn {
+      background: linear-gradient(135deg, #8b5cf6, #397bff);
+      color: white;
+    }
+
+    .secondary-btn {
+      background: #302451;
+      border: 1px solid #6546a4;
+      color: #e4d9ff;
+    }
+
+    .win-btn {
+      background: #145b3a;
+      border: 1px solid #238957;
+      color: #b8ffda;
+    }
+
+    .loss-btn {
+      background: #55242e;
+      border: 1px solid #a34355;
+      color: #ffd1d8;
+    }
+
+    button:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+    }
+
+    .empty {
+      padding: 24px 12px;
+      text-align: center;
+      color: #aaaac5;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .empty-icon {
+      font-size: 37px;
+      margin-bottom: 10px;
+    }
+
+    .rule-card {
+      padding: 14px;
+      margin-bottom: 12px;
+      background: #080817;
+      border: 1px solid #39305f;
+      border-radius: 9px;
+      font-size: 12px;
+      line-height: 1.7;
+      color: #c5c5dd;
+    }
+
+    .rule-card strong {
+      color: white;
+    }
+
+    .step {
+      display: flex;
+      gap: 11px;
+      align-items: flex-start;
+      margin: 13px 0;
+      color: #c5c5dd;
+      font-size: 12px;
+      line-height: 1.7;
+    }
+
+    .step-number {
+      min-width: 25px;
+      height: 25px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: #302451;
+      color: #d9caff;
+      font-weight: bold;
+    }
+
+    .result-choice {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 15px 0;
+    }
+
+    .result-choice button {
+      margin: 0;
+      min-height: 75px;
+    }
+
+    .result-choice button.selected {
+      outline: 2px solid white;
+      outline-offset: 2px;
+    }
+
+    .upload-box {
+      padding: 18px;
+      text-align: center;
+      background: #080817;
+      border: 1px dashed #6546a4;
+      border-radius: 9px;
+    }
+
+    .upload-box label {
+      display: block;
+      margin-bottom: 12px;
+      color: #d4c5ff;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .upload-box input {
+      width: 100%;
+      color: #aaaac5;
+      font-size: 11px;
+    }
+
+    .preview-image {
+      display: none;
+      max-width: 100%;
+      max-height: 280px;
+      margin: 15px auto 0;
+      border-radius: 8px;
+      border: 1px solid #6546a4;
+    }
+
+    .status-box {
+      padding: 15px;
+      margin-top: 15px;
+      border-radius: 9px;
+      background: #21183a;
+      border: 1px solid #6546a4;
+      color: #e0d5ff;
+      font-size: 12px;
+      line-height: 1.7;
+    }
+
+    .warning-box {
+      padding: 14px;
+      background: #392c17;
+      border: 1px solid #80632b;
+      border-radius: 9px;
+      color: #ffe4a6;
+      font-size: 11px;
+      line-height: 1.7;
+    }
+
+    .success-box {
+      padding: 14px;
+      background: #123625;
+      border: 1px solid #287a50;
+      border-radius: 9px;
+      color: #b9f5d3;
+      font-size: 12px;
+      line-height: 1.7;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .footer {
+      padding: 35px 0 15px;
+      color: #77778f;
+      text-align: center;
+      font-size: 11px;
+    }
+
+    @media(min-width: 650px) {
+      .players {
+        grid-template-columns: 1fr 70px 1fr;
+      }
+    }
+
+    @media(max-width: 420px) {
+      .page {
+        padding: 14px;
+      }
+
+      .hero h1 {
+        font-size: 25px;
+      }
+
+      .result-choice {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .spectator-participants { display:grid; gap:10px; margin:14px 0; }
+    .spectator-player { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:13px; background:#080817; border:1px solid #39305f; border-radius:9px; }
+    .spectator-player strong { font-size:13px; }
+    .spectator-player span { color:#9292ae; font-size:10px; }
+    .spectator-pill { padding:6px 9px; border-radius:20px; font-size:9px; letter-spacing:.4px; }
+    .spectator-pill.enabled { background:#123625; color:#b9f5d3; border:1px solid #287a50; }
+    .spectator-pill.pending { background:#392c17; color:#ffe4a6; border:1px solid #80632b; }
+    .spectator-message { padding:12px; margin-top:12px; background:#21183a; border:1px solid #6546a4; border-radius:9px; color:#e0d5ff; font-size:12px; line-height:1.7; }
+    .spectator-message.error { background:#351b29; border-color:#914b5a; color:#ffc6d0; }
+    .dls-code-card { padding:16px; margin-top:15px; border:1px solid #6546a4; border-radius:10px; background:#080817; text-align:center; }
+    .dls-code-value { display:block; margin:12px 0; color:#d8c5ff; font-size:clamp(25px,7vw,34px); font-weight:900; letter-spacing:3px; overflow-wrap:anywhere; }
+    .dls-code-help { color:#aaaac5; font-size:11px; line-height:1.7; }
+    .dls-coordination-status { padding:13px; margin-top:12px; background:#21183a; border:1px solid #6546a4; border-radius:9px; color:#e0d5ff; font-size:12px; line-height:1.7; }
+    .dls-coordination-status.error { background:#351b29; border-color:#914b5a; color:#ffc6d0; }
+    .dls-readiness { margin:12px 0; color:#c5b5ff; font-size:12px; font-weight:bold; }
+
+    .efootball-room-card{padding:16px;margin-top:15px;border:1px solid #4c4382;border-radius:12px;background:linear-gradient(145deg,#17132d,#0b1020)}
+    .efootball-room-id{display:block;margin:12px 0;padding:17px 10px;border:1px dashed #66549b;border-radius:10px;text-align:center;color:#d8c5ff;font-size:20px;font-weight:900;letter-spacing:2px;overflow-wrap:anywhere}
+    .efootball-room-help{color:#aaaac5;font-size:11px;line-height:1.7}
+    .efootball-lock{display:inline-flex;align-items:center;gap:7px;padding:7px 10px;border-radius:20px;background:#392c17;border:1px solid #80632b;color:#ffe4a6;font-size:10px;font-weight:800}
+    .efootball-lock.ready{background:#123625;border-color:#287a50;color:#b9f5d3}
+
+
+    /* Match Room responsive refinement */
+    .page{width:100%;max-width:760px;margin:0 auto;padding:clamp(14px,4vw,26px);overflow-x:clip}
+    .header{min-width:0;flex-wrap:wrap;padding:10px 0 16px}
+    .brand{min-width:0;font-size:15px;letter-spacing:.2px}
+    .brand-mark{width:42px;height:42px;flex:0 0 42px;border-radius:13px;box-shadow:0 5px 18px #6d4ad455}
+    .back-link{white-space:nowrap;font-size:11px}
+    .hero{display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:flex-start!important;gap:7px!important;padding:25px 0 16px!important;min-height:0!important;text-align:left!important}
+    .hero h1{display:block!important;width:100%!important;max-width:100%!important;margin:0!important;font-size:clamp(26px,7vw,34px)!important;line-height:1.08!important;letter-spacing:-.8px!important}
+    .hero p{display:block!important;width:100%!important;max-width:520px!important;margin:0!important;font-size:13px!important;line-height:1.65!important}
+    .notice{margin:12px 0 20px!important;padding:11px 13px!important;border-radius:12px!important;font-size:11px!important;line-height:1.55!important;background:linear-gradient(120deg,#21183a,#111a31)!important}
+    .section-title{margin:23px 0 12px!important;font-size:15px!important;letter-spacing:.45px!important}
+    .panel{padding:clamp(14px,4vw,20px)!important;margin-bottom:13px!important;border-radius:15px!important;background:linear-gradient(155deg,#12152b,#0d1020)!important;box-shadow:0 8px 24px #0002}
+    .players{grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr)!important;gap:8px!important;margin-top:16px!important}
+    .player{min-width:0;padding:14px 7px!important;border-radius:12px!important}
+    .player strong{font-size:12px!important;line-height:1.35}
+    .player span{overflow-wrap:anywhere}
+    .avatar{width:48px!important;height:48px!important;margin-bottom:9px!important}
+    .versus{font-size:12px!important}
+    .details{margin-top:15px!important}
+    .detail-row{padding:12px 0!important;font-size:12px!important}
+    .timer{position:relative;overflow:hidden;padding:19px 14px!important;margin:14px 0 20px!important;border-radius:16px!important;background:linear-gradient(145deg,#21183a,#111a31)!important;box-shadow:0 8px 25px #0003}
+    .timer:before{content:"";position:absolute;inset:0 0 auto;height:2px;background:linear-gradient(90deg,#8b5cf6,#397bff)}
+    .timer span{font-size:10px!important;font-weight:800!important;letter-spacing:1.6px!important}
+    .timer strong{margin-top:12px!important;font-size:clamp(25px,8vw,32px)!important;line-height:1.2!important;letter-spacing:3px!important;font-variant-numeric:tabular-nums!important;color:#fff!important}
+    .timer p{margin:9px 0 0!important;line-height:1.5!important}
+    .efootball-room-card,.dls-code-card{border-radius:13px!important;padding:14px!important}
+    .efootball-room-id,.dls-code-value{font-variant-numeric:tabular-nums}
+    .primary-btn,.secondary-btn,.win-btn,.loss-btn{min-height:46px;border-radius:11px!important}
+    .footer{padding:26px 0 18px!important}
+    @media(max-width:420px){
+      .page{padding:13px!important}
+      .hero{padding-top:22px!important}
+      .players{grid-template-columns:minmax(0,1fr) 28px minmax(0,1fr)!important;gap:6px!important}
+      .detail-row{font-size:11px!important}
+      .timer strong{letter-spacing:2px!important}
+    }
+    @media(max-width:340px){
+      .brand{font-size:13px}
+      .back-link{font-size:10px}
+      .players{grid-template-columns:1fr!important}
+      .versus{padding:2px}
+    }
+
+  </style>
+</head>
+
+<body>
+  <main class="page">
+
+    <header class="header">
+      <a href="index.html" class="brand">
+        <span class="brand-mark">IA</span>
+        <span>IGEE <strong>ARENA</strong></span>
+      </a>
+
+      <a href="dashboard.html" class="back-link">
+        MY DASHBOARD →
+      </a>
+    </header>
+
+    <section class="hero">
+      <h1>eFOOTBALL MATCH ROOM</h1>
+      <p>
+        Your eFootball challenge has its own room number. IGEE Match Assistant will capture Player A's room number and share it after both stakes are secured.
+      </p>
+    </section>
+
+    <div class="notice"><strong>eFOOTBALL MATCH FLOW:</strong> Player A creates a Friend Match room in eFootball. IGEE Match Assistant reads the room number and shares it with funded Player B. Player B enters that room number in eFootball.</div>
+
+    <h2 class="section-title">ACTIVE MATCH</h2>
+
+    <section class="panel">
+      <div class="empty">
+        <div class="empty-icon">🎮</div>
+        <strong>No active match available</strong>
+        <p>
+          When you accept a challenge and a match is created,
+          its details will appear here.
+        </p>
+        <a href="challenges.html"
+           style="color:#c5a9ff;font-weight:bold;">
+          VIEW CHALLENGES →
+        </a>
+      </div>
+    </section>
+
+    <h2 class="section-title">MATCH PREPARATION</h2>
+
+    <section class="panel">
+      <span class="match-status">WAITING FOR MATCH DATA</span>
+
+      <div class="match-id">
+        Match ID: Not assigned
+      </div>
+
+      <div class="players">
+        <div class="player">
+          <div class="avatar">👤</div>
+          <strong>Your Gaming Name</strong>
+          <span>Your Player ID</span>
+        </div>
+
+        <div class="versus">VS</div>
+
+        <div class="player">
+          <div class="avatar">🎮</div>
+          <strong>Opponent</strong>
+          <span>Opponent Player ID</span>
+        </div>
+      </div>
+
+      <div class="details">
+        <div class="detail-row">
+          <span>Game</span>
+          <strong>Not assigned</strong>
+        </div>
+
+        <div class="detail-row">
+          <span>Game Mode</span>
+          <strong>Not assigned</strong>
+        </div>
+
+        <div class="detail-row">
+          <span>Match Status</span>
+          <strong>Waiting</strong>
+        </div>
+
+        <div class="detail-row">
+          <span>Entry Amount</span>
+          <strong>₦0.00</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="timer">
+      <span>MATCH COUNTDOWN</span>
+      <strong id="matchCountdown">00:00:00</strong>
+      <p style="color:#aaaac5;font-size:11px;">
+        Remaining time until the scheduled match start.
+      </p>
+    </section>
+
+    <h2 class="section-title">READY CONFIRMATION</h2>
+
+    <section class="panel hidden" id="efootballMatchCoordination">
+      <span class="match-status">eFOOTBALL FRIEND MATCH</span>
+      <h2 style="margin:14px 0 8px;">YOUR PRIVATE MATCH</h2>
+      <p class="efootball-room-help">IGEE ARENA will display the room number read from Player A's eFootball screen. Player A can remain inside eFootball while the Match Assistant reads the number.</p>
+      <div class="efootball-room-card">
+        <span id="efootballFundingState" class="efootball-lock">🔒 STAKE CHECK PENDING</span>
+        <strong class="efootball-room-id" id="efootballRoomNumber">ROOM NUMBER LOCKED</strong>
+        <p class="efootball-room-help" id="efootballRoomMessage">The room number stays hidden until the backend confirms both players' stakes are reserved. After funding, it will appear here when AI capture is connected.</p>
+      </div>
+      <p class="efootball-room-help" id="efootballMatchStatus" role="status" aria-live="polite">Checking match status…</p>
+    </section>
+
+
+    <section class="panel" id="spectatorConsent" data-match-type="1v1">
+      <span class="match-status">REQUIRED BEFORE MATCH START</span>
+      <h2 style="margin:15px 0 8px;">ENABLE AI SPECTATOR</h2>
+      <p style="color:#aaaac5;font-size:12px;line-height:1.7;">
+        Every player must individually allow IGEE ARENA AI Spectator. Everyone in this room can see who has approved.
+        The match cannot start until both players have enabled it.
+      </p>
+      <div id="spectatorConsentStatus" class="status-box" role="status" aria-live="polite">Loading match participants…</div>
+      <div id="spectatorParticipants" class="spectator-participants"></div>
+      <button id="allowSpectatorBtn" class="primary-btn" type="button" disabled>ALLOW IGEE AI SPECTATOR</button>
+      <button id="refreshSpectatorBtn" class="secondary-btn" type="button">REFRESH PARTICIPANT STATUS</button>
+      <button id="startNativeSpectatorBtn" class="primary-btn hidden" type="button">START DEVICE AI SPECTATOR</button>
+      <p style="color:#9292ae;font-size:11px;line-height:1.6;margin-bottom:0;">
+        This records your consent only. Actual screen capture and operating-system permission prompts will be connected through the supported device capture app; this web page does not pretend to record other apps.
+      </p>
+    </section>
+
+    <h2 class="section-title">AI SPECTATOR</h2>
+
+    <section class="panel">
+      <span class="match-status">AI-ONLY RESULT VERIFICATION</span>
+      <div class="status-box" style="margin-top:16px;">
+        <strong>IGEE ARENA AI is responsible for your match result.</strong>
+        <p style="margin-bottom:0;">
+          You do not submit a result, choose a winner or upload a screenshot.
+          Once the match starts, the supported capture system will record
+          gameplay, detect scores and send the result securely for backend
+          verification.
+        </p>
+      </div>
+
+      <div class="step">
+        <span class="step-number">1</span>
+        <div><strong>Play your match normally</strong><br>Follow the game's rules. The spectator system will capture gameplay after the required permissions are granted.</div>
+      </div>
+      <div class="step">
+        <span class="step-number">2</span>
+        <div><strong>AI detects the score and winner</strong><br>Score readings and match evidence are checked before a result is accepted.</div>
+      </div>
+      <div class="step">
+        <span class="step-number">3</span>
+        <div><strong>Backend verifies and processes payment</strong><br>Clear, authenticated results can proceed to automatic wallet settlement. Duplicate payments are blocked.</div>
+      </div>
+
+      <div class="warning-box">
+        <strong>Match on hold?</strong>
+        If cheating is suspected, the recording is incomplete or the AI is uncertain,
+        the result is held for administrator review. The AI recording and match
+        records are used for review. Players do not upload result screenshots.
+      </div>
+
+      <div class="status-box">
+        <strong>AI spectator connection</strong>
+        <p style="margin-bottom:0;">
+          The AI capture and verification service is being connected.
+          This screen does not claim that a match is currently being recorded
+          or that a result has been verified.
+        </p>
+      </div>
+    </section>
+
+    <h2 class="section-title">AUTOMATIC MATCH SETTLEMENT</h2>
+    <section class="panel">
+      <div class="step">
+        <span class="step-number">1</span>
+        <div><strong>AI sends the verified result</strong><br>Only an authenticated spectator service can submit the official result.</div>
+      </div>
+      <div class="step">
+        <span class="step-number">2</span>
+        <div><strong>Supabase checks the match</strong><br>It validates the players, match status, evidence, confidence and settlement eligibility.</div>
+      </div>
+      <div class="step">
+        <span class="step-number">3</span>
+        <div><strong>Winner's wallet is credited</strong><br>Eligible matches are settled automatically through a protected, idempotent backend transaction.</div>
+      </div>
+      <div class="rule-card">
+        <strong>Administrator involvement is for exceptions.</strong>
+        Suspected cheating, missing recordings or uncertain results are held for
+        review. Normal verified matches do not require manual admin approval.
+      </div>
+    </section>
+
+    <h2 class="section-title">MATCH REVIEW</h2>
+    <section class="panel">
+      <p style="color:#c5c5dd;font-size:12px;line-height:1.8;">
+        If a match is flagged, IGEE ARENA preserves its AI recording,
+        score readings and verification history for authorized review.
+        Players do not upload result screenshots or manually declare winners.
+      </p>
+      <div class="status-box">
+        <strong>Cheating suspected or result uncertain</strong>
+        <p style="margin-bottom:0;">Your match is on hold for administrator review.</p>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <p>IGEE ARENA — COMPETE WITH SKILL. WIN WITH HONOUR.</p>
+      <p>© <span id="year"></span> IGEE ARENA</p>
+    </footer>
+
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase.js"></script><script src="js/player-access.js"></script>
+  <script src="js/spectator-consent.js"></script>
+  <script src="js/efootball-match-coordination.js"></script>
+  <script src="js/match-room-countdown.js"></script>
+  <script>
+    document.getElementById("year").textContent =
+      new Date().getFullYear();
+  </script>
+
+</body>
+</html>
