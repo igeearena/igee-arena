@@ -20,6 +20,7 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.os.IBinder
 import android.os.Looper
+import android.os.SystemClock
 import android.util.DisplayMetrics
 import android.view.WindowManager
 import androidx.core.app.NotificationCompat
@@ -41,6 +42,13 @@ class SpectatorCaptureService : Service() {
     private var accessToken: String? = null
     private var isStopping = false
     private val roomPublishAttempted = AtomicBoolean(false)
+    private var lastOcrFrameAt = 0L
+    private val ocrFallbackTask = Runnable {
+        if (roomPublishAttempted.compareAndSet(false, true)) {
+            saveUploadStatus("No labelled room details detected in time. Starting match recording.")
+            switchToVideoRecording()
+        }
+    }
     private var captureThread: HandlerThread? = null
     private var captureHandler: Handler? = null
     private val heartbeatHandler = Handler(Looper.getMainLooper())
@@ -155,7 +163,13 @@ class SpectatorCaptureService : Service() {
             imageReader?.setOnImageAvailableListener({ reader ->
                 if (roomPublishAttempted.get() || isStopping) return@setOnImageAvailableListener
                 val frame: Image = reader.acquireLatestImage() ?: return@setOnImageAvailableListener
-                ocr?.scan(frame)
+                val now = SystemClock.elapsedRealtime()
+                if (now - lastOcrFrameAt < 900L) {
+                    frame.close()
+                    return@setOnImageAvailableListener
+                }
+                lastOcrFrameAt = now
+                ocr?.scan(frame) ?: frame.close()
             }, captureHandler)
 
             virtualDisplay = projection?.createVirtualDisplay(
@@ -163,6 +177,7 @@ class SpectatorCaptureService : Service() {
                 DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, imageReader!!.surface, null, captureHandler
             )
             heartbeatHandler.post(heartbeatTask)
+            heartbeatHandler.postDelayed(ocrFallbackTask, 180_000L)
             Thread { sendIngestEvent(sessionId, token, JSONObject().put("event_type", "session_started")) }.start()
         } catch (e: Exception) {
             getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
@@ -173,6 +188,7 @@ class SpectatorCaptureService : Service() {
 
     private fun switchToVideoRecording() {
         if (isStopping) return
+        heartbeatHandler.removeCallbacks(ocrFallbackTask)
         try {
             val media = recorder ?: return
             val display = virtualDisplay ?: return
@@ -212,6 +228,7 @@ class SpectatorCaptureService : Service() {
         if (isStopping) return
         isStopping = true
         heartbeatHandler.removeCallbacks(heartbeatTask)
+        heartbeatHandler.removeCallbacks(ocrFallbackTask)
         try { imageReader?.setOnImageAvailableListener(null, null) } catch (_: Exception) {}
         try { virtualDisplay?.release() } catch (_: Exception) {}
         virtualDisplay = null
