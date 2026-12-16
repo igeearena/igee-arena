@@ -221,22 +221,55 @@ class SpectatorCaptureService : Service() {
             outputFile = File(directory, "local-test-${System.currentTimeMillis()}.mp4")
             getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
                 .putString(KEY_LAST_RECORDING, outputFile!!.absolutePath).apply()
-            val media = if (Build.VERSION.SDK_INT >= 31) MediaRecorder(this) else MediaRecorder()
-            recorder = media
-            media.setVideoSource(MediaRecorder.VideoSource.SURFACE)
-            media.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
-            media.setOutputFile(outputFile!!.absolutePath)
-            media.setVideoEncoder(MediaRecorder.VideoEncoder.H264)
-            media.setVideoSize(width, height)
-            media.setVideoFrameRate(20)
-            media.setVideoEncodingBitRate(2_500_000)
-            media.prepare()
+            // Exercise the exact shared encoder + OCR pipeline used by live matches,
+            // but keep this test local: no match association and no upload.
+            synchronized(encoderLock) {
+                frameEncoder = SpectatorFrameEncoder(outputFile!!, width, height).also { it.start() }
+            }
+            captureThread = HandlerThread("IGEE-Local-Frame-Test").apply { start() }
+            captureHandler = Handler(captureThread!!.looper)
+            imageReader = ImageReader.newInstance(width, height, ImageFormat.YUV_420_888, 2)
+            ocr = EfootballRoomOcr(
+                onResult = { details ->
+                    if (details != null) {
+                        saveUploadStatus("Local OCR detected room label: ${details.roomNumber}. Recording continues; nothing was uploaded.")
+                    }
+                },
+                onError = { error ->
+                    saveUploadStatus("Local OCR warning: ${error.message ?: "recognition failed"}")
+                }
+            )
+            imageReader?.setOnImageAvailableListener({ reader ->
+                if (isStopping) return@setOnImageAvailableListener
+                val frame = reader.acquireLatestImage() ?: return@setOnImageAvailableListener
+                try {
+                    synchronized(encoderLock) { frameEncoder?.encode(frame) }
+                    val now = SystemClock.elapsedRealtime()
+                    val shouldRunOcr = now - lastOcrFrameAt >= 900L &&
+                        isOcrProcessing.compareAndSet(false, true)
+                    if (shouldRunOcr) {
+                        lastOcrFrameAt = now
+                        val task = ocr?.scan(frame)
+                        if (task == null) {
+                            frame.close()
+                            isOcrProcessing.set(false)
+                        } else {
+                            task.addOnCompleteListener { isOcrProcessing.set(false) }
+                        }
+                    } else {
+                        frame.close()
+                    }
+                } catch (e: Exception) {
+                    try { frame.close() } catch (_: Exception) {}
+                    saveUploadStatus("Local shared-frame test failed: ${e.message ?: "unknown error"}")
+                    stopCapture()
+                }
+            }, captureHandler)
             virtualDisplay = projection?.createVirtualDisplay(
                 "IGEE-AI-Spectator-Local-Test", width, height, density,
-                DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, media.surface, null, null
+                DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, imageReader!!.surface, null, captureHandler
             )
-            media.start()
-            saveUploadStatus("Local-only screen capture test is recording. No match link or upload is used.")
+            saveUploadStatus("Local test active: MP4 recording and OCR running together. No match link or upload is used.")
         } catch (e: Exception) {
             saveUploadStatus("Local test capture failed: ${e.message ?: "unknown error"}")
             stopCapture()
