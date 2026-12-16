@@ -129,11 +129,13 @@ class SpectatorFrameEncoder(
         val encoder = codec ?: return
         val info = MediaCodec.BufferInfo()
         var sawEnd = false
+        var idlePolls = 0
         while (true) {
             val outputIndex = encoder.dequeueOutputBuffer(info, if (endOfStream) 10_000L else 0L)
             when {
                 outputIndex == MediaCodec.INFO_TRY_AGAIN_LATER -> {
-                    if (!endOfStream || sawEnd) return
+                    idlePolls += 1
+                    if (!endOfStream || sawEnd || idlePolls >= 200) return
                 }
                 outputIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
                     check(!muxerStarted) { "Encoder output format changed more than once" }
@@ -142,6 +144,7 @@ class SpectatorFrameEncoder(
                     muxerStarted = true
                 }
                 outputIndex >= 0 -> {
+                    idlePolls = 0
                     val encoded = encoder.getOutputBuffer(outputIndex)
                     if (encoded != null && info.size > 0 && muxerStarted &&
                         info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0) {
@@ -163,14 +166,22 @@ class SpectatorFrameEncoder(
         val encoder = codec
         if (encoder != null) {
             try {
-                val inputIndex = encoder.dequeueInputBuffer(10_000L)
-                if (inputIndex >= 0) {
-                    encoder.queueInputBuffer(
-                        inputIndex, 0, 0, lastPresentationTimeUs + 1L,
-                        MediaCodec.BUFFER_FLAG_END_OF_STREAM
-                    )
+                var eosQueued = false
+                repeat(10) {
+                    if (!eosQueued) {
+                        val inputIndex = encoder.dequeueInputBuffer(10_000L)
+                        if (inputIndex >= 0) {
+                            encoder.queueInputBuffer(
+                                inputIndex, 0, 0, lastPresentationTimeUs + 1L,
+                                MediaCodec.BUFFER_FLAG_END_OF_STREAM
+                            )
+                            eosQueued = true
+                        } else {
+                            drainEncoder(false)
+                        }
+                    }
                 }
-                drainEncoder(true)
+                if (eosQueued) drainEncoder(true)
             } finally {
                 try { encoder.stop() } catch (_: Exception) {}
                 try { encoder.release() } catch (_: Exception) {}
