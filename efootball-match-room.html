@@ -622,6 +622,15 @@
           <strong class="efootball-room-id" id="efootballRoomPassword" style="font-size:16px">—</strong>
         </div>
         <button id="copyEfootballRoomDetails" type="button" disabled style="width:100%;margin-top:10px;padding:12px;border:0;border-radius:10px;background:linear-gradient(100deg,#8756ee,#397bff);color:white;font-weight:900">COPY MATCH DETAILS</button>
+        <div id="efootballPublishPanel" hidden style="margin-top:18px;padding-top:15px;border-top:1px solid #39305f">
+          <strong style="display:block;margin-bottom:8px;font-size:13px">PLAYER A — SHARE ROOM DETAILS</strong>
+          <p class="efootball-room-help">Temporary test method: after creating the room in eFootball, enter its room number here. Automatic screen recognition is a separate feature still being built.</p>
+          <label for="efootballRoomInput" class="efootball-room-help" style="display:block;margin:10px 0 6px">eFootball room number</label>
+          <input id="efootballRoomInput" type="text" maxlength="32" autocomplete="off" placeholder="Enter room number" style="width:100%;padding:13px;border:1px solid #39305f;border-radius:9px;background:#080817;color:white">
+          <label for="efootballPasswordInput" class="efootball-room-help" style="display:block;margin:10px 0 6px">Room password (if required)</label>
+          <input id="efootballPasswordInput" type="text" maxlength="64" autocomplete="off" placeholder="Enter room password if set" style="width:100%;padding:13px;border:1px solid #39305f;border-radius:9px;background:#080817;color:white">
+          <button id="publishEfootballRoom" type="button" style="width:100%;margin-top:10px;padding:13px;border:0;border-radius:10px;background:linear-gradient(100deg,#8756ee,#397bff);color:white;font-weight:900">SHARE ROOM WITH FUNDED OPPONENT</button>
+        </div>
         <p class="efootball-room-help" id="efootballRoomMessage">The room number stays hidden until the backend confirms both players' stakes are reserved. After funding, it will appear here when AI capture is connected.</p>
       </div>
       <p class="efootball-room-help" id="efootballMatchStatus" role="status" aria-live="polite">Checking match status…</p>
@@ -735,6 +744,48 @@
   <script src="js/spectator-consent.js"></script>
   <script src="js/efootball-match-coordination.js"></script>
   <script src="js/match-room-countdown.js"></script>
+  <script>
+  (function(){
+    const client=window.igeeSupabase;
+    const params=new URLSearchParams(location.search);
+    const matchId=params.get("match_id")||params.get("id");
+    const panel=document.getElementById("efootballPublishPanel");
+    const numberInput=document.getElementById("efootballRoomInput");
+    const passwordInput=document.getElementById("efootballPasswordInput");
+    const publish=document.getElementById("publishEfootballRoom");
+    const status=document.getElementById("efootballMatchStatus");
+    if(!client||!panel||!publish||!matchId)return;
+    let busy=false;
+    async function checkPublisher(){
+      const {data:auth}=await client.auth.getUser();
+      if(!auth.user)return;
+      const {data,error}=await client.from("arena_matches")
+        .select("player_one_id,game_name,funding_status,match_status")
+        .eq("id",matchId).maybeSingle();
+      if(error||!data)return;
+      const game=String(data.game_name||"").toLowerCase();
+      panel.hidden=!(data.player_one_id===auth.user.id&&game.includes("efootball")&&data.funding_status==="reserved"&&data.match_status==="scheduled");
+    }
+    publish.addEventListener("click",async function(){
+      if(busy)return;
+      const room=numberInput.value.trim();
+      const password=passwordInput.value.trim();
+      if(room.length<4){status.textContent="Enter the room number shown in eFootball.";return}
+      busy=true;publish.disabled=true;publish.textContent="SHARING SECURELY…";
+      try{
+        const {data,error}=await client.rpc("publish_efootball_room_details",{
+          p_match_id:matchId,p_room_number:room,p_room_password:password||null
+        });
+        if(error)throw error;
+        status.textContent="Room details shared securely. Your funded opponent has been notified.";
+        numberInput.value="";passwordInput.value="";
+        window.dispatchEvent(new Event("igee-efootball-room-published"));
+      }catch(e){status.textContent=e.message||"Could not share room details."}
+      finally{busy=false;publish.disabled=false;publish.textContent="SHARE ROOM WITH FUNDED OPPONENT"}
+    });
+    checkPublisher().catch(()=>{});
+  })();
+  </script>
   <script>
     document.getElementById("year").textContent =
       new Date().getFullYear();
