@@ -75,10 +75,9 @@ class SpectatorFrameEncoder(
         try {
             copyYuv420(source, inputImage)
             val pts = nextPts(source.timestamp)
-            inputImage.close()
+            // MediaCodec owns this input Image; queueing the associated buffer releases it.
             encoder.queueInputBuffer(inputIndex, 0, width * height * 3 / 2, pts, 0)
         } catch (error: Exception) {
-            try { inputImage.close() } catch (_: Exception) {}
             try { encoder.queueInputBuffer(inputIndex, 0, 0, nextPts(source.timestamp), 0) } catch (_: Exception) {}
             throw error
         }
