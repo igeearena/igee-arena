@@ -74,6 +74,7 @@ class SpectatorCaptureService : Service() {
         when (intent?.action) {
             ACTION_STOP -> stopCapture()
             ACTION_START -> startCapture(intent)
+            ACTION_START_LOCAL_TEST -> startLocalTestCapture(intent)
         }
         return START_NOT_STICKY
     }
@@ -193,6 +194,59 @@ class SpectatorCaptureService : Service() {
         } catch (e: Exception) {
             getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
                 .putString(KEY_UPLOAD_STATUS, "Capture failed: ${e.message ?: "unknown error"}").apply()
+            stopCapture()
+        }
+    }
+
+
+    private fun startLocalTestCapture(intent: Intent) {
+        if (projection != null || isStopping) return
+        createNotificationChannel()
+        val notification = buildNotification()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
+        } else {
+            startForeground(NOTIFICATION_ID, notification)
+        }
+        val resultCode = intent.getIntExtra(EXTRA_RESULT_CODE, 0)
+        @Suppress("DEPRECATION")
+        val resultData = if (Build.VERSION.SDK_INT >= 33) {
+            intent.getParcelableExtra(EXTRA_RESULT_DATA, Intent::class.java)
+        } else {
+            intent.getParcelableExtra(EXTRA_RESULT_DATA)
+        } ?: run { stopCapture(); return }
+        try {
+            val manager = getSystemService(MediaProjectionManager::class.java)
+            projection = manager.getMediaProjection(resultCode, resultData)
+            projection?.registerCallback(projectionCallback, Handler(Looper.getMainLooper()))
+            val metrics = DisplayMetrics()
+            @Suppress("DEPRECATION")
+            (getSystemService(WINDOW_SERVICE) as WindowManager).defaultDisplay.getRealMetrics(metrics)
+            val width = ((metrics.widthPixels / 2).coerceAtLeast(480) / 2) * 2
+            val height = ((metrics.heightPixels / 2).coerceAtLeast(480) / 2) * 2
+            val density = metrics.densityDpi
+            val directory = File(filesDir, "spectator-recordings").apply { mkdirs() }
+            outputFile = File(directory, "local-test-${System.currentTimeMillis()}.mp4")
+            getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+                .putString(KEY_LAST_RECORDING, outputFile!!.absolutePath).apply()
+            val media = if (Build.VERSION.SDK_INT >= 31) MediaRecorder(this) else MediaRecorder()
+            recorder = media
+            media.setVideoSource(MediaRecorder.VideoSource.SURFACE)
+            media.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+            media.setOutputFile(outputFile!!.absolutePath)
+            media.setVideoEncoder(MediaRecorder.VideoEncoder.H264)
+            media.setVideoSize(width, height)
+            media.setVideoFrameRate(20)
+            media.setVideoEncodingBitRate(2_500_000)
+            media.prepare()
+            virtualDisplay = projection?.createVirtualDisplay(
+                "IGEE-AI-Spectator-Local-Test", width, height, density,
+                DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, media.surface, null, null
+            )
+            media.start()
+            saveUploadStatus("Local-only screen capture test is recording. No match link or upload is used.")
+        } catch (e: Exception) {
+            saveUploadStatus("Local test capture failed: ${e.message ?: "unknown error"}")
             stopCapture()
         }
     }
@@ -364,6 +418,7 @@ class SpectatorCaptureService : Service() {
 
     companion object {
         const val ACTION_START = "com.igeearena.app.START_CAPTURE"
+        const val ACTION_START_LOCAL_TEST = "com.igeearena.app.START_LOCAL_TEST_CAPTURE"
         const val ACTION_STOP = "com.igeearena.app.STOP_CAPTURE"
         const val EXTRA_RESULT_CODE = "capture_result_code"
         const val EXTRA_RESULT_DATA = "capture_result_data"
