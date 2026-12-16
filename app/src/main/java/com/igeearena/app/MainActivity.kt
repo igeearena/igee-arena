@@ -1,6 +1,7 @@
 package com.igeearena.app
 
 import android.content.Intent
+import android.graphics.BitmapFactory
 import android.media.projection.MediaProjectionManager
 import android.net.Uri
 import android.os.Bundle
@@ -18,6 +19,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import org.json.JSONObject
 import org.json.JSONTokener
 import java.io.BufferedReader
@@ -35,6 +39,35 @@ class MainActivity : ComponentActivity() {
     private var pendingMatchId: String? = null
     private var pendingAccessToken: String? = null
     private var pendingLocalTestCapture = false
+    private val roomTextRecognizer by lazy { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
+
+    private val roomImagePicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri == null) {
+            status.text = "No screenshot selected."
+        } else {
+            status.text = "Reading screenshot text…"
+            try {
+                val bitmap = contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+                if (bitmap == null) {
+                    status.text = "Could not open that image. Please choose a clear screenshot."
+                } else {
+                    roomTextRecognizer.process(InputImage.fromBitmap(bitmap, 0))
+                        .addOnSuccessListener { result ->
+                            val details = EfootballRoomTextParser.parse(result.text)
+                            status.text = if (details != null) {
+                                "OCR TEST SUCCESS\\nRoom number: ${details.roomNumber}\\nPassword: ${details.password ?: "Not detected"}\\n\\nThis is a screenshot-only test; nothing was published."
+                            } else {
+                                "Screenshot scanned, but no clearly labelled room number was detected.\\n\\nRecognized text:\\n${result.text.take(900)}"
+                            }
+                        }
+                        .addOnFailureListener { error -> status.text = "OCR test failed: ${error.message ?: "recognition error"}" }
+                        .addOnCompleteListener { bitmap.recycle() }
+                }
+            } catch (error: Exception) {
+                status.text = "Could not scan screenshot: ${error.message ?: "image error"}"
+            }
+        }
+    }
 
     private val capturePermission = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -100,6 +133,13 @@ class MainActivity : ComponentActivity() {
                 capturePermission.launch(manager.createScreenCaptureIntent())
             }
         }
+        val testOcr = Button(this).apply {
+            text = "TEST ROOM NUMBER OCR (CHOOSE SCREENSHOT)"
+            setOnClickListener {
+                status.text = "Choose a screenshot showing a clearly labelled room number and optional password."
+                roomImagePicker.launch("image/*")
+            }
+        }
         val stop = Button(this).apply {
             text = "EMERGENCY STOP CAPTURE"
             setOnClickListener {
@@ -160,6 +200,7 @@ class MainActivity : ComponentActivity() {
         root.addView(status)
         root.addView(findMatch)
         root.addView(testCapture)
+        root.addView(testOcr)
         root.addView(stop)
         root.addView(play)
         root.addView(preview, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 160))
@@ -247,6 +288,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         web.destroy()
+        roomTextRecognizer.close()
         network.shutdown()
         super.onDestroy()
     }
