@@ -32,6 +32,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var web: WebView
     private val network = Executors.newSingleThreadExecutor()
     private var pendingSessionId: String? = null
+    private var pendingMatchId: String? = null
     private var pendingAccessToken: String? = null
 
     private val capturePermission = registerForActivityResult(
@@ -44,6 +45,7 @@ class MainActivity : ComponentActivity() {
                 putExtra(SpectatorCaptureService.EXTRA_RESULT_CODE, result.resultCode)
                 putExtra(SpectatorCaptureService.EXTRA_RESULT_DATA, result.data)
                 putExtra(SpectatorCaptureService.EXTRA_SESSION_ID, sessionId)
+                putExtra(SpectatorCaptureService.EXTRA_MATCH_ID, pendingMatchId)
                 putExtra(SpectatorCaptureService.EXTRA_ACCESS_TOKEN, pendingAccessToken)
             }
             ContextCompat.startForegroundService(this, service)
@@ -52,6 +54,7 @@ class MainActivity : ComponentActivity() {
             status.text = "Screen capture was not approved. No recording was started."
         }
         pendingSessionId = null
+        pendingMatchId = null
         pendingAccessToken = null
     }
 
@@ -183,6 +186,7 @@ class MainActivity : ComponentActivity() {
                 val playerId = json.getString("player_id")
                 runOnUiThread {
                     pendingSessionId = sessionId
+                    pendingMatchId = matchId
                     pendingAccessToken = accessToken
                     getSharedPreferences(SpectatorCaptureService.PREFERENCES, MODE_PRIVATE).edit()
                         .putString(SpectatorCaptureService.KEY_PLAYER_ID, playerId).apply()
