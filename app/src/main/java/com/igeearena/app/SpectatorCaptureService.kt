@@ -33,6 +33,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 class SpectatorCaptureService : Service() {
     private var projection: MediaProjection? = null
     private var recorder: MediaRecorder? = null
+    private var frameEncoder: SpectatorFrameEncoder? = null
+    private val encoderLock = Any()
     private var virtualDisplay: VirtualDisplay? = null
     private var imageReader: ImageReader? = null
     private var ocr: EfootballRoomOcr? = null
@@ -44,12 +46,6 @@ class SpectatorCaptureService : Service() {
     private val roomPublishAttempted = AtomicBoolean(false)
     private val isOcrProcessing = AtomicBoolean(false)
     private var lastOcrFrameAt = 0L
-    private val ocrFallbackTask = Runnable {
-        if (roomPublishAttempted.compareAndSet(false, true)) {
-            saveUploadStatus("No labelled room details detected in time. Starting match recording.")
-            switchToVideoRecording()
-        }
-    }
     private var captureThread: HandlerThread? = null
     private var captureHandler: Handler? = null
     private val heartbeatHandler = Handler(Looper.getMainLooper())
@@ -124,19 +120,11 @@ class SpectatorCaptureService : Service() {
             getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
                 .putString(KEY_LAST_RECORDING, outputFile!!.absolutePath).apply()
 
-            // Prepare the video recorder first. OCR receives frames initially; once a labelled
-            // room number is published (or OCR is unavailable), the same virtual display is
-            // switched to the recorder surface. This avoids creating a second MediaProjection display.
-            val media = if (Build.VERSION.SDK_INT >= 31) MediaRecorder(this) else MediaRecorder()
-            recorder = media
-            media.setVideoSource(MediaRecorder.VideoSource.SURFACE)
-            media.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
-            media.setOutputFile(outputFile!!.absolutePath)
-            media.setVideoEncoder(MediaRecorder.VideoEncoder.H264)
-            media.setVideoSize(width, height)
-            media.setVideoFrameRate(20)
-            media.setVideoEncodingBitRate(2_500_000)
-            media.prepare()
+            // One MediaProjection output feeds ImageReader. Each frame is encoded to MP4
+            // and selected frames are also passed to ML Kit OCR; no surface switching occurs.
+            synchronized(encoderLock) {
+                frameEncoder = SpectatorFrameEncoder(outputFile!!, width, height).also { it.start() }
+            }
 
             captureThread = HandlerThread("IGEE-OCR-Capture").apply { start() }
             captureHandler = Handler(captureThread!!.looper)
@@ -150,37 +138,41 @@ class SpectatorCaptureService : Service() {
                             Thread {
                                 val result = EfootballRoomPublisher.publish(currentMatch, details, currentToken)
                                 saveUploadStatus(
-                                    if (result.isSuccess) "eFootball room details detected and securely published."
-                                    else "Room text detected; publishing was rejected or failed. Match recording continues."
+                                    if (result.isSuccess) "Room details detected and published. Match recording and live OCR continue."
+                                    else "Room text detected; publishing was rejected or failed. Match recording and live OCR continue."
                                 )
-                                switchToVideoRecording()
                             }.start()
-                        } else {
-                            switchToVideoRecording()
                         }
                     }
                 },
                 onError = { }
             )
             imageReader?.setOnImageAvailableListener({ reader ->
-                if (roomPublishAttempted.get() || isStopping) return@setOnImageAvailableListener
+                if (isStopping) return@setOnImageAvailableListener
                 val frame: Image = reader.acquireLatestImage() ?: return@setOnImageAvailableListener
-                val now = SystemClock.elapsedRealtime()
-                if (now - lastOcrFrameAt < 900L) {
-                    frame.close()
-                    return@setOnImageAvailableListener
-                }
-                lastOcrFrameAt = now
-                if (!isOcrProcessing.compareAndSet(false, true)) {
-                    frame.close()
-                    return@setOnImageAvailableListener
-                }
-                val task = ocr?.scan(frame)
-                if (task == null) {
-                    frame.close()
-                    isOcrProcessing.set(false)
-                } else {
-                    task.addOnCompleteListener { isOcrProcessing.set(false) }
+                try {
+                    synchronized(encoderLock) {
+                        frameEncoder?.encode(frame)
+                    }
+                    val now = SystemClock.elapsedRealtime()
+                    val shouldRunOcr = now - lastOcrFrameAt >= 900L &&
+                        isOcrProcessing.compareAndSet(false, true)
+                    if (shouldRunOcr) {
+                        lastOcrFrameAt = now
+                        val task = ocr?.scan(frame)
+                        if (task == null) {
+                            frame.close()
+                            isOcrProcessing.set(false)
+                        } else {
+                            task.addOnCompleteListener { isOcrProcessing.set(false) }
+                        }
+                    } else {
+                        frame.close()
+                    }
+                } catch (e: Exception) {
+                    try { frame.close() } catch (_: Exception) {}
+                    saveUploadStatus("Live capture pipeline failed: ${e.message ?: "unknown error"}")
+                    stopCapture()
                 }
             }, captureHandler)
 
@@ -189,7 +181,7 @@ class SpectatorCaptureService : Service() {
                 DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, imageReader!!.surface, null, captureHandler
             )
             heartbeatHandler.post(heartbeatTask)
-            heartbeatHandler.postDelayed(ocrFallbackTask, 180_000L)
+            saveUploadStatus("Live recording and continuous OCR are active.")
             Thread { sendIngestEvent(sessionId, token, JSONObject().put("event_type", "session_started")) }.start()
         } catch (e: Exception) {
             getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
@@ -251,52 +243,19 @@ class SpectatorCaptureService : Service() {
         }
     }
 
-    private fun switchToVideoRecording() {
-        if (isStopping) return
-        heartbeatHandler.removeCallbacks(ocrFallbackTask)
-        try {
-            val media = recorder ?: return
-            val display = virtualDisplay ?: return
-            captureHandler?.post {
-                try {
-                    imageReader?.setOnImageAvailableListener(null, null)
-                    display.setSurface(media.surface)
-                    media.start()
-                    ocr?.close()
-                    ocr = null
-                    imageReader?.close()
-                    imageReader = null
-                    captureThread?.quitSafely()
-                    captureThread = null
-                    captureHandler = null
-                    saveUploadStatus("Match video recording is active.")
-                } catch (e: Exception) {
-                    saveUploadStatus("Video recording could not start: ${e.message ?: "unknown error"}")
-                    stopCapture()
-                }
-            } ?: run {
-                display.setSurface(media.surface)
-                media.start()
-                ocr?.close()
-                ocr = null
-                imageReader?.close()
-                imageReader = null
-                saveUploadStatus("Match video recording is active.")
-            }
-        } catch (e: Exception) {
-            saveUploadStatus("Could not switch to video recording: ${e.message ?: "unknown error"}")
-            stopCapture()
-        }
-    }
-
     private fun stopCapture() {
         if (isStopping) return
         isStopping = true
         heartbeatHandler.removeCallbacks(heartbeatTask)
-        heartbeatHandler.removeCallbacks(ocrFallbackTask)
         try { imageReader?.setOnImageAvailableListener(null, null) } catch (_: Exception) {}
         try { virtualDisplay?.release() } catch (_: Exception) {}
         virtualDisplay = null
+        synchronized(encoderLock) {
+            try { frameEncoder?.finish() } catch (e: Exception) {
+                saveUploadStatus("Recording finalization warning: ${e.message ?: "unknown error"}")
+            }
+            frameEncoder = null
+        }
         try { recorder?.stop() } catch (_: Exception) {}
         try { recorder?.reset() } catch (_: Exception) {}
         try { recorder?.release() } catch (_: Exception) {}
