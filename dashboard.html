@@ -490,6 +490,19 @@
   .arena-filter-button{background:transparent;cursor:pointer;font-family:inherit}
   @media(max-width:390px){.arena-challenge-card{padding:10px;gap:6px}.arena-avatar{width:32px;height:32px;flex-basis:32px}.arena-player{gap:4px}.arena-player-name{font-size:9px}.arena-vs{width:28px;height:28px;font-size:9px}.arena-duel-row{grid-template-columns:minmax(0,1fr) 26px minmax(0,1fr);gap:4px}.arena-player-slot{gap:4px}.arena-player-slot .arena-avatar{width:30px;height:30px;flex-basis:30px}.arena-player-name{font-size:9px}.arena-players-count{font-size:8px;padding:3px 5px}.arena-prize{gap:10px}.arena-join{padding:9px 8px;font-size:9px}.arena-prize strong{font-size:10px}.arena-prize em{font-size:9px}}
 
+
+  /* Compact, polished Active Games cards */
+  .arena-games-grid{gap:9px}
+  .arena-game-card{border-radius:14px;background:linear-gradient(145deg,#111a31,#0a1020);box-shadow:0 5px 16px #0005;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+  .arena-game-card:active{transform:scale(.985)}
+  .arena-game-card .game-art{height:86px;padding:10px 11px;background-size:cover}
+  .arena-game-card .game-art span{font-size:17px;letter-spacing:-.45px;line-height:1.05}
+  .arena-game-card .game-art b{font-size:8px;letter-spacing:1.7px;margin-top:4px}
+  .arena-game-card>strong{min-height:34px;padding:8px 5px;font-size:10px;letter-spacing:.1px}
+  .arena-game-card .game-art:before{background:radial-gradient(circle at 78% 20%,#8b9fff55,transparent 38%),linear-gradient(135deg,#ffffff08,transparent 55%,#8b5cf633)}
+  @media(min-width:700px){.arena-game-card .game-art{height:138px;padding:14px}.arena-game-card .game-art span{font-size:23px}.arena-game-card>strong{font-size:12px;min-height:38px}}
+  @media(max-width:380px){.arena-game-card .game-art{height:76px;padding:9px}.arena-game-card .game-art span{font-size:15px}.arena-game-card>strong{font-size:9px;min-height:32px}}
+
 </style>
 </head>
 
