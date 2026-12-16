@@ -74,6 +74,13 @@ class MainActivity : ComponentActivity() {
             textSize = 13f
             setPadding(0, 8, 0, 8)
         }
+        val findMatch = Button(this).apply {
+            text = "FIND MY MATCH & START AI SPECTATOR"
+            setOnClickListener {
+                web.loadUrl("https://igeearena.github.io/igee-arena/my-matches.html")
+                status.text = "Choose one of your matches, open its match room, then enable AI Spectator after all players are ready."
+            }
+        }
         val stop = Button(this).apply {
             text = "EMERGENCY STOP CAPTURE"
             setOnClickListener {
@@ -132,6 +139,7 @@ class MainActivity : ComponentActivity() {
         web.loadUrl("https://igeearena.github.io/igee-arena/")
         root.addView(heading)
         root.addView(status)
+        root.addView(findMatch)
         root.addView(stop)
         root.addView(play)
         root.addView(preview, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 160))
