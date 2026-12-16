@@ -459,6 +459,12 @@
     .dls-coordination-status.error { background:#351b29; border-color:#914b5a; color:#ffc6d0; }
     .dls-readiness { margin:12px 0; color:#c5b5ff; font-size:12px; font-weight:bold; }
 
+    .efootball-room-card{padding:16px;margin-top:15px;border:1px solid #4c4382;border-radius:12px;background:linear-gradient(145deg,#17132d,#0b1020)}
+    .efootball-room-id{display:block;margin:12px 0;padding:17px 10px;border:1px dashed #66549b;border-radius:10px;text-align:center;color:#d8c5ff;font-size:20px;font-weight:900;letter-spacing:2px;overflow-wrap:anywhere}
+    .efootball-room-help{color:#aaaac5;font-size:11px;line-height:1.7}
+    .efootball-lock{display:inline-flex;align-items:center;gap:7px;padding:7px 10px;border-radius:20px;background:#392c17;border:1px solid #80632b;color:#ffe4a6;font-size:10px;font-weight:800}
+    .efootball-lock.ready{background:#123625;border-color:#287a50;color:#b9f5d3}
+
   </style>
 </head>
 
@@ -485,11 +491,8 @@
     </section>
 
     <div class="notice">
-      <strong>DLS matchmaking connection:</strong>
-      IGEE ARENA now supports secure DLS Friend Match code allocation,
-      player readiness and opponent notifications for eligible scheduled
-      1v1 matches. AI score detection, recording upload and wallet settlement
-      are still under development.
+      <strong>IGEE ARENA matchmaking:</strong>
+      DLS Friend Match coordination is available. eFootball room assistance is being prepared: the room number must be read from Player A's game screen and shared only after both players' stakes are secured. Automatic room-number recognition is not connected yet.
     </div>
 
     <h2 class="section-title">ACTIVE MATCH</h2>
@@ -566,6 +569,18 @@
     </section>
 
     <h2 class="section-title">READY CONFIRMATION</h2>
+
+    <section class="panel hidden" id="efootballMatchCoordination">
+      <span class="match-status">eFOOTBALL FRIEND MATCH</span>
+      <h2 style="margin:14px 0 8px;">YOUR PRIVATE MATCH</h2>
+      <p class="efootball-room-help">IGEE ARENA will display the room number read from Player A's eFootball screen. Player A can remain inside eFootball while the Match Assistant reads the number.</p>
+      <div class="efootball-room-card">
+        <span id="efootballFundingState" class="efootball-lock">🔒 STAKE CHECK PENDING</span>
+        <strong class="efootball-room-id" id="efootballRoomNumber">ROOM NUMBER LOCKED</strong>
+        <p class="efootball-room-help" id="efootballRoomMessage">The room number stays hidden until the backend confirms both players' stakes are reserved. After funding, it will appear here when AI capture is connected.</p>
+      </div>
+      <p class="efootball-room-help" id="efootballMatchStatus" role="status" aria-live="polite">Checking match status…</p>
+    </section>
 
     <section class="panel" id="dlsMatchCoordination">
       <span class="match-status">DLS FRIEND MATCH</span>
@@ -696,6 +711,7 @@
   <script src="js/supabase.js"></script><script src="js/player-access.js"></script>
   <script src="js/spectator-consent.js"></script>
   <script src="js/dls-match-coordination.js"></script>
+  <script src="js/efootball-match-coordination.js"></script>
   <script>
     document.getElementById("year").textContent =
       new Date().getFullYear();
