@@ -1,14 +1,14 @@
 package com.igeearena.app
 
-import android.graphics.Bitmap
+import android.media.Image
 import com.google.android.gms.tasks.Task
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 
 /**
- * Turns a captured Android frame into explicitly-labelled eFootball room details.
- * The caller owns the bitmap and must keep it valid until the task completes.
+ * Reads a frame directly from MediaProjection's ImageReader without converting/copying it.
+ * The image is closed after ML Kit has finished processing it.
  */
 class EfootballRoomOcr(
     private val onResult: (EfootballRoomDetails?) -> Unit,
@@ -16,15 +16,14 @@ class EfootballRoomOcr(
 ) {
     private val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
 
-    fun scan(bitmap: Bitmap): Task<*> {
-        val image = InputImage.fromBitmap(bitmap, 0)
-        return recognizer.process(image)
+    fun scan(image: Image): Task<*> {
+        val input = InputImage.fromMediaImage(image, 0)
+        return recognizer.process(input)
             .addOnSuccessListener { text ->
                 onResult(EfootballRoomTextParser.parse(text.text))
             }
-            .addOnFailureListener { error ->
-                onError(error)
-            }
+            .addOnFailureListener { error -> onError(error) }
+            .addOnCompleteListener { image.close() }
     }
 
     fun close() {
