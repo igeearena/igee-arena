@@ -232,11 +232,13 @@ class SpectatorCaptureService : Service() {
             ocr = EfootballRoomOcr(
                 onResult = { details ->
                     if (details != null) {
-                        saveUploadStatus("Local OCR detected room label: ${details.roomNumber}. Recording continues; nothing was uploaded.")
+                        saveUploadStatus("OCR ACTIVE ✓ Room number detected: ${details.roomNumber}. Recording continues; nothing was uploaded.")
+                    } else {
+                        saveUploadStatus("OCR ACTIVE ✓ Screen text scanned successfully. No labelled room number found yet. Recording continues; nothing was uploaded.")
                     }
                 },
                 onError = { error ->
-                    saveUploadStatus("Local OCR warning: ${error.message ?: "recognition failed"}")
+                    saveUploadStatus("OCR ERROR: ${error.message ?: "recognition failed"}")
                 }
             )
             imageReader?.setOnImageAvailableListener({ reader ->
@@ -269,7 +271,7 @@ class SpectatorCaptureService : Service() {
                 "IGEE-AI-Spectator-Local-Test", width, height, density,
                 DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, imageReader!!.surface, null, captureHandler
             )
-            saveUploadStatus("Local test active: MP4 recording and OCR running together. No match link or upload is used.")
+            saveUploadStatus("RECORDING ACTIVE ✓ | OCR STARTING… | Local test only; no match link or upload.")
         } catch (e: Exception) {
             saveUploadStatus("Local test capture failed: ${e.message ?: "unknown error"}")
             stopCapture()
