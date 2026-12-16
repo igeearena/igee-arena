@@ -42,6 +42,7 @@ class SpectatorCaptureService : Service() {
     private var accessToken: String? = null
     private var isStopping = false
     private val roomPublishAttempted = AtomicBoolean(false)
+    private val isOcrProcessing = AtomicBoolean(false)
     private var lastOcrFrameAt = 0L
     private val ocrFallbackTask = Runnable {
         if (roomPublishAttempted.compareAndSet(false, true)) {
@@ -169,7 +170,17 @@ class SpectatorCaptureService : Service() {
                     return@setOnImageAvailableListener
                 }
                 lastOcrFrameAt = now
-                ocr?.scan(frame) ?: frame.close()
+                if (!isOcrProcessing.compareAndSet(false, true)) {
+                    frame.close()
+                    return@setOnImageAvailableListener
+                }
+                val task = ocr?.scan(frame)
+                if (task == null) {
+                    frame.close()
+                    isOcrProcessing.set(false)
+                } else {
+                    task.addOnCompleteListener { isOcrProcessing.set(false) }
+                }
             }, captureHandler)
 
             virtualDisplay = projection?.createVirtualDisplay(
