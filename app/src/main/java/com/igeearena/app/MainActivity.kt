@@ -34,12 +34,21 @@ class MainActivity : ComponentActivity() {
     private var pendingSessionId: String? = null
     private var pendingMatchId: String? = null
     private var pendingAccessToken: String? = null
+    private var pendingLocalTestCapture = false
 
     private val capturePermission = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
         val sessionId = pendingSessionId
-        if (result.resultCode == RESULT_OK && result.data != null && sessionId != null) {
+        if (result.resultCode == RESULT_OK && result.data != null && pendingLocalTestCapture) {
+            val service = Intent(this, SpectatorCaptureService::class.java).apply {
+                action = SpectatorCaptureService.ACTION_START_LOCAL_TEST
+                putExtra(SpectatorCaptureService.EXTRA_RESULT_CODE, result.resultCode)
+                putExtra(SpectatorCaptureService.EXTRA_RESULT_DATA, result.data)
+            }
+            ContextCompat.startForegroundService(this, service)
+            status.text = "Local screen-capture test is running. Open another app for a few seconds, return here, then tap Emergency Stop and Play Last Local Recording. Nothing is uploaded."
+        } else if (result.resultCode == RESULT_OK && result.data != null && sessionId != null) {
             val service = Intent(this, SpectatorCaptureService::class.java).apply {
                 action = SpectatorCaptureService.ACTION_START
                 putExtra(SpectatorCaptureService.EXTRA_RESULT_CODE, result.resultCode)
@@ -53,6 +62,7 @@ class MainActivity : ComponentActivity() {
         } else {
             status.text = "Screen capture was not approved. No recording was started."
         }
+        pendingLocalTestCapture = false
         pendingSessionId = null
         pendingMatchId = null
         pendingAccessToken = null
@@ -79,6 +89,15 @@ class MainActivity : ComponentActivity() {
             setOnClickListener {
                 web.loadUrl("https://igeearena.github.io/igee-arena/my-matches.html")
                 status.text = "Choose one of your matches, open its match room, then enable AI Spectator after all players are ready."
+            }
+        }
+        val testCapture = Button(this).apply {
+            text = "TEST SCREEN CAPTURE (NO MATCH / NO STAKE)"
+            setOnClickListener {
+                pendingLocalTestCapture = true
+                status.text = "Approve Android's screen-capture prompt to start a local-only test."
+                val manager = getSystemService(MediaProjectionManager::class.java)
+                capturePermission.launch(manager.createScreenCaptureIntent())
             }
         }
         val stop = Button(this).apply {
@@ -140,6 +159,7 @@ class MainActivity : ComponentActivity() {
         root.addView(heading)
         root.addView(status)
         root.addView(findMatch)
+        root.addView(testCapture)
         root.addView(stop)
         root.addView(play)
         root.addView(preview, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 160))
