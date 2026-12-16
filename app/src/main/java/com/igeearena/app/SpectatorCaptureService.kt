@@ -6,14 +6,18 @@ import android.app.NotificationManager
 import android.app.Service
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.graphics.ImageFormat
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
+import android.media.Image
+import android.media.ImageReader
 import android.media.MediaRecorder
 import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionManager
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
+import android.os.HandlerThread
 import android.os.IBinder
 import android.os.Looper
 import android.util.DisplayMetrics
@@ -23,15 +27,22 @@ import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.concurrent.atomic.AtomicBoolean
 
 class SpectatorCaptureService : Service() {
     private var projection: MediaProjection? = null
     private var recorder: MediaRecorder? = null
     private var virtualDisplay: VirtualDisplay? = null
+    private var imageReader: ImageReader? = null
+    private var ocr: EfootballRoomOcr? = null
     private var outputFile: File? = null
     private var activeSessionId: String? = null
+    private var activeMatchId: String? = null
     private var accessToken: String? = null
     private var isStopping = false
+    private val roomPublishAttempted = AtomicBoolean(false)
+    private var captureThread: HandlerThread? = null
+    private var captureHandler: Handler? = null
     private val heartbeatHandler = Handler(Looper.getMainLooper())
     private val heartbeatTask = object : Runnable {
         override fun run() {
@@ -59,6 +70,7 @@ class SpectatorCaptureService : Service() {
     }
 
     private fun startCapture(intent: Intent) {
+        if (projection != null || isStopping) return
         createNotificationChannel()
         val notification = buildNotification()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -68,9 +80,11 @@ class SpectatorCaptureService : Service() {
         }
 
         val sessionId = intent.getStringExtra(EXTRA_SESSION_ID)
+        val matchId = intent.getStringExtra(EXTRA_MATCH_ID)
         val token = intent.getStringExtra(EXTRA_ACCESS_TOKEN)
-        if (sessionId.isNullOrBlank() || token.isNullOrBlank()) { stopCapture(); return }
+        if (sessionId.isNullOrBlank() || matchId.isNullOrBlank() || token.isNullOrBlank()) { stopCapture(); return }
         activeSessionId = sessionId
+        activeMatchId = matchId
         accessToken = token
         getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
             .putString(KEY_ACTIVE_SESSION_ID, sessionId).apply()
@@ -100,6 +114,9 @@ class SpectatorCaptureService : Service() {
             getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
                 .putString(KEY_LAST_RECORDING, outputFile!!.absolutePath).apply()
 
+            // Prepare the video recorder first. OCR receives frames initially; once a labelled
+            // room number is published (or OCR is unavailable), the same virtual display is
+            // switched to the recorder surface. This avoids creating a second MediaProjection display.
             val media = if (Build.VERSION.SDK_INT >= 31) MediaRecorder(this) else MediaRecorder()
             recorder = media
             media.setVideoSource(MediaRecorder.VideoSource.SURFACE)
@@ -110,11 +127,41 @@ class SpectatorCaptureService : Service() {
             media.setVideoFrameRate(20)
             media.setVideoEncodingBitRate(2_500_000)
             media.prepare()
+
+            captureThread = HandlerThread("IGEE-OCR-Capture").apply { start() }
+            captureHandler = Handler(captureThread!!.looper)
+            imageReader = ImageReader.newInstance(width, height, ImageFormat.YUV_420_888, 2)
+            ocr = EfootballRoomOcr(
+                onResult = { details ->
+                    if (details != null && roomPublishAttempted.compareAndSet(false, true)) {
+                        val currentMatch = activeMatchId
+                        val currentToken = accessToken
+                        if (currentMatch != null && currentToken != null) {
+                            Thread {
+                                val result = EfootballRoomPublisher.publish(currentMatch, details, currentToken)
+                                saveUploadStatus(
+                                    if (result.isSuccess) "eFootball room details detected and securely published."
+                                    else "Room text detected; publishing was rejected or failed. Match recording continues."
+                                )
+                                switchToVideoRecording()
+                            }.start()
+                        } else {
+                            switchToVideoRecording()
+                        }
+                    }
+                },
+                onError = { }
+            )
+            imageReader?.setOnImageAvailableListener({ reader ->
+                if (roomPublishAttempted.get() || isStopping) return@setOnImageAvailableListener
+                val frame: Image = reader.acquireLatestImage() ?: return@setOnImageAvailableListener
+                ocr?.scan(frame)
+            }, captureHandler)
+
             virtualDisplay = projection?.createVirtualDisplay(
                 "IGEE-AI-Spectator", width, height, density,
-                DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, media.surface, null, null
+                DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, imageReader!!.surface, null, captureHandler
             )
-            media.start()
             heartbeatHandler.post(heartbeatTask)
             Thread { sendIngestEvent(sessionId, token, JSONObject().put("event_type", "session_started")) }.start()
         } catch (e: Exception) {
@@ -124,16 +171,61 @@ class SpectatorCaptureService : Service() {
         }
     }
 
+    private fun switchToVideoRecording() {
+        if (isStopping) return
+        try {
+            val media = recorder ?: return
+            val display = virtualDisplay ?: return
+            captureHandler?.post {
+                try {
+                    imageReader?.setOnImageAvailableListener(null, null)
+                    display.setSurface(media.surface)
+                    media.start()
+                    ocr?.close()
+                    ocr = null
+                    imageReader?.close()
+                    imageReader = null
+                    captureThread?.quitSafely()
+                    captureThread = null
+                    captureHandler = null
+                    saveUploadStatus("Match video recording is active.")
+                } catch (e: Exception) {
+                    saveUploadStatus("Video recording could not start: ${e.message ?: "unknown error"}")
+                    stopCapture()
+                }
+            } ?: run {
+                display.setSurface(media.surface)
+                media.start()
+                ocr?.close()
+                ocr = null
+                imageReader?.close()
+                imageReader = null
+                saveUploadStatus("Match video recording is active.")
+            }
+        } catch (e: Exception) {
+            saveUploadStatus("Could not switch to video recording: ${e.message ?: "unknown error"}")
+            stopCapture()
+        }
+    }
+
     private fun stopCapture() {
         if (isStopping) return
         isStopping = true
         heartbeatHandler.removeCallbacks(heartbeatTask)
+        try { imageReader?.setOnImageAvailableListener(null, null) } catch (_: Exception) {}
         try { virtualDisplay?.release() } catch (_: Exception) {}
         virtualDisplay = null
         try { recorder?.stop() } catch (_: Exception) {}
         try { recorder?.reset() } catch (_: Exception) {}
         try { recorder?.release() } catch (_: Exception) {}
         recorder = null
+        try { ocr?.close() } catch (_: Exception) {}
+        ocr = null
+        try { imageReader?.close() } catch (_: Exception) {}
+        imageReader = null
+        captureThread?.quitSafely()
+        captureThread = null
+        captureHandler = null
         val activeProjection = projection
         projection = null
         try { activeProjection?.unregisterCallback(projectionCallback) } catch (_: Exception) {}
@@ -146,6 +238,7 @@ class SpectatorCaptureService : Service() {
             Thread { uploadRecording(file, session, token) }.start()
         }
         activeSessionId = null
+        activeMatchId = null
         accessToken = null
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
@@ -247,6 +340,7 @@ class SpectatorCaptureService : Service() {
         const val EXTRA_RESULT_CODE = "capture_result_code"
         const val EXTRA_RESULT_DATA = "capture_result_data"
         const val EXTRA_SESSION_ID = "spectator_session_id"
+        const val EXTRA_MATCH_ID = "spectator_match_id"
         const val EXTRA_ACCESS_TOKEN = "spectator_access_token"
         const val KEY_ACTIVE_SESSION_ID = "active_session_id"
         const val PREFERENCES = "igee_spectator_test"
