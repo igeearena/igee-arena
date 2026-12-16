@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>My Matches | IGEE ARENA</title>
+<meta name="theme-color" content="#080817">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080817;color:#f7f7ff;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+.wrap{width:min(100%,760px);margin:auto;padding:18px 16px 100px}
+.top{display:flex;align-items:center;justify-content:space-between;padding:8px 0 18px;border-bottom:1px solid #25253c}
+.brand{display:flex;gap:10px;align-items:center;color:#fff;text-decoration:none;font-weight:900;letter-spacing:.4px}.mark{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,#8b5cf6,#397bff);font-size:18px;box-shadow:0 5px 18px #6844d955}
+.top a:last-child{color:#bda2ff;text-decoration:none;font-size:12px;font-weight:800}
+.hero{padding:28px 2px 20px}.eyebrow{color:#a88aff;font-size:11px;font-weight:900;letter-spacing:2px}.hero h1{font-size:30px;line-height:1.1;margin:8px 0}.hero p{color:#aeb3c9;font-size:13px;line-height:1.6;margin:0}
+.list{display:grid;gap:12px}.card{padding:16px;border:1px solid #252d49;border-radius:18px;background:linear-gradient(145deg,#11172b,#0d1020);box-shadow:0 8px 24px #0003}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}.game{font-size:15px;font-weight:900}.meta{color:#aeb3c9;font-size:12px;margin-top:7px}.pill{font-size:10px;font-weight:900;letter-spacing:.5px;padding:7px 10px;border-radius:30px;background:#241b3d;color:#c8aaff;border:1px solid #59418a;white-space:nowrap}
+.amount{font-weight:900;color:#8ee8b5;font-size:14px;margin-top:13px}.open{display:block;margin-top:14px;padding:12px 14px;border-radius:12px;text-align:center;text-decoration:none;color:#fff;font-weight:900;font-size:12px;background:linear-gradient(100deg,#8756ee,#397bff)}
+.empty,.loading{padding:24px;text-align:center;border:1px dashed #343454;border-radius:16px;color:#b9bfd4;background:#101225;font-size:13px;line-height:1.6}
+.bottom{position:fixed;bottom:0;left:0;right:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:#080817ed;border-top:1px solid #25253c;text-align:center}.bottom a{color:#bda2ff;text-decoration:none;font-size:12px;font-weight:800}
+</style>
+</head>
+<body><main class="wrap">
+<header class="top"><a class="brand" href="dashboard.html"><span class="mark">IA</span><span>IGEE ARENA</span></a><a href="dashboard.html">MY DASHBOARD →</a></header>
+<section class="hero"><div class="eyebrow">YOUR COMPETITION HUB</div><h1>MY MATCHES</h1><p>Find your joined challenges, check match status and open the correct game's private match room.</p></section>
+<section class="list" id="myMatchesList"><div class="loading">Loading your matches…</div></section>
+</main><footer class="bottom"><a href="challenges.html">FIND A CHALLENGE</a>　·　<a href="dashboard.html">HOME</a></footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="js/supabase.js"></script>
+<script>
+(function(){
+ const root=document.getElementById("myMatchesList"),client=window.igeeSupabase;
+ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ const money=n=>"₦"+Number(n||0).toLocaleString("en-NG");
+ async function load(){
+  if(!client){root.innerHTML='<div class="empty">We could not connect. Please refresh and try again.</div>';return}
+  const {data:auth,error:authError}=await client.auth.getUser();
+  if(authError||!auth.user){root.innerHTML='<div class="empty">Please sign in to see your matches.<br><br><a class="open" href="index.html">SIGN IN</a></div>';return}
+  const uid=auth.user.id;
+  const {data,error}=await client.from("arena_matches").select("id,player_one_id,player_two_id,game_name,stake_amount,match_status,funding_status,scheduled_at,created_at").or("player_one_id.eq."+uid+",player_two_id.eq."+uid).order("created_at",{ascending:false}).limit(50);
+  if(error){root.innerHTML='<div class="empty">Your matches could not be loaded right now. '+esc(error.message)+'</div>';return}
+  if(!data||!data.length){root.innerHTML='<div class="empty">You have no matches yet.<br>Join a challenge and it will appear here.<a class="open" href="challenges.html">BROWSE CHALLENGES</a></div>';return}
+  root.innerHTML=data.map(m=>{
+   const game=String(m.game_name||"").toLowerCase(),isE=game.includes("efootball"),url=(isE?"efootball-match-room.html":"dls-match-room.html")+"?match_id="+encodeURIComponent(m.id);
+   const state=m.funding_status==="reserved"?"STAKE SECURED":String(m.match_status||"WAITING").replace(/_/g," ").toUpperCase();
+   return '<article class="card"><div class="row"><div class="game">'+esc(m.game_name||"Game match")+'</div><span class="pill">'+esc(state)+'</span></div><div class="meta">Match ID: '+esc(String(m.id).slice(0,8).toUpperCase())+' · '+(m.player_one_id===uid?"You created this match":"You joined this match")+'</div><div class="amount">Entry amount: '+money(m.stake_amount)+'</div><a class="open" href="'+url+'">OPEN '+(isE?"eFOOTBALL":"DLS")+' MATCH ROOM</a></article>';
+  }).join("");
+ }
+ load().catch(e=>{root.innerHTML='<div class="empty">Unable to load your matches. Please refresh.</div>';console.error(e)});
+})();
+</script></body></html>
