@@ -241,22 +241,31 @@ class SpectatorCaptureService : Service() {
                     saveUploadStatus("OCR ERROR: ${error.message ?: "recognition failed"}")
                 }
             )
+            var localFramesReceived = 0
             imageReader?.setOnImageAvailableListener({ reader ->
                 if (isStopping) return@setOnImageAvailableListener
                 val frame = reader.acquireLatestImage() ?: return@setOnImageAvailableListener
                 try {
+                    localFramesReceived++
                     synchronized(encoderLock) { frameEncoder?.encode(frame) }
                     val now = SystemClock.elapsedRealtime()
                     val shouldRunOcr = now - lastOcrFrameAt >= 900L &&
                         isOcrProcessing.compareAndSet(false, true)
                     if (shouldRunOcr) {
                         lastOcrFrameAt = now
+                        saveUploadStatus("RECORDING ACTIVE ✓ | FRAME $localFramesReceived RECEIVED | OCR SCANNING…")
                         val task = ocr?.scan(frame)
                         if (task == null) {
                             frame.close()
                             isOcrProcessing.set(false)
+                            saveUploadStatus("OCR NOT READY: recognizer unavailable.")
                         } else {
-                            task.addOnCompleteListener { isOcrProcessing.set(false) }
+                            task.addOnCompleteListener { completed ->
+                                isOcrProcessing.set(false)
+                                if (!completed.isSuccessful) {
+                                    saveUploadStatus("OCR ERROR: ${completed.exception?.message ?: "frame recognition failed"}")
+                                }
+                            }
                         }
                     } else {
                         frame.close()
