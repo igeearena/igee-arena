@@ -30,7 +30,7 @@ body{min-height:100dvh}.app{max-width:900px;margin:0 auto;min-height:100dvh;disp
 <section class="chat" id="chat" aria-live="polite" aria-label="Conversation">
 <div class="message assistant"><span class="mini-avatar">IGEE</span><div><div class="bubble">Hello! 👋 Welcome to IGEE ARENA. It's lovely to have you here. How are you doing today?</div><div class="time">IGEE ARENA Assistant</div></div></div>
 </section>
-<div class="suggestions" id="suggestions"><button class="suggestion" type="button">How do DLS matches work?</button><button class="suggestion" type="button">What is AI Spectator?</button><button class="suggestion" type="button">How do I join a challenge?</button><button class="suggestion" type="button">How does the IGEE ARENA Wallet work?</button></div>
+<div class="suggestions" id="suggestions"><button class="suggestion" type="button">How do DLS matches work?</button><button class="suggestion" type="button">What is AI Spectator?</button><button class="suggestion" type="button">How do I join a challenge?</button><button class="suggestion" type="button">How does the IGEE ARENA Wallet work?</button><button class="suggestion" type="button">How do I deposit?</button><button class="suggestion" type="button">Are withdrawals available?</button><button class="suggestion" type="button">How do eFootball matches work?</button><button class="suggestion" type="button">How do I contact support?</button></div>
 <div class="composer-wrap"><form class="composer" id="chatForm"><textarea id="messageInput" rows="1" maxlength="1800" placeholder="Ask anything about IGEE ARENA..." aria-label="Type your question"></textarea><button class="send" id="sendButton" type="submit" aria-label="Send message">↑</button></form><div class="footnote">Please never share your password, PIN, OTP or banking login details here.</div></div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="js/supabase.js"></script>
@@ -71,17 +71,17 @@ body{min-height:100dvh}.app{max-width:900px;margin:0 auto;min-height:100dvh;disp
   function typeText(node,text) {
     let i=0;
     const step=() => {
-      i=Math.min(i+3,text.length);
+      i=Math.min(i+2,text.length);
       node.textContent=text.slice(0,i);
       scrollDown();
-      if(i<text.length) requestAnimationFrame(step);
+      if(i<text.length) setTimeout(step,18);
     };
-    requestAnimationFrame(step);
+    setTimeout(step,120);
   }
   function showTyping() {
     const wrap=document.createElement("div");
     wrap.className="message assistant";wrap.id="assistantTyping";
-    const avatar=document.createElement("span");avatar.className="mini-avatar";avatar.textContent="IG";
+    const avatar=document.createElement("span");avatar.className="mini-avatar";avatar.textContent="IGEE";
     const inner=document.createElement("div");const bubble=document.createElement("div");bubble.className="bubble typing";bubble.innerHTML="<i></i><i></i><i></i>";
     const time=document.createElement("div");time.className="time";time.textContent="IGEE ARENA Assistant is typing…";
     inner.append(bubble,time);wrap.append(avatar,inner);chat.appendChild(wrap);scrollDown();
@@ -95,10 +95,13 @@ body{min-height:100dvh}.app{max-width:900px;margin:0 auto;min-height:100dvh;disp
     history.push({role:"user",content:question});
     input.value="";input.style.height="auto";
     showTyping();statusText.textContent="Preparing your answer…";
+    const typingStartedAt=Date.now();
     try {
       const {data,error}=await client.functions.invoke("igee-arena-assistant",{body:{messages:history.slice(-12)}});
       if(error) throw error;
       if(!data || !data.reply) throw new Error(data?.error || "No reply was returned.");
+      const typingElapsed=Date.now()-typingStartedAt;
+      if(typingElapsed<700) await new Promise(resolve=>setTimeout(resolve,700-typingElapsed));
       removeTyping();
       history.push({role:"assistant",content:data.reply});
       addMessage("assistant",data.reply,true);
