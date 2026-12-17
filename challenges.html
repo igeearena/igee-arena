@@ -46,7 +46,7 @@
 .message{display:none;margin-top:12px;padding:12px;border-radius:8px;background:#29213d;border:1px solid #614b91;color:#e0d5ff;font-size:12px;line-height:1.6}.message.error{background:#351b29;border-color:#914b5a;color:#ffc6d0}
 .code{font-family:monospace;letter-spacing:1px;color:#d7c4ff}.footer{text-align:center;color:#77778f;font-size:11px;padding:30px 0}
 /* Short-lived DLS welcome tip */
-.dls-welcome-toast{position:fixed;z-index:9999;left:50%;top:calc(env(safe-area-inset-top,0px) + 14px);width:min(calc(100% - 28px),440px);transform:translate(-50%,-22px) scale(.97);opacity:0;pointer-events:none;padding:15px 16px 14px;border:1px solid transparent;border-radius:22px;background:linear-gradient(135deg,rgba(25,21,52,.98),rgba(9,19,43,.98)) padding-box,conic-gradient(from var(--dls-edge-angle,0deg),#397bff,#b58aff,#4be0db,#397bff) border-box;box-shadow:0 18px 55px #000b,0 0 30px #8058ed44;backdrop-filter:blur(16px);transition:opacity .45s ease,transform .45s cubic-bezier(.2,.8,.2,1);animation:dlsEdgeGlow 5s linear infinite}
+.dls-welcome-toast{position:fixed;z-index:9999;left:50%;top:calc(env(safe-area-inset-top,0px) + 14px);width:min(calc(100% - 28px),440px);transform:translate(-50%,-22px) scale(.97);opacity:0;pointer-events:none;padding:15px 16px 14px;border:1px solid transparent;border-radius:26px;background:linear-gradient(135deg,rgba(25,21,52,.98),rgba(9,19,43,.98)) padding-box,conic-gradient(from var(--dls-edge-angle,0deg),#397bff,#b58aff,#4be0db,#397bff) border-box;box-shadow:0 18px 55px #000b,0 0 30px #8058ed44;backdrop-filter:blur(16px);transition:opacity .45s ease,transform .45s cubic-bezier(.2,.8,.2,1);animation:dlsEdgeGlow 5s linear infinite}
 @property --dls-edge-angle{syntax:"<angle>";initial-value:0deg;inherits:false}@keyframes dlsEdgeGlow{to{--dls-edge-angle:360deg}}
 .dls-welcome-toast.is-visible{opacity:1;transform:translate(-50%,0) scale(1)}.dls-welcome-toast.is-leaving{opacity:0;transform:translate(-50%,-18px) scale(.97);pointer-events:none}
 .dls-toast-top{display:flex;align-items:center;gap:11px}.dls-toast-mark{width:40px;height:40px;flex:0 0 40px;display:grid;place-items:center;border-radius:14px;background:linear-gradient(135deg,#8b5cf6,#397bff);font-size:17px;font-weight:900;box-shadow:0 5px 18px #6b45d966}
@@ -124,7 +124,7 @@
       <div class="dls-toast-clock" aria-hidden="true"><span class="dls-toast-clock-number">30</span></div>
       <span class="dls-toast-count">SECONDS LEFT</span>
     </div>
-    <a class="dls-toast-action" href="dashboard.html?openAssistant=1#aiAssistantBottom">GO TO AI ASSISTANT <span aria-hidden="true">↗</span></a>
+    <a class="dls-toast-action" href="ai-assistant.html">GO TO AI ASSISTANT <span aria-hidden="true">↗</span></a>
   `;
   document.body.appendChild(toast);
   const count = toast.querySelector(".dls-toast-count");
