@@ -59,7 +59,6 @@
   function renderMessage(row, reactions, avatarUrl, parentRow) {
     const item = el("article", "message" + (row.sender_id === userId ? " mine" : ""));
     item.dataset.messageId = row.id;
-    const head = el("div", "message-head");
     const avatar = el("span", "message-avatar");
     if (avatarUrl) {
       const image = document.createElement("img");
@@ -70,9 +69,10 @@
     avatar.style.cursor = "pointer";
     avatar.addEventListener("click", () => { location.href = "profile.html?player_id=" + encodeURIComponent(row.sender_id); });
     const name = profileLink(row.sender_id, (row.profiles?.nickname || "Player") + (row.sender_id === userId ? " · YOU" : ""), "message-name");
-    head.append(avatar, name);
-
+    const head = el("div", "message-head");
+    head.append(name);
     const content = el("div", "message-content");
+    content.append(head);
     if (row.reply_to_id) {
       const quote = el("button", "reply-to", "↪ " + (parentRow?.profiles?.nickname || "Reply") + ": " + (parentRow?.body || "Original message"));
       quote.type = "button";
@@ -101,7 +101,7 @@
     reply.type = "button";
     reply.addEventListener("click", () => setReply(row));
     content.append(reactionBar, reply);
-    item.append(head, content);
+    item.append(avatar, content);
     return item;
   }
 
