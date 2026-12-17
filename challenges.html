@@ -45,6 +45,13 @@
 .challenge-list{display:grid;grid-template-columns:1fr;gap:12px}.challenge-top{display:flex;justify-content:space-between;gap:10px;align-items:start}.challenge-title{font-weight:900;font-size:14px}.pill{font-size:10px;font-weight:bold;padding:6px 9px;border-radius:20px;background:#203d31;color:#a9f1c7;white-space:nowrap}.meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:15px 0}.meta div{background:#09091a;padding:10px;border-radius:8px}.meta small{display:block;color:#9292ae;font-size:10px;margin-bottom:5px}.meta strong{font-size:13px}.challenge-actions{display:flex;flex-wrap:wrap;gap:8px}.empty{padding:28px 14px;text-align:center;color:#aaaac5;border:1px dashed #39305f;border-radius:12px;font-size:13px;line-height:1.7}
 .message{display:none;margin-top:12px;padding:12px;border-radius:8px;background:#29213d;border:1px solid #614b91;color:#e0d5ff;font-size:12px;line-height:1.6}.message.error{background:#351b29;border-color:#914b5a;color:#ffc6d0}
 .code{font-family:monospace;letter-spacing:1px;color:#d7c4ff}.footer{text-align:center;color:#77778f;font-size:11px;padding:30px 0}
+/* Short-lived DLS welcome tip */
+.dls-welcome-toast{position:fixed;z-index:9999;left:50%;top:calc(env(safe-area-inset-top,0px) + 14px);width:min(calc(100% - 28px),440px);transform:translate(-50%,-18px);opacity:0;pointer-events:none;padding:15px 16px 13px;border:1px solid #8060d8;border-radius:16px;background:linear-gradient(135deg,rgba(30,23,59,.98),rgba(12,20,42,.98));box-shadow:0 18px 55px #000b,0 0 28px #8058ed33;backdrop-filter:blur(16px);transition:opacity .42s ease,transform .42s cubic-bezier(.2,.8,.2,1)}
+.dls-welcome-toast.is-visible{opacity:1;transform:translate(-50%,0)}.dls-welcome-toast.is-leaving{opacity:0;transform:translate(-50%,-16px);pointer-events:none}
+.dls-toast-top{display:flex;align-items:center;gap:11px}.dls-toast-mark{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;border-radius:12px;background:linear-gradient(135deg,#8b5cf6,#397bff);font-size:17px;font-weight:900}
+.dls-toast-copy{min-width:0;flex:1}.dls-toast-copy strong{display:block;font-size:12px;letter-spacing:.55px;color:#fff}.dls-toast-copy p{margin:5px 0 0;color:#c5c6df;font-size:11px;line-height:1.5}.dls-toast-close{border:0;background:transparent;color:#bcb5d5;font-size:21px;line-height:1;padding:4px;cursor:pointer}
+.dls-toast-footer{display:flex;align-items:center;gap:10px;margin-top:12px}.dls-toast-progress{height:4px;flex:1;overflow:hidden;border-radius:9px;background:#ffffff20}.dls-toast-progress span{display:block;width:100%;height:100%;transform-origin:left;background:linear-gradient(90deg,#a78bfa,#60a5fa);transition:transform 1s linear}.dls-toast-count{min-width:65px;text-align:right;color:#c9b7ff;font-size:10px;font-weight:800;font-variant-numeric:tabular-nums}.dls-toast-action{display:inline-flex;align-items:center;gap:5px;margin-top:10px;color:#c9b4ff;font-size:10px;font-weight:800;text-decoration:none}
+@media(prefers-reduced-motion:reduce){.dls-welcome-toast{transition:none}.dls-toast-progress span{transition:none}}
 @media(min-width:700px){.toolbar{grid-template-columns:1fr 1fr}.formgrid{grid-template-columns:1fr 1fr}.challenge-list{grid-template-columns:1fr 1fr}.panel{padding:20px}}
 </style>
 </head>
@@ -96,6 +103,50 @@
 <script src="js/supabase.js"></script><script src="js/player-access.js"></script>
 <script src="js/my-spectator-rooms.js"></script>
 <script src="js/public-challenges.js"></script>
+<script>
+(() => {
+  const game = new URLSearchParams(location.search).get("game") || "";
+  if (!/^dream league soccer( 2027)?$/i.test(game.trim())) return;
+  const toast = document.createElement("aside");
+  toast.className = "dls-welcome-toast";
+  toast.setAttribute("role", "status");
+  toast.setAttribute("aria-live", "polite");
+  toast.innerHTML = `
+    <div class="dls-toast-top">
+      <span class="dls-toast-mark" aria-hidden="true">IA</span>
+      <div class="dls-toast-copy">
+        <strong>WELCOME TO DLS ON IGEE ARENA</strong>
+        <p>To understand more about IGEE ARENA, chat with the AI Assistant and ask your question.</p>
+      </div>
+      <button class="dls-toast-close" type="button" aria-label="Dismiss message">×</button>
+    </div>
+    <div class="dls-toast-footer">
+      <div class="dls-toast-progress" aria-hidden="true"><span></span></div>
+      <span class="dls-toast-count">30 seconds</span>
+    </div>
+    <a class="dls-toast-action" href="dashboard.html#aiAssistantBottom">GO TO AI ASSISTANT <span aria-hidden="true">↗</span></a>
+  `;
+  document.body.appendChild(toast);
+  const count = toast.querySelector(".dls-toast-count");
+  const progress = toast.querySelector(".dls-toast-progress span");
+  let remaining = 30, timer = null, dismissed = false;
+  function dismiss() {
+    if (dismissed) return;
+    dismissed = true;
+    if (timer) window.clearInterval(timer);
+    toast.classList.add("is-leaving");
+    window.setTimeout(() => toast.remove(), 500);
+  }
+  toast.querySelector(".dls-toast-close").addEventListener("click", dismiss);
+  window.requestAnimationFrame(() => toast.classList.add("is-visible"));
+  timer = window.setInterval(() => {
+    remaining -= 1;
+    count.textContent = remaining + (remaining === 1 ? " second" : " seconds");
+    progress.style.transform = "scaleX(" + (remaining / 30) + ")";
+    if (remaining <= 0) dismiss();
+  }, 1000);
+})();
+</script>
 <script>
 (() => {
 const picker=document.getElementById("gamePicker"),trigger=document.getElementById("gamePickerTrigger"),menu=document.getElementById("gamePickerMenu"),filter=document.getElementById("gameFilter"),label=document.getElementById("gamePickerLabel");
