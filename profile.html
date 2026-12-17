@@ -809,7 +809,6 @@
       let isViewingOther = false;
       let viewedProfileId = null;
       let profileReaction = null;
-      let profileReactionChannel = null;
 
       document.getElementById("year").textContent =
         new Date().getFullYear();
@@ -934,21 +933,14 @@
       async function loadProfileReactions(profileId) {
         const section = document.getElementById("profileReactions");
         const buttons = [...section.querySelectorAll("[data-profile-reaction]")];
-        const { data, error } = await client.from("arena_profile_reactions")
-          .select("user_id,reaction").eq("profile_id", profileId);
+        const { data, error } = await client.rpc("get_profile_reaction_stats", {p_profile_id: profileId});
         if (error) throw error;
         const rows = data || [];
-        if (!profileReactionChannel) {
-          profileReactionChannel = client.channel("profile-reactions:" + profileId)
-            .on("postgres_changes", {event:"*",schema:"public",table:"arena_profile_reactions",filter:"profile_id=eq." + profileId}, () => {
-              loadProfileReactions(profileId).catch(error => console.warn("Profile reaction refresh failed:", error));
-            }).subscribe();
-        }
-        const own = rows.find(row => row.user_id === currentUser.id)?.reaction;
+        const own = rows.find(row => row.viewer_reacted)?.reaction;
         profileReaction = own || null;
         buttons.forEach(button => {
           const emoji = button.dataset.profileReaction;
-          button.querySelector("strong").textContent = rows.filter(row => row.reaction === emoji).length.toLocaleString("en-NG");
+          button.querySelector("strong").textContent = Number(rows.find(row => row.reaction === emoji)?.reaction_count || 0).toLocaleString("en-NG");
           button.classList.toggle("active", own === emoji);
           button.disabled = !isViewingOther;
           if (!button.dataset.bound) {
@@ -1159,8 +1151,6 @@
           true
         );
       }
-
-      window.addEventListener("beforeunload", () => { if (profileReactionChannel) client.removeChannel(profileReactionChannel); });
 
       el.editToggle.addEventListener("click", function () {
         if (!currentProfile) return;
