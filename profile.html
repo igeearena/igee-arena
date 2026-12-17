@@ -808,6 +808,7 @@
       let previewUrl = null;
       let isViewingOther = false;
       let viewedProfileId = null;
+      let profileReaction = null;
 
       document.getElementById("year").textContent =
         new Date().getFullYear();
@@ -937,6 +938,7 @@
         if (error) throw error;
         const rows = data || [];
         const own = rows.find(row => row.user_id === currentUser.id)?.reaction;
+        profileReaction = own || null;
         buttons.forEach(button => {
           const emoji = button.dataset.profileReaction;
           button.querySelector("strong").textContent = rows.filter(row => row.reaction === emoji).length.toLocaleString("en-NG");
@@ -948,7 +950,7 @@
               if (!isViewingOther || button.disabled) return;
               buttons.forEach(item => item.disabled = true);
               try {
-                if (own === emoji) {
+                if (profileReaction === emoji) {
                   const { error: removeError } = await client.from("arena_profile_reactions").delete()
                     .eq("profile_id", viewedProfileId).eq("user_id", currentUser.id);
                   if (removeError) throw removeError;
@@ -958,6 +960,7 @@
                   }, { onConflict: "profile_id,user_id" });
                   if (saveError) throw saveError;
                 }
+                profileReaction = profileReaction === emoji ? null : emoji;
                 await loadProfileReactions(viewedProfileId);
               } catch (reactionError) {
                 showNotice(reactionError.message || "Could not save your reaction.", true);
