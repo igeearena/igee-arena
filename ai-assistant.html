@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080817">
-<title>IGEE ARENA AI Assistant</title>
+<title>IGEE ARENA Assistant</title>
 <style>
 :root{color-scheme:dark;--bg:#080817;--panel:#111126;--panel2:#17162e;--line:#292943;--muted:#aaa9c4;--purple:#9b7bff;--blue:#397bff}
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:#f7f6ff;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
@@ -24,11 +24,11 @@ body{min-height:100dvh}.app{max-width:900px;margin:0 auto;min-height:100dvh;disp
 </head>
 <body>
 <main class="app">
-<header class="topbar"><div class="brand"><span class="brand-mark">IA</span><span><span class="brand-name">IGEE ARENA</span><br><span class="brand-sub">AI ASSISTANT</span></span></div><a class="back" href="dashboard.html">← DASHBOARD</a></header>
-<section class="assistant-head"><div class="avatar">IA</div><div><div class="assistant-title">IGEE ARENA Assistant</div><div class="assistant-sub"><i class="online"></i><span id="statusText">Your official platform help assistant</span></div></div></section>
-<div class="scope"><strong>I'm designed to assist with IGEE ARENA.</strong> Ask me about games, challenges, match rooms, AI Spectator, accounts, wallet and platform features.</div>
+<header class="topbar"><div class="brand"><span class="brand-mark">IA</span><span><span class="brand-name">IGEE ARENA</span><br><span class="brand-sub">ARENA ASSISTANT</span></span></div><a class="back" href="dashboard.html">← DASHBOARD</a></header>
+<section class="assistant-head"><div class="avatar">IG</div><div><div class="assistant-title">IGEE ARENA Assistant</div><div class="assistant-sub"><i class="online"></i><span id="statusText">Here to help with IGEE ARENA</span></div></div></section>
+<div class="scope"><strong>Welcome! We're here to help.</strong> Ask us about games, challenges, match rooms, accounts, your wallet and anything about IGEE ARENA.</div>
 <section class="chat" id="chat" aria-live="polite" aria-label="Conversation">
-<div class="message assistant"><span class="mini-avatar">IA</span><div><div class="bubble">Hello! 👋 Welcome to IGEE ARENA. I'm your AI Assistant. What would you like help with today?</div><div class="time">IGEE ARENA Assistant</div></div></div>
+<div class="message assistant"><span class="mini-avatar">IG</span><div><div class="bubble">Hello! 👋 Welcome to IGEE ARENA. It's lovely to have you here. How are you doing today?</div><div class="time">IGEE ARENA Assistant</div></div></div>
 </section>
 <div class="suggestions" id="suggestions"><button class="suggestion" type="button">How do DLS matches work?</button><button class="suggestion" type="button">What is AI Spectator?</button><button class="suggestion" type="button">How do I join a challenge?</button><button class="suggestion" type="button">How does the IG Wallet work?</button></div>
 <div class="composer-wrap"><form class="composer" id="chatForm"><textarea id="messageInput" rows="1" maxlength="1800" placeholder="Ask anything about IGEE ARENA..." aria-label="Type your question"></textarea><button class="send" id="sendButton" type="submit" aria-label="Send message">↑</button></form><div class="footnote">Please never share your password, PIN, OTP or banking login details here.</div></div>
@@ -52,7 +52,7 @@ body{min-height:100dvh}.app{max-width:900px;margin:0 auto;min-height:100dvh;disp
     wrap.className = "message " + role;
     const avatar = document.createElement("span");
     avatar.className = "mini-avatar";
-    avatar.textContent = "IA";
+    avatar.textContent = "IG";
     const inner = document.createElement("div");
     const bubble = document.createElement("div");
     bubble.className = "bubble";
@@ -81,7 +81,7 @@ body{min-height:100dvh}.app{max-width:900px;margin:0 auto;min-height:100dvh;disp
   function showTyping() {
     const wrap=document.createElement("div");
     wrap.className="message assistant";wrap.id="assistantTyping";
-    const avatar=document.createElement("span");avatar.className="mini-avatar";avatar.textContent="IA";
+    const avatar=document.createElement("span");avatar.className="mini-avatar";avatar.textContent="IG";
     const inner=document.createElement("div");const bubble=document.createElement("div");bubble.className="bubble typing";bubble.innerHTML="<i></i><i></i><i></i>";
     const time=document.createElement("div");time.className="time";time.textContent="IGEE ARENA Assistant is typing…";
     inner.append(bubble,time);wrap.append(avatar,inner);chat.appendChild(wrap);scrollDown();
