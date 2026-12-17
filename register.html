@@ -265,9 +265,20 @@
           </div>
 
           <div class="form-group">
-            <label for="phone">Nigerian Phone Number</label>
+            <label for="country">Country</label>
+            <select id="country" name="country" required
+              style="width:100%;min-height:49px;padding:13px 14px;border-radius:8px;border:1px solid #353553;background:#09091a;color:white;font-size:14px;">
+              <option value="NG" selected>🇳🇬 Nigeria</option>
+              <option value="GH">🇬🇭 Ghana</option>
+              <option value="ZA">🇿🇦 South Africa</option>
+              <option value="KE">🇰🇪 Kenya</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="phone">Phone Number</label>
             <div class="phone-field">
-              <span class="phone-prefix">+234</span>
+              <span class="phone-prefix" id="phonePrefix" aria-live="polite">+234</span>
               <input
                 type="tel"
                 id="phone"
@@ -280,6 +291,7 @@
                 required
               >
             </div>
+            <small id="phoneHelp" style="display:block;margin-top:7px;color:#9292ae;font-size:11px;">Enter your number without the leading 0.</small>
           </div>
 
           <div class="form-group">

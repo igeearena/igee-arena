@@ -13,6 +13,9 @@ document.addEventListener("DOMContentLoaded", () => {
   const fullNameInput = document.getElementById("fullName");
   const gameNameInput = document.getElementById("gameName");
   const phoneInput = document.getElementById("phone");
+  const countryInput = document.getElementById("country");
+  const phonePrefix = document.getElementById("phonePrefix");
+  const phoneHelp = document.getElementById("phoneHelp");
   const emailInput = document.getElementById("email");
   const passwordInput = document.getElementById("password");
   const confirmPasswordInput = document.getElementById("confirmPassword");
@@ -23,6 +26,8 @@ document.addEventListener("DOMContentLoaded", () => {
     !fullNameInput ||
     !gameNameInput ||
     !phoneInput ||
+    !countryInput ||
+    !phonePrefix ||
     !emailInput ||
     !passwordInput ||
     !confirmPasswordInput
@@ -126,17 +131,41 @@ document.addEventListener("DOMContentLoaded", () => {
     button.style.opacity = loading ? "0.6" : "1";
   }
 
-  // Validate and format Nigerian phone number
-  function getPhoneNumber() {
-    const digits = phoneInput.value.replace(/\D/g, "");
+  // Supported launch countries and their national number lengths.
+  const supportedCountries = {
+    NG: { name: "Nigeria", dial: "+234", digits: 10, example: "8012345678" },
+    GH: { name: "Ghana", dial: "+233", digits: 9, example: "241234567" },
+    ZA: { name: "South Africa", dial: "+27", digits: 9, example: "821234567" },
+    KE: { name: "Kenya", dial: "+254", digits: 9, example: "712345678" }
+  };
 
-    if (!/^\d{10}$/.test(digits)) {
+  function updatePhoneCountry() {
+    const country = supportedCountries[countryInput.value] || supportedCountries.NG;
+    phonePrefix.textContent = country.dial;
+    phoneInput.placeholder = country.example;
+    phoneInput.maxLength = country.digits;
+    phoneInput.pattern = "[0-9]{" + country.digits + "}";
+    if (phoneHelp) {
+      phoneHelp.textContent = "Enter " + country.digits +
+        " digits without the leading 0. Country calling code: " + country.dial + ".";
+    }
+    phoneInput.value = "";
+  }
+
+  countryInput.addEventListener("change", updatePhoneCountry);
+  updatePhoneCountry();
+
+  function getPhoneNumber() {
+    const country = supportedCountries[countryInput.value];
+    if (!country) throw new Error("Please select a supported country.");
+    const digits = phoneInput.value.replace(/\\D/g, "");
+    if (digits.length !== country.digits || digits.startsWith("0")) {
       throw new Error(
-        "Enter a valid Nigerian phone number with 10 digits."
+        "Enter a valid " + country.name + " phone number using " +
+        country.digits + " digits, without the leading 0."
       );
     }
-
-    return "+234" + digits;
+    return country.dial + digits;
   }
 
   // Validate selected profile picture
@@ -183,6 +212,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const password = passwordInput.value;
       const confirmPassword = confirmPasswordInput.value;
       const phone = getPhoneNumber();
+      const selectedCountry = supportedCountries[countryInput.value];
 
       if (!fullName || !gameName || !email) {
         throw new Error("Please complete all required fields.");
@@ -233,7 +263,9 @@ document.addEventListener("DOMContentLoaded", () => {
           data: {
             full_name: fullName,
             nickname: gameName,
-            phone: phone
+            phone: phone,
+            country_code: countryInput.value,
+            country_name: selectedCountry.name
           }
         }
       });
@@ -339,6 +371,25 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       const user = data.user;
+
+      // Save the selected launch country and international phone number
+      // on the player's own profile after email verification.
+      const selectedCountry = supportedCountries[countryInput.value];
+      const { error: countryProfileError } = await supabase
+        .from("profiles")
+        .update({
+          phone: getPhoneNumber(),
+          country_code: countryInput.value,
+          country_name: selectedCountry.name
+        })
+        .eq("id", user.id);
+
+      if (countryProfileError) {
+        throw new Error(
+          "Your email is verified, but we could not save your country details. " +
+          "Please contact support before continuing."
+        );
+      }
 
       // The email is now verified and the player has a session.
       // A picture upload problem must not block dashboard access.
