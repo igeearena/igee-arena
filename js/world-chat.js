@@ -222,7 +222,6 @@
     await loadMessages();
     channel = db.channel("igee-arena-world-chat")
       .on("postgres_changes", {event:"*",schema:"public",table:"arena_world_messages"}, () => loadMessages())
-      .on("postgres_changes", {event:"*",schema:"public",table:"arena_world_message_reactions"}, () => loadMessages())
       .subscribe(state => {
         if (state === "SUBSCRIBED") showNotice("Connected · World Chat updates live");
         if (state === "CHANNEL_ERROR" || state === "TIMED_OUT") showNotice("Live connection interrupted. Refresh to reconnect.", true);
