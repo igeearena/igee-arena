@@ -13,7 +13,7 @@
   if (!db || !list || !form || !input || !send) return;
 
   const AVATAR_BUCKET = "profile-photos";
-  let userId = null, channel = null, sending = false, frozen = false, loading = false;
+  let userId = null, channel = null, sending = false, frozen = false, loading = false, reloadQueued = false;
   let replyTarget = null;
 
   function el(tag, className, text) {
@@ -126,7 +126,7 @@
   }
 
   async function loadMessages() {
-    if (loading) return;
+    if (loading) { reloadQueued = true; return; }
     loading = true;
     try {
       const { data, error } = await db.from("arena_world_messages")
@@ -176,6 +176,10 @@
       if (!list.children.length) list.textContent = "World Chat could not load. Please refresh.";
     } finally {
       loading = false;
+      if (reloadQueued) {
+        reloadQueued = false;
+        loadMessages();
+      }
     }
   }
 
