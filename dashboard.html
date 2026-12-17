@@ -414,7 +414,9 @@
   .arena-wallet{height:46px;display:flex;align-items:center;gap:8px;padding:0 9px;border:1px solid #6550bd;border-radius:13px;background:linear-gradient(110deg,#17132f,#101c39);white-space:nowrap}
   .wallet-symbol{font-size:19px;color:#9a70ff}.arena-wallet strong{font-size:15px}.wallet-plus{width:25px;height:25px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(135deg,#8b5cf6,#397bff);font-size:20px;font-weight:800}
   .arena-notifications{display:none}
-  .arena-shortcuts{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:12px 0 2px;padding:10px 0 12px;border-bottom:1px solid #1c2440}
+  .arena-shortcuts{display:flex!important;gap:8px;margin:12px 0 2px;padding:10px 0 12px;border-bottom:1px solid #1c2440;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch;white-space:nowrap}
+  .arena-shortcuts::-webkit-scrollbar{display:none}
+  .arena-shortcuts>a{flex:0 0 76px}
   .arena-shortcuts a{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:5px 1px;border-radius:12px;transition:background .18s ease,transform .18s ease}
   .arena-shortcuts a:active{background:#17142d;transform:scale(.97)}
   .arena-shortcuts a>span{width:42px;height:42px;border:1px solid #51418c;border-radius:13px;display:grid;place-items:center;color:#b99aff;background:linear-gradient(145deg,#1b1734,#0d1427);box-shadow:0 4px 14px #0005}
@@ -543,6 +545,7 @@
     <a href="games.html" aria-label="Games"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7h8a4 4 0 0 1 3.8 2.8l1.1 4.1a2.4 2.4 0 0 1-4 2.3L14.5 14h-5l-2.4 2.2a2.4 2.4 0 0 1-4-2.3l1.1-4.1A4 4 0 0 1 8 7Z"/><path d="M8 9.5v4M6 11.5h4M16.5 10.5h.01M18.5 13h.01"/></svg></span><small>Games</small></a>
     <a href="challenges.html" aria-label="Challenges"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8l-1 5 4 3-7 8-7-8 4-3z"/><path d="m9 13 2 2 4-5"/></svg></span><small>Challenges</small></a>
     <a href="messages.html" aria-label="Private Chat"><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="m4.5 7 7.5 6 7.5-6"/></svg></span><small>Private Chat</small></a>
+    <a href="friends.html" aria-label="Friends"><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3.5 19c.3-3.4 2.1-5 5.5-5s5.2 1.6 5.5 5M17 8a2.5 2.5 0 1 1 0 5M17 15c2.2.1 3.5 1.3 3.8 3.5"/></svg></span><small>Friends</small></a>
   </nav>
 
   <section class="arena-section games-section" aria-labelledby="activeGamesTitle">
