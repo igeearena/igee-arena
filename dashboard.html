@@ -895,7 +895,15 @@
       });
     }
 
-    document.getElementById("aiAssistantBottom")?.addEventListener("click", () => alert("IGEE ARENA AI Assistant is coming soon."));
+    document.getElementById("aiAssistantBottom")?.addEventListener("click", () => {
+      window.location.href = "ai-assistant.html";
+    });
+    if (new URLSearchParams(window.location.search).get("openAssistant") === "1") {
+      window.setTimeout(() => {
+        document.getElementById("aiAssistantBottom")?.scrollIntoView({ behavior: "smooth", block: "end" });
+        document.getElementById("aiAssistantBottom")?.focus({ preventScroll: true });
+      }, 350);
+    }
 
     document.getElementById("logoutBtn").addEventListener(
       "click",
