@@ -134,7 +134,6 @@
         .order("created_at", { ascending: false }).limit(100);
       if (error) throw error;
       const rows = (data || []).reverse();
-      window.__igeeWorldMessages = new Map(rows.map(row => [row.id, row]));
       if (!rows.length) {
         list.replaceChildren(el("div", "empty", "No messages yet. Be the first to welcome the IGEE ARENA community!"));
         showNotice("Connected · World Chat is ready");
@@ -161,6 +160,7 @@
         row.profiles = profileMap.get(row.sender_id) || null;
         return [row.id,row];
       }));
+      window.__igeeWorldMessages = new Map(rows.map(row => [row.id, row]));
       const avatarPaths = [...new Set(rows.map(row => row.profiles?.avatar_path).filter(Boolean))];
       const avatarPairs = await Promise.all(avatarPaths.map(async path => [path, await signedAvatar(path)]));
       const avatarMap = new Map(avatarPairs);
