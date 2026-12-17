@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080817"><title>IGEE ARENA AI Assistant</title>
+<style>
+:root{color-scheme:dark;--bg:#080817;--panel:#111126;--line:#292448;--purple:#9b7aff;--blue:#397bff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -15%,#292052 0,transparent 45%),var(--bg);color:#f7f6ff;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+.wrap{width:min(100% - 28px,720px);margin:auto;padding:env(safe-area-inset-top,18px) 0 28px;min-height:100vh;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:12px;padding:16px 0;border-bottom:1px solid #ffffff12}
+.back{color:#d7c6ff;text-decoration:none;font-size:22px;padding:6px 10px;border:1px solid var(--line);border-radius:12px}
+.brand{font-weight:900;letter-spacing:.5px}.brand small{display:block;color:#9693b2;font-size:10px;letter-spacing:1.5px;margin-top:3px}
+.status{margin-left:auto;font-size:10px;color:#a9e8c5;border:1px solid #31694d;border-radius:30px;padding:6px 9px}
+.hero{padding:28px 4px 18px}.orb{width:54px;height:54px;border-radius:18px;display:grid;place-items:center;background:linear-gradient(135deg,#8b5cf6,#397bff);box-shadow:0 8px 30px #6845c955;font-size:22px;font-weight:900}
+h1{font-size:25px;margin:16px 0 7px}.sub{color:#aaa8c5;font-size:13px;line-height:1.65;margin:0;max-width:540px}
+.notice{margin:10px 0 18px;padding:13px 14px;border:1px solid #6953a7;border-radius:15px;background:#17132d;color:#d8d0f1;font-size:12px;line-height:1.6}
+.section{font-size:10px;letter-spacing:1.6px;color:#9f9ab9;font-weight:900;margin:10px 0}
+.prompts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.prompt{min-height:72px;text-align:left;padding:13px;border:1px solid var(--line);border-radius:15px;background:linear-gradient(145deg,#15142c,#101023);color:#f2efff;font-size:12px;font-weight:700}
+.prompt span{display:block;color:#a99ad8;font-size:17px;margin-bottom:7px}
+.chat{margin-top:22px;flex:1;min-height:180px;border:1px solid var(--line);border-radius:18px;background:#0d0d20;padding:14px}
+.chat-head{font-size:12px;font-weight:900;margin-bottom:12px}.bubble{padding:12px 13px;border-radius:14px 14px 14px 4px;background:#191632;color:#d6d3e9;font-size:12px;line-height:1.65;max-width:90%}
+.composer{display:flex;gap:8px;margin-top:14px}.composer input{flex:1;min-width:0;border:1px solid #39315e;border-radius:13px;background:#09091a;color:#fff;padding:13px;font-size:13px}.composer button{border:0;border-radius:13px;background:linear-gradient(135deg,#8b5cf6,#397bff);color:white;font-weight:900;padding:0 16px}
+footer{text-align:center;color:#77748f;font-size:10px;padding:18px 0 4px}
+@media(max-width:420px){.prompts{grid-template-columns:1fr}.prompt{min-height:58px}}
+</style></head>
+<body><main class="wrap">
+<header><a class="back" href="dashboard.html" aria-label="Back to dashboard">‹</a><div class="brand">IGEE ARENA<small>AI ASSISTANT</small></div><span class="status">● HELP DESK</span></header>
+<section class="hero"><div class="orb">IA</div><h1>How can I help you?</h1><p class="sub">Ask about challenges, match rooms, AI Spectator, your account, or how IGEE ARENA works.</p></section>
+<div class="notice"><strong>Assistant setup in progress.</strong> This is the new assistant workspace. The live AI response service is the next part we are building; this page does not pretend to send messages to an AI until that connection is ready.</div>
+<div class="section">QUICK HELP TOPICS</div>
+<div class="prompts">
+<button class="prompt" data-question="How do I create or join a challenge?"><span>⚔</span>Creating and joining challenges</button>
+<button class="prompt" data-question="How does the DLS private match room work?"><span>⚽</span>DLS match rooms</button>
+<button class="prompt" data-question="How does AI Spectator work?"><span>◉</span>AI Spectator</button>
+<button class="prompt" data-question="How do deposits and withdrawals work?"><span>◈</span>Wallet and payments</button>
+</div>
+<section class="chat" aria-label="Assistant conversation"><div class="chat-head">YOUR CONVERSATION</div><div class="bubble" id="assistantMessage">Welcome to IGEE ARENA. Choose a help topic above or type your question. Live AI replies are not connected yet.</div><form class="composer" id="assistantForm"><input id="assistantInput" type="text" placeholder="Type your question..." autocomplete="off"><button type="submit" aria-label="Send question">SEND</button></form></section>
+<footer>IGEE ARENA · COMPETE WITH SKILL. WIN WITH HONOUR.</footer>
+</main>
+<script>
+const message=document.getElementById("assistantMessage");
+const input=document.getElementById("assistantInput");
+function showQuestion(q){message.textContent="Your question: "+q+" — The live AI answer service is not connected yet. We are building that next.";input.value=q;}
+document.querySelectorAll("[data-question]").forEach(b=>b.addEventListener("click",()=>showQuestion(b.dataset.question)));
+document.getElementById("assistantForm").addEventListener("submit",e=>{e.preventDefault();const q=input.value.trim();if(q)showQuestion(q);});
+</script></body></html>
