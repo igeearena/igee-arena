@@ -130,7 +130,7 @@
     loading = true;
     try {
       const { data, error } = await db.from("arena_world_messages")
-        .select("id,sender_id,body,created_at,reply_to_id,profiles!arena_world_messages_sender_id_fkey(nickname,avatar_path,player_id)")
+        .select("id,sender_id,body,created_at,reply_to_id")
         .order("created_at", { ascending: false }).limit(100);
       if (error) throw error;
       const rows = (data || []).reverse();
@@ -145,13 +145,22 @@
       const [reactionResult, replyResult] = await Promise.all([
         db.from("arena_world_message_reactions").select("message_id,user_id,reaction").in("message_id", ids),
         replyIds.length
-          ? db.from("arena_world_messages").select("id,sender_id,body,profiles!arena_world_messages_sender_id_fkey(nickname)").in("id", replyIds)
+          ? db.from("arena_world_messages").select("id,sender_id,body").in("id", replyIds)
           : Promise.resolve({data:[],error:null})
       ]);
       if (reactionResult.error) throw reactionResult.error;
       if (replyResult.error) throw replyResult.error;
       const reactions = reactionResult.data || [];
-      const parents = new Map((replyResult.data || []).map(row => [row.id,row]));
+      const parentRows = replyResult.data || [];
+      const playerIds = [...new Set([...rows.map(row => row.sender_id), ...parentRows.map(row => row.sender_id)])];
+      const profileResult = await db.rpc("get_world_chat_profiles", {p_player_ids: playerIds});
+      if (profileResult.error) throw profileResult.error;
+      const profileMap = new Map((profileResult.data || []).map(profile => [profile.profile_id, profile]));
+      rows.forEach(row => { row.profiles = profileMap.get(row.sender_id) || null; });
+      const parents = new Map(parentRows.map(row => {
+        row.profiles = profileMap.get(row.sender_id) || null;
+        return [row.id,row];
+      }));
       const avatarPaths = [...new Set(rows.map(row => row.profiles?.avatar_path).filter(Boolean))];
       const avatarPairs = await Promise.all(avatarPaths.map(async path => [path, await signedAvatar(path)]));
       const avatarMap = new Map(avatarPairs);
