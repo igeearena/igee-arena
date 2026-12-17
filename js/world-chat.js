@@ -134,6 +134,7 @@
         .order("created_at", { ascending: false }).limit(100);
       if (error) throw error;
       const rows = (data || []).reverse();
+      window.__igeeWorldMessages = new Map(rows.map(row => [row.id, row]));
       if (!rows.length) {
         list.replaceChildren(el("div", "empty", "No messages yet. Be the first to welcome the IGEE ARENA community!"));
         showNotice("Connected · World Chat is ready");
