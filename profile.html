@@ -809,6 +809,7 @@
       let isViewingOther = false;
       let viewedProfileId = null;
       let profileReaction = null;
+      let profileReactionChannel = null;
 
       document.getElementById("year").textContent =
         new Date().getFullYear();
@@ -937,6 +938,12 @@
           .select("user_id,reaction").eq("profile_id", profileId);
         if (error) throw error;
         const rows = data || [];
+        if (!profileReactionChannel) {
+          profileReactionChannel = client.channel("profile-reactions:" + profileId)
+            .on("postgres_changes", {event:"*",schema:"public",table:"arena_profile_reactions",filter:"profile_id=eq." + profileId}, () => {
+              loadProfileReactions(profileId).catch(error => console.warn("Profile reaction refresh failed:", error));
+            }).subscribe();
+        }
         const own = rows.find(row => row.user_id === currentUser.id)?.reaction;
         profileReaction = own || null;
         buttons.forEach(button => {
@@ -1152,6 +1159,8 @@
           true
         );
       }
+
+      window.addEventListener("beforeunload", () => { if (profileReactionChannel) client.removeChannel(profileReactionChannel); });
 
       el.editToggle.addEventListener("click", function () {
         if (!currentProfile) return;
