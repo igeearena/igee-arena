@@ -17,10 +17,10 @@ data class DlsFinalResult(
 
 object DlsFinalResultParser {
     private val penaltyPattern = Regex(
-        """\\((\\d{1,2})\\)\\s*(\\d{1,2})\\s+(\\d{2,3}:\\d{2})\\s+(\\d{1,2})\\s*\\((\\d{1,2})\\)"""
+        """\((\d{1,2})\)\s*(\d{1,2})\s+(\d{2,3}:\d{2})\s+(\d{1,2})\s*\((\d{1,2})\)"""
     )
     private val regularPattern = Regex(
-        """(?<!\\d)(\\d{1,2})\\s+(\\d{2,3}:\\d{2})\\s+(\\d{1,2})(?!\\d)"""
+        """(?<!\d)(\d{1,2})\s+(\d{2,3}:\d{2})\s+(\d{1,2})(?!\d)"""
     )
 
     fun parse(rawText: String): DlsFinalResult? {
@@ -28,8 +28,8 @@ object DlsFinalResultParser {
             .uppercase()
             .replace('＇', ':')
             .replace('：', ':')
-            .replace(Regex("""[\\r\\n\\t]+"""), " ")
-            .replace(Regex("""\\s+"""), " ")
+            .replace(Regex("""[\r\n\t]+"""), " ")
+            .replace(Regex("""\s+"""), " ")
             .trim()
 
         // Avoid treating an ordinary in-game HUD as a completed match.
