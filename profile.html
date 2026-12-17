@@ -537,6 +537,10 @@
 .visitor-copy{min-width:0;flex:1}
 .visitor-copy strong{display:block;font-size:12px;overflow-wrap:anywhere}
 .visitor-copy small{display:block;color:#9faac4;font-size:10px;margin-top:4px}
+    .visitor-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+    .visitor-action{display:inline-flex;align-items:center;justify-content:center;padding:6px 9px;border:1px solid #55427f;border-radius:7px;background:#21183a;color:#e4d8ff;font-size:10px;font-weight:800;text-decoration:none;cursor:pointer}
+    .visitor-action.primary{background:#3a2a68;border-color:#8b5cf6;color:#fff}
+    .visitor-action:disabled{opacity:.55;cursor:wait}
 @media(max-width:360px){.social-stats{gap:5px}.social-stat{padding:12px 4px}.social-stat strong{font-size:19px}.social-stat span{font-size:9px}}
 </style>
 </head>
@@ -1004,8 +1008,58 @@
           const when = document.createElement("small");
           when.textContent = "Visited " + new Date(visitor.visited_at).toLocaleString("en-NG");
           copy.append(name, when);
+
+          const actions = document.createElement("div");
+          actions.className = "visitor-actions";
+
+          const view = document.createElement("a");
+          view.className = "visitor-action";
+          view.textContent = "VIEW PROFILE";
+          view.href = "profile.html?player_id=" + encodeURIComponent(visitor.visitor_id);
+
+          const chat = document.createElement("a");
+          chat.className = "visitor-action primary";
+          chat.textContent = "💬 CHAT";
+          chat.href = "messages.html?user_id=" + encodeURIComponent(visitor.visitor_id);
+
+          const follow = document.createElement("button");
+          follow.type = "button";
+          follow.className = "visitor-action";
+          follow.textContent = "+ FOLLOW";
+          follow.disabled = true;
+
+          actions.append(view, chat, follow);
+          copy.append(actions);
           row.append(avatar, copy);
           list.append(row);
+
+          try {
+            const { data: publicRows, error: profileError } = await client.rpc(
+              "get_public_player_profile_with_cover", { p_profile_id: visitor.visitor_id }
+            );
+            if (profileError) throw profileError;
+            const publicProfile = publicRows?.[0];
+            let following = !!publicProfile?.viewer_follows;
+            follow.textContent = following ? "✓ FOLLOWING" : "+ FOLLOW";
+            follow.disabled = !publicProfile;
+            follow.addEventListener("click", async () => {
+              follow.disabled = true;
+              try {
+                const rpc = following ? "unfollow_player" : "follow_player";
+                const { error: followError } = await client.rpc(rpc, { p_target_id: visitor.visitor_id });
+                if (followError) throw followError;
+                following = !following;
+                follow.textContent = following ? "✓ FOLLOWING" : "+ FOLLOW";
+              } catch (followError) {
+                showNotice(followError.message || "Could not update follow status.", true);
+              } finally {
+                follow.disabled = false;
+              }
+            });
+          } catch (followLoadError) {
+            console.warn("Could not load visitor follow state:", followLoadError);
+            follow.textContent = "FOLLOW UNAVAILABLE";
+          }
         }
       }
 
