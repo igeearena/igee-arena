@@ -522,6 +522,11 @@
 .social-stat{padding:14px 8px;text-align:center;background:linear-gradient(145deg,#111a31,#0b1223);border:1px solid #293653;border-radius:12px;min-width:0}
 .social-stat strong{display:block;color:#c5a9ff;font-size:22px;font-weight:900}
 .social-stat span{display:block;color:#aebbd4;font-size:10px;margin-top:5px}
+    .profile-reactions{display:flex;justify-content:center;gap:10px;margin:12px 0 18px;padding:13px;background:#10172b;border:1px solid #293653;border-radius:12px}
+    .profile-reactions button{min-width:76px;padding:9px 13px;border:1px solid #394365;border-radius:22px;background:#171d34;color:#fff;font-size:17px;cursor:pointer}
+    .profile-reactions button strong{font-size:12px;margin-left:5px;color:#d7c9ff}
+    .profile-reactions button.active{border-color:#a78bfa;background:#30214f}
+    .profile-reactions button:disabled{cursor:default;opacity:.9}
 .presence-live{display:inline-flex;align-items:center;gap:7px;margin-top:9px;padding:7px 11px;border-radius:20px;background:#123b2b;color:#8bf0b4;font-size:10px;font-weight:900;letter-spacing:.5px}
 .presence-live i{width:7px;height:7px;border-radius:50%;background:#45e58c;box-shadow:0 0 8px #45e58c}
 .visitor-list{display:grid;gap:9px}
@@ -581,6 +586,11 @@
       <div class="social-stat"><strong id="followersCount">—</strong><span>FOLLOWERS</span></div>
       <div class="social-stat"><strong id="followingCount">—</strong><span>FOLLOWING</span></div>
       <div class="social-stat"><strong id="profileVisitsCount">—</strong><span>PROFILE VISITS</span></div>
+    </section>
+    <section class="profile-reactions" id="profileReactions" aria-label="Player reactions">
+      <button type="button" data-profile-reaction="👍" aria-label="Thumbs up">👍 <strong>0</strong></button>
+      <button type="button" data-profile-reaction="👎" aria-label="Thumbs down">👎 <strong>0</strong></button>
+      <button type="button" data-profile-reaction="❤️" aria-label="Heart">❤️ <strong>0</strong></button>
     </section>
     <section class="info-card" id="profileVisitorsPanel">
       <h2 style="font-size:15px;margin:0 0 10px">RECENT PROFILE VISITORS</h2>
@@ -919,6 +929,45 @@
         status.querySelector("i").style.boxShadow = online ? "0 0 8px #45e58c" : "none";
       }
 
+      async function loadProfileReactions(profileId) {
+        const section = document.getElementById("profileReactions");
+        const buttons = [...section.querySelectorAll("[data-profile-reaction]")];
+        const { data, error } = await client.from("arena_profile_reactions")
+          .select("user_id,reaction").eq("profile_id", profileId);
+        if (error) throw error;
+        const rows = data || [];
+        const own = rows.find(row => row.user_id === currentUser.id)?.reaction;
+        buttons.forEach(button => {
+          const emoji = button.dataset.profileReaction;
+          button.querySelector("strong").textContent = rows.filter(row => row.reaction === emoji).length.toLocaleString("en-NG");
+          button.classList.toggle("active", own === emoji);
+          button.disabled = !isViewingOther;
+          if (!button.dataset.bound) {
+            button.dataset.bound = "1";
+            button.addEventListener("click", async () => {
+              if (!isViewingOther || button.disabled) return;
+              buttons.forEach(item => item.disabled = true);
+              try {
+                if (own === emoji) {
+                  const { error: removeError } = await client.from("arena_profile_reactions").delete()
+                    .eq("profile_id", viewedProfileId).eq("user_id", currentUser.id);
+                  if (removeError) throw removeError;
+                } else {
+                  const { error: saveError } = await client.from("arena_profile_reactions").upsert({
+                    profile_id: viewedProfileId, user_id: currentUser.id, reaction: emoji, updated_at: new Date().toISOString()
+                  }, { onConflict: "profile_id,user_id" });
+                  if (saveError) throw saveError;
+                }
+                await loadProfileReactions(viewedProfileId);
+              } catch (reactionError) {
+                showNotice(reactionError.message || "Could not save your reaction.", true);
+                buttons.forEach(item => item.disabled = !isViewingOther);
+              }
+            });
+          }
+        });
+      }
+
       async function loadProfileVisitors() {
         const list = document.getElementById("profileVisitors");
         const { data, error } = await client.rpc("get_my_profile_visitors");
@@ -1084,7 +1133,7 @@
 
         currentProfile = profile;
         renderProfile(profile);
-        await Promise.all([loadSocialStats(viewedProfileId), isViewingOther ? Promise.resolve() : loadProfileVisitors()]);
+        await Promise.all([loadSocialStats(viewedProfileId), loadProfileReactions(viewedProfileId), isViewingOther ? Promise.resolve() : loadProfileVisitors()]);
         el.profileStatus.textContent = "PROFILE CONNECTED";
         showNotice(isViewingOther
           ? "You are viewing " + (profile.nickname || "this player's") + " public player profile."
