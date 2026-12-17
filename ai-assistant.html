@@ -1,4 +1,125 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080817"><title>IGEE ARENA AI Assistant</title><style>
-*{box-sizing:border-box}body{margin:0;background:#080817;color:#f7f6ff;font-family:Arial,sans-serif}.shell{max-width:820px;margin:auto;padding:18px 16px 80px}.head{display:flex;align-items:center;justify-content:space-between;padding:12px 0 22px;border-bottom:1px solid #292943}.brand{display:flex;align-items:center;gap:11px;font-weight:900}.logo{width:42px;height:42px;display:grid;place-items:center;border-radius:15px;background:linear-gradient(135deg,#8b5cf6,#397bff);box-shadow:0 7px 22px #6944d855}.back{color:#c8b7ff;text-decoration:none;font-size:13px;font-weight:800}.hero{padding:34px 8px 22px}.eyebrow{color:#a78bfa;font-size:11px;letter-spacing:2px;font-weight:900}.hero h1{font-size:clamp(27px,7vw,40px);line-height:1.12;margin:12px 0}.hero p{color:#aaa9c4;font-size:14px;line-height:1.7;max-width:560px}.status{display:inline-flex;align-items:center;gap:8px;margin-top:8px;padding:8px 12px;border:1px solid #4c3d75;border-radius:30px;background:#17132b;color:#cbbcff;font-size:11px;font-weight:800}.dot{width:7px;height:7px;border-radius:50%;background:#f0b45e}.panel{border:1px solid #393052;border-radius:24px;background:linear-gradient(145deg,#111126,#0d1022);padding:20px;box-shadow:0 18px 50px #0005}.panel h2{font-size:14px;letter-spacing:1px;margin:0 0 14px}.topics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.topic{padding:14px;border:1px solid #302b4d;border-radius:17px;background:#17162d;color:#e9e5ff;text-decoration:none;min-height:74px}.topic strong{display:block;font-size:12px;margin-bottom:6px}.topic span{color:#a8a5bf;font-size:11px;line-height:1.45}.note{margin-top:16px;padding:14px;border-left:3px solid #8b5cf6;border-radius:0 14px 14px 0;background:#17132b;color:#aaa8c4;font-size:12px;line-height:1.6}@media(max-width:420px){.topics{grid-template-columns:1fr}.panel{padding:16px}}
-</style></head><body><main class="shell"><header class="head"><div class="brand"><span class="logo">IA</span><span>IGEE ARENA<br><small style="color:#9995b2;font-size:9px;letter-spacing:1.4px">AI ASSISTANT</small></span></div><a class="back" href="dashboard.html">MY DASHBOARD ←</a></header><section class="hero"><span class="eyebrow">YOUR ARENA COMPANION</span><h1>Ask. Learn. Play smarter.</h1><p>Get help understanding IGEE ARENA, challenges, match rooms, AI Spectator, player accounts and the wallet.</p><span class="status"><i class="dot"></i> Live AI chat connection is the next build step</span></section><section class="panel"><h2>EXPLORE IGEE ARENA</h2><div class="topics"><a class="topic" href="challenges.html"><strong>Challenges & Match IDs</strong><span>Creating, finding and joining matches.</span></a><a class="topic" href="my-matches.html"><strong>Match rooms & readiness</strong><span>What to do after both players join.</span></a><a class="topic" href="games.html"><strong>Games & AI Spectator</strong><span>How game monitoring and results work.</span></a><a class="topic" href="wallet.html"><strong>IG Wallet</strong><span>Balances, deposits and withdrawals.</span></a></div><div class="note"><strong>We're building the live assistant now.</strong> This first screen is the entry point and help-topic navigation. It does not yet send messages to an AI model; secure AI connection and conversation handling are still to be implemented.</div></section></main></body></html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080817">
+<title>IGEE ARENA AI Assistant</title>
+<style>
+:root{color-scheme:dark;--bg:#080817;--panel:#111126;--panel2:#17162e;--line:#292943;--muted:#aaa9c4;--purple:#9b7bff;--blue:#397bff}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:#f7f6ff;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+body{min-height:100dvh}.app{max-width:900px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;padding:0 14px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(env(safe-area-inset-top) + 12px) 2px 14px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}.brand-mark{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:15px;background:linear-gradient(135deg,#8b5cf6,#397bff);box-shadow:0 7px 24px #6944d855;font-weight:950;font-size:14px}.brand-name{font-size:14px;font-weight:900;letter-spacing:.5px}.brand-sub{margin-top:3px;color:#9995b2;font-size:9px;letter-spacing:1.5px;font-weight:800}
+.back{color:#c8b7ff;text-decoration:none;font-size:11px;font-weight:900;white-space:nowrap;padding:10px 12px;border:1px solid #393052;border-radius:12px;background:#141329}
+.assistant-head{padding:18px 2px 12px;display:flex;align-items:center;gap:11px}.avatar{width:39px;height:39px;flex:0 0 39px;display:grid;place-items:center;border-radius:14px;background:linear-gradient(135deg,#8b5cf6,#397bff);font-size:12px;font-weight:950;box-shadow:0 5px 18px #6548d044}.assistant-title{font-size:13px;font-weight:900}.assistant-sub{display:flex;align-items:center;gap:6px;margin-top:4px;color:#aaa9c4;font-size:10px}.online{width:7px;height:7px;border-radius:50%;background:#36d399;box-shadow:0 0 9px #36d39988}
+.scope{margin:4px 0 14px;padding:12px 13px;border:1px solid #3a3158;border-radius:15px;background:linear-gradient(120deg,#17132d,#10172c);color:#c5c1dc;font-size:11px;line-height:1.55}.scope strong{color:#eeeaff}
+.chat{flex:1;min-height:260px;display:flex;flex-direction:column;gap:13px;padding:8px 1px 18px;overflow-y:auto;overscroll-behavior:contain}
+.message{display:flex;align-items:flex-end;gap:8px;max-width:88%;animation:rise .22s ease both}.message.user{align-self:flex-end;flex-direction:row-reverse}.message.assistant{align-self:flex-start}.mini-avatar{width:25px;height:25px;flex:0 0 25px;display:grid;place-items:center;border-radius:9px;background:linear-gradient(135deg,#8b5cf6,#397bff);font-size:8px;font-weight:950}.bubble{padding:11px 13px;border:1px solid #302d4b;border-radius:17px 17px 17px 5px;background:#14142a;color:#eeeefa;font-size:13px;line-height:1.62;white-space:pre-wrap;overflow-wrap:anywhere}.user .bubble{border-color:#514080;border-radius:17px 17px 5px 17px;background:linear-gradient(135deg,#33245d,#1b2c55);color:white}.time{margin:5px 3px 0;color:#85839e;font-size:9px}.user .time{text-align:right}
+.typing{display:inline-flex;align-items:center;gap:4px;min-width:52px;height:30px}.typing i{width:6px;height:6px;border-radius:50%;background:#c7b5ff;animation:typing 1s infinite ease-in-out}.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes typing{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-5px);opacity:1}}@keyframes rise{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+.suggestions{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px;scrollbar-width:none}.suggestions::-webkit-scrollbar{display:none}.suggestion{flex:0 0 auto;border:1px solid #393052;border-radius:30px;padding:9px 12px;background:#121228;color:#d8ccff;font-size:10px;font-weight:800;white-space:nowrap}
+.composer-wrap{position:sticky;bottom:0;padding:10px 0 calc(env(safe-area-inset-bottom) + 12px);background:linear-gradient(180deg,#08081700,#080817 15%)}.composer{display:flex;align-items:flex-end;gap:9px;padding:8px;border:1px solid #49406c;border-radius:20px;background:#111126;box-shadow:0 10px 35px #0007}.composer:focus-within{border-color:#9477ff;box-shadow:0 0 0 3px #8b5cf622,0 10px 35px #0007}.composer textarea{flex:1;min-width:0;max-height:130px;min-height:42px;resize:none;border:0;outline:0;background:transparent;color:white;padding:11px 8px;font:inherit;font-size:13px;line-height:1.45}.composer textarea::placeholder{color:#85829f}.send{width:43px;height:43px;flex:0 0 43px;border:0;border-radius:14px;background:linear-gradient(135deg,#8b5cf6,#397bff);color:white;font-size:19px;font-weight:900;box-shadow:0 5px 17px #6344ce55}.send:disabled{opacity:.45}.footnote{text-align:center;color:#77758e;font-size:9px;margin:9px 4px 0;line-height:1.5}
+.notice{margin:auto;text-align:center;padding:35px 15px;color:#c7c3dd;font-size:13px;line-height:1.6}.notice strong{display:block;color:#fff;margin-bottom:8px}.notice a{color:#c8b7ff}
+@media(min-width:700px){.app{padding:0 22px}.chat{padding-left:14px;padding-right:14px}.message{max-width:78%}.scope{font-size:12px}}
+</style>
+</head>
+<body>
+<main class="app">
+<header class="topbar"><div class="brand"><span class="brand-mark">IA</span><span><span class="brand-name">IGEE ARENA</span><br><span class="brand-sub">AI ASSISTANT</span></span></div><a class="back" href="dashboard.html">← DASHBOARD</a></header>
+<section class="assistant-head"><div class="avatar">IA</div><div><div class="assistant-title">IGEE ARENA Assistant</div><div class="assistant-sub"><i class="online"></i><span id="statusText">Your official platform help assistant</span></div></div></section>
+<div class="scope"><strong>I'm designed to assist with IGEE ARENA.</strong> Ask me about games, challenges, match rooms, AI Spectator, accounts, wallet and platform features.</div>
+<section class="chat" id="chat" aria-live="polite" aria-label="Conversation">
+<div class="message assistant"><span class="mini-avatar">IA</span><div><div class="bubble">Hello! 👋 Welcome to IGEE ARENA. I'm your AI Assistant. What would you like help with today?</div><div class="time">IGEE ARENA Assistant</div></div></div>
+</section>
+<div class="suggestions" id="suggestions"><button class="suggestion" type="button">How do DLS matches work?</button><button class="suggestion" type="button">What is AI Spectator?</button><button class="suggestion" type="button">How do I join a challenge?</button><button class="suggestion" type="button">How does the IG Wallet work?</button></div>
+<div class="composer-wrap"><form class="composer" id="chatForm"><textarea id="messageInput" rows="1" maxlength="1800" placeholder="Ask anything about IGEE ARENA..." aria-label="Type your question"></textarea><button class="send" id="sendButton" type="submit" aria-label="Send message">↑</button></form><div class="footnote">Please never share your password, PIN, OTP or banking login details here.</div></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="js/supabase.js"></script>
+<script>
+(() => {
+  const client = window.igeeSupabase;
+  const chat = document.getElementById("chat");
+  const form = document.getElementById("chatForm");
+  const input = document.getElementById("messageInput");
+  const send = document.getElementById("sendButton");
+  const statusText = document.getElementById("statusText");
+  const history = [];
+  let busy = false;
+
+  const stamp = () => new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
+  const scrollDown = () => { chat.scrollTop = chat.scrollHeight; };
+  function addMessage(role, text, animated=false) {
+    const wrap = document.createElement("div");
+    wrap.className = "message " + role;
+    const avatar = document.createElement("span");
+    avatar.className = "mini-avatar";
+    avatar.textContent = "IA";
+    const inner = document.createElement("div");
+    const bubble = document.createElement("div");
+    bubble.className = "bubble";
+    if (animated) bubble.textContent = "";
+    else bubble.textContent = text;
+    const time = document.createElement("div");
+    time.className = "time";
+    time.textContent = role === "assistant" ? "IGEE ARENA Assistant · " + stamp() : stamp();
+    inner.append(bubble,time);
+    if (role === "assistant") wrap.append(avatar,inner); else wrap.append(inner);
+    chat.appendChild(wrap);
+    if (animated) typeText(bubble,text);
+    scrollDown();
+    return bubble;
+  }
+  function typeText(node,text) {
+    let i=0;
+    const step=() => {
+      i=Math.min(i+3,text.length);
+      node.textContent=text.slice(0,i);
+      scrollDown();
+      if(i<text.length) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+  function showTyping() {
+    const wrap=document.createElement("div");
+    wrap.className="message assistant";wrap.id="assistantTyping";
+    const avatar=document.createElement("span");avatar.className="mini-avatar";avatar.textContent="IA";
+    const inner=document.createElement("div");const bubble=document.createElement("div");bubble.className="bubble typing";bubble.innerHTML="<i></i><i></i><i></i>";
+    const time=document.createElement("div");time.className="time";time.textContent="IGEE ARENA Assistant is typing…";
+    inner.append(bubble,time);wrap.append(avatar,inner);chat.appendChild(wrap);scrollDown();
+  }
+  function removeTyping(){document.getElementById("assistantTyping")?.remove();}
+  async function sendMessage(value) {
+    const question=value.trim();
+    if(!question || busy) return;
+    busy=true;send.disabled=true;input.disabled=true;
+    addMessage("user",question);
+    history.push({role:"user",content:question});
+    input.value="";input.style.height="auto";
+    showTyping();statusText.textContent="Preparing your answer…";
+    try {
+      const {data,error}=await client.functions.invoke("igee-arena-assistant",{body:{messages:history.slice(-12)}});
+      if(error) throw error;
+      if(!data || !data.reply) throw new Error(data?.error || "No reply was returned.");
+      removeTyping();
+      history.push({role:"assistant",content:data.reply});
+      addMessage("assistant",data.reply,true);
+      statusText.textContent="Here to help with IGEE ARENA";
+    } catch(err) {
+      removeTyping();
+      let message=err?.context?.json?.error || err?.message || "I couldn't connect just now. Please try again.";
+      if(String(message).includes("Failed to send a request")) message="I couldn't reach the assistant service. Please check your connection and try again.";
+      addMessage("assistant",message);
+      statusText.textContent="Assistant connection needs attention";
+    } finally {
+      busy=false;send.disabled=false;input.disabled=false;input.focus();scrollDown();
+    }
+  }
+  form.addEventListener("submit",e=>{e.preventDefault();sendMessage(input.value);});
+  input.addEventListener("input",()=>{input.style.height="auto";input.style.height=Math.min(input.scrollHeight,130)+"px";});
+  input.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();form.requestSubmit();}});
+  document.getElementById("suggestions").addEventListener("click",e=>{const b=e.target.closest("button");if(b)sendMessage(b.textContent);});
+  client.auth.getSession().then(({data})=>{
+    if(!data?.session){statusText.textContent="Please sign in to start chatting";input.placeholder="Sign in to use the assistant";input.disabled=true;send.disabled=true;addMessage("assistant","Please sign in to your IGEE ARENA account first. Then return here to chat with me.");}
+  }).catch(()=>{});
+})();
+</script>
+</body></html>
