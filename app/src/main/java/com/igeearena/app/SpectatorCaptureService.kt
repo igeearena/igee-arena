@@ -44,6 +44,7 @@ class SpectatorCaptureService : Service() {
     private var accessToken: String? = null
     private var isStopping = false
     private val roomPublishAttempted = AtomicBoolean(false)
+    private val dlsResultReported = AtomicBoolean(false)
     private val isOcrProcessing = AtomicBoolean(false)
     private var lastOcrFrameAt = 0L
     private var captureThread: HandlerThread? = null
@@ -145,7 +146,17 @@ class SpectatorCaptureService : Service() {
                         }
                     }
                 },
-                onError = { }
+                onError = { },
+                onDlsFinalResult = { result ->
+                    if (dlsResultReported.compareAndSet(false, true)) {
+                        val penaltyText = if (result.leftPenaltyScore != null && result.rightPenaltyScore != null)
+                            " | Penalties ${result.leftPenaltyScore}-${result.rightPenaltyScore}" else ""
+                        saveUploadStatus(
+                            "DLS FINAL SCREEN DETECTED ✓ Left ${result.leftScore} - Right ${result.rightScore}" +
+                            penaltyText + " | Winner side: ${result.winnerSide}. Awaiting trusted backend verification."
+                        )
+                    }
+                }
             )
             imageReader?.setOnImageAvailableListener({ reader ->
                 if (isStopping) return@setOnImageAvailableListener
@@ -239,6 +250,12 @@ class SpectatorCaptureService : Service() {
                 },
                 onError = { error ->
                     saveUploadStatus("OCR ERROR: ${error.message ?: "recognition failed"}")
+                },
+                onDlsFinalResult = { result ->
+                    saveUploadStatus(
+                        "LOCAL DLS RESULT DETECTED ✓ Left ${result.leftScore} - Right ${result.rightScore}" +
+                        " | Winner side: ${result.winnerSide}. No match linked; nothing uploaded."
+                    )
                 }
             )
             var localFramesReceived = 0

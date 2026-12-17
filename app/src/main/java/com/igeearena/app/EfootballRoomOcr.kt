@@ -12,7 +12,8 @@ import com.google.mlkit.vision.text.latin.TextRecognizerOptions
  */
 class EfootballRoomOcr(
     private val onResult: (EfootballRoomDetails?) -> Unit,
-    private val onError: (Exception) -> Unit
+    private val onError: (Exception) -> Unit,
+    private val onDlsFinalResult: ((DlsFinalResult) -> Unit)? = null
 ) {
     private val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
 
@@ -21,6 +22,7 @@ class EfootballRoomOcr(
         return recognizer.process(input)
             .addOnSuccessListener { text ->
                 onResult(EfootballRoomTextParser.parse(text.text))
+                DlsFinalResultParser.parse(text.text)?.let { onDlsFinalResult?.invoke(it) }
             }
             .addOnFailureListener { error -> onError(error) }
             .addOnCompleteListener { image.close() }
