@@ -87,9 +87,9 @@
     content.append(bubble, time);
 
     const reactionBar = el("div", "message-reactions");
-    const ownReaction = reactions.find(r => r.message_id === row.id && r.user_id === userId)?.reaction;
+    const ownReaction = reactions.find(r => r.message_id === row.id && r.viewer_reacted)?.reaction;
     ["👍", "👎", "❤️"].forEach(emoji => {
-      const count = reactions.filter(r => r.message_id === row.id && r.reaction === emoji).length;
+      const count = Number(reactions.find(r => r.message_id === row.id && r.reaction === emoji)?.reaction_count || 0);
       const button = el("button", "reaction-btn" + (ownReaction === emoji ? " active" : ""), emoji + " " + count);
       button.type = "button";
       button.disabled = frozen;
@@ -142,7 +142,7 @@
       const ids = rows.map(row => row.id);
       const replyIds = [...new Set(rows.map(row => row.reply_to_id).filter(Boolean))];
       const [reactionResult, replyResult] = await Promise.all([
-        db.from("arena_world_message_reactions").select("message_id,user_id,reaction").in("message_id", ids),
+        db.rpc("get_world_chat_reaction_stats", {p_message_ids: ids}),
         replyIds.length
           ? db.from("arena_world_messages").select("id,sender_id,body").in("id", replyIds)
           : Promise.resolve({data:[],error:null})
