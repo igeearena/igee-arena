@@ -31,6 +31,30 @@ body{margin:0;background:#070a18;color:#f5f6ff;font-family:Inter,Arial,sans-seri
 .msg{display:none;margin-top:10px;padding:11px;border-radius:9px;background:#211a3b;color:#e0d5ff;font-size:12px;line-height:1.5}.msg.error{background:#351b29;color:#ffc6d0}
 @media(max-width:380px){.page{padding-left:12px;padding-right:12px}.head{min-height:64px}.brand{font-size:14px}.brand span{width:38px;height:38px}.panel{padding:13px}.searchrow{grid-template-columns:minmax(0,1fr) 88px}.searchrow input{font-size:12px;padding:10px}.btn{padding:0 9px;font-size:10px}.hero{padding-top:20px!important}}
 
+
+/* Compact, aligned player cards */
+.person{display:grid;grid-template-columns:42px minmax(0,1fr);align-items:center;column-gap:11px;row-gap:8px;padding:12px 13px;margin:0;min-height:0;border-radius:12px;background:linear-gradient(145deg,#111a30,#0b1222);border:1px solid #273550;box-shadow:none}
+.person .avatar{grid-column:1;grid-row:1;width:40px;height:40px;flex-basis:40px;font-size:15px}
+.person .info{grid-column:2;grid-row:1;align-self:center}
+.person .info strong{font-size:13px;line-height:1.25;color:#f4f6ff;white-space:normal;overflow-wrap:anywhere}
+.person .info small{font-size:10px;letter-spacing:.35px;margin-top:3px;color:#9eacc7}
+.person>.presence{grid-column:2;grid-row:2;margin-top:-5px;font-size:9px;letter-spacing:.6px}
+.person>.actions{grid-column:1/-1;grid-row:3;display:flex;align-items:center;gap:7px;flex-wrap:wrap;width:100%;padding-top:8px;border-top:1px solid #202c45}
+.person>.actions .btn{flex:1 1 88px;min-height:34px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;text-align:center;font-size:9px;letter-spacing:.3px;border-radius:8px;white-space:nowrap}
+.person>.btn{grid-column:1/-1;min-height:34px}
+.panel{padding:14px;margin:10px 0;border-radius:12px}
+.hero{padding:20px 0 10px!important}
+.hero h1{font-size:27px;margin:5px 0 6px}
+.hero h2{font-size:15px!important;margin:0 0 5px!important;letter-spacing:.4px}
+.hero p,.muted{font-size:11px;line-height:1.5}
+.searchrow{grid-template-columns:minmax(0,1fr) 86px;gap:7px}
+.searchrow input{min-height:42px;padding:10px 11px;font-size:12px}
+.searchrow .btn{min-height:42px;padding:0 10px;font-size:10px}
+.panel h2{font-size:13px!important;margin-bottom:9px!important}
+.list{gap:8px}
+.empty{padding:15px 12px;font-size:11px}
+@media(max-width:380px){.page{padding-left:11px;padding-right:11px}.person{padding:11px}.person>.actions{gap:5px}.person>.actions .btn{flex-basis:80px;font-size:8px}.hero h1{font-size:25px}}
+
 </style></head><body><main class="page">
 <header class="head"><a href="dashboard.html" class="brand"><span>IA</span>IGEE ARENA</a><a href="dashboard.html" class="back">DASHBOARD →</a></header>
 <section class="hero"><span class="eyebrow">YOUR GAMING CIRCLE</span><h1>FRIENDS</h1><p class="muted">Find players, add friends, see who is online and build your regular gaming circle.</p></section>
