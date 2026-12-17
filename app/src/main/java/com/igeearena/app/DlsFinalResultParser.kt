@@ -26,7 +26,6 @@ object DlsFinalResultParser {
     fun parse(rawText: String): DlsFinalResult? {
         val text = rawText
             .uppercase()
-            .replace('O', '0')
             .replace('＇', ':')
             .replace('：', ':')
             .replace(Regex("""[\\r\\n\\t]+"""), " ")
