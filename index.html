@@ -118,6 +118,21 @@
       margin-top: 25px !important;
     }
 
+    .featured-artwork {
+      padding: 54px 5% 62px;
+      background: radial-gradient(ellipse at 50% 0%, #28204d 0%, #101027 48%, #080817 100%);
+      border-top: 1px solid rgba(167,139,250,.22);
+      border-bottom: 1px solid rgba(167,139,250,.22);
+    }
+    .featured-artwork-heading { text-align:center; margin:0 auto 28px; }
+    .featured-artwork-heading h2 { margin:10px 0 0; color:#fff; font-size:clamp(25px,4vw,40px); letter-spacing:1px; }
+    .featured-artwork-heading h2 span { color:#a78bfa; }
+    .featured-artwork-grid { max-width:1280px; margin:0 auto; display:grid; grid-template-columns:1fr 1fr; gap:20px; align-items:stretch; }
+    .featured-artwork-card { margin:0; overflow:hidden; border-radius:18px; border:1px solid rgba(167,139,250,.35); background:#111126; box-shadow:0 18px 50px rgba(0,0,0,.38); }
+    .featured-artwork-card img { display:block; width:100%; height:100%; min-height:230px; object-fit:cover; transition:transform .55s ease; }
+    .featured-artwork-card:hover img { transform:scale(1.035); }
+    @media (max-width:700px) { .featured-artwork { padding:38px 4% 44px; } .featured-artwork-grid { grid-template-columns:1fr; gap:14px; } .featured-artwork-card img { min-height:0; aspect-ratio:16/9; } }
+
     /* Keep game names only in their bottom labels. */
     .game-card img {
       display: block;
@@ -182,72 +197,20 @@
 
     </section>
 
-    <!-- PLAY WIN EARN MOTTO -->
-    <section class="arena-motto-section" aria-label="IGEE ARENA motto">
-      <div class="arena-motto-content">
-        <h2>PLAY. WIN. EARN.</h2>
-        <p class="arena-motto-subtitle">Where skill takes the lead.</p>
-        <p>Every match is a chance to test your ability. Bring your focus, sharpen your strategy and let your performance speak for itself.</p>
-        <p class="motto-fingers">BUILT FOR PLAYERS. DRIVEN BY SKILL.</p>
-        <p>Connect with competitors, take on new challenges and make every match matter.</p>
-        <p class="motto-signoff">YOUR SKILL. YOUR GLORY. IGEE ARENA</p>
+    <!-- FEATURED FOOTBALL ARTWORK -->
+    <section class="featured-artwork" aria-label="IGEE ARENA featured football artwork">
+      <div class="featured-artwork-heading">
+        <span class="eyebrow">THE STARS. THE PASSION. THE ARENA.</span>
+        <h2>FOOTBALL MEETS <span>IGEE ARENA</span></h2>
       </div>
-    </section>
-
-    <!-- REAL MONEY COMPETITIONS -->
-    <section class="money-section" id="compete">
-
-      <div class="money-content">
-
-        <span class="eyebrow">COMPETE WITH PURPOSE</span>
-
-        <h2>
-          YOUR GAME. YOUR CHALLENGE.
-          <span>YOUR GLORY.</span>
-        </h2>
-
-        <p>
-          Take your gaming beyond casual play. Meet real opponents, choose a challenge and agree on the match terms before competing. Every contest is about preparation, focus and skill.
-        </p>
-
-        <p>
-          Whether you prefer a head-to-head duel or a team contest, IGEE ARENA brings competitive players together in one place—with clear match rules and results subject to verification.
-        </p>
-
-        <div class="money-features">
-
-          <div class="money-feature">
-            <strong>FIND YOUR OPPONENT</strong>
-            <p>Connect with players and discover challenges in your favourite games.</p>
-          </div>
-
-          <div class="money-feature">
-            <strong>AGREE ON THE MATCH</strong>
-            <p>Review the challenge and confirm its terms before you play.</p>
-          </div>
-
-          <div class="money-feature">
-            <strong>PLAY TO WIN</strong>
-            <p>Compete fairly. Match outcomes are subject to verification and platform rules.</p>
-          </div>
-
-          <div class="money-feature">
-            <strong>MANAGE YOUR WALLET</strong>
-            <p>Keep track of your balance and wallet activity in one place.</p>
-          </div>
-
-        </div>
-
-        <p class="money-note">
-          Some challenges may involve an agreed entry stake. Review all match terms before joining. Participation and any eligible rewards are governed by IGEE ARENA rules and result verification.
-        </p>
-
-        <a href="register.html" class="btn btn-primary">
-          BECOME A PLAYER
-        </a>
-
+      <div class="featured-artwork-grid">
+        <figure class="featured-artwork-card featured-artwork-card-wide">
+          <img src="assets/images/1797548281200.jpg" alt="Ronaldo and Messi football celebration artwork" fetchpriority="high">
+        </figure>
+        <figure class="featured-artwork-card">
+          <img src="assets/images/1797548586769.jpg" alt="IGEE ARENA football stadium action artwork" loading="lazy">
+        </figure>
       </div>
-
     </section>
 
     <!-- TOURNAMENT BANNER -->
@@ -333,6 +296,27 @@
         <span class="gameplay-live-dot"></span>
         <p>MORE GAMES AND NEW ARENAS WILL BE ADDED TO IGEE ARENA.</p>
         <a href="register.html" class="btn btn-primary">JOIN THE ARENA</a>
+      </div>
+    </section>
+
+    <!-- IGEE ARENA PROMOTION -->
+    <section class="arena-motto-section" aria-label="IGEE ARENA motto">
+      <div class="arena-motto-content">
+        <h2>PLAY. WIN. EARN.</h2>
+        <p class="arena-motto-subtitle">Your Skills. Your Victory. Your Reward.</p>
+        <p>Every move counts. Every match is an opportunity. Put your skills to work, prove your worth, and turn your victories into rewards.</p>
+        <p class="motto-fingers">Your fingers can do more than you think. 👆</p>
+        <p>Take control. Challenge players. Show your skills. Make every victory count.</p>
+        <p class="motto-signoff">YOUR SKILL. YOUR GLORY. IGEE ARENA</p>
+      </div>
+    </section>
+
+    <section class="money-section" id="compete">
+      <div class="money-content">
+        <span class="eyebrow">SKILL MEETS REWARDS</span>
+        <h2>YOUR SKILL. YOUR STAKE. <span>YOUR GLORY.</span></h2>
+        <p>Don't just play games. Challenge real players and put your gaming skills to the test. Choose your match, agree on your stake, compete against your opponent and win money when you claim victory.</p>
+        <p>From exciting 1v1 challenges to team battles, IGEE ARENA gives you a place to compete, challenge rivals and earn rewards through your gaming performance.</p>
       </div>
     </section>
 
