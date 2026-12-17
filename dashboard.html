@@ -529,6 +529,8 @@
 .arena-shortcuts small{font-size:9px;letter-spacing:0}
 @media(max-width:380px){.arena-shortcuts>a{flex-basis:60px}.arena-shortcuts span{width:37px;height:37px}}
 
+
+    .live-announcement-feed{margin:20px 0 18px}.live-announcement-feed .feed-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}.live-announcement-feed h2{font-size:15px;margin:0}.live-announcement-feed .feed-head a{font-size:10px;color:#c5a9ff;font-weight:800}.live-announcement{overflow:hidden;border:1px solid #514078;border-radius:14px;background:linear-gradient(125deg,#191532,#111126);margin:10px 0}.live-announcement.spotlight{background:linear-gradient(125deg,#32205d,#17234a);border-color:#8063c7}.live-announcement.breaking{background:linear-gradient(125deg,#3b172f,#171126);border-color:#87426e}.live-announcement.celebration{background:linear-gradient(125deg,#34234c,#142a39);border-color:#6e64a4}.live-announcement.minimal{background:#101326;border-color:#343b59}.live-announcement img{width:100%;max-height:220px;object-fit:cover;display:block}.live-announcement-copy{padding:16px}.live-announcement-copy small{color:#c4a5ff;font-size:9px;font-weight:900;letter-spacing:1.4px}.live-announcement-copy h3{margin:8px 0;color:#fff;line-height:1.3}.live-announcement-copy p{margin:0;color:#d0cde0;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}.live-announcement-copy a{display:inline-block;margin-top:12px;padding:9px 12px;border-radius:8px;background:linear-gradient(120deg,#8b5cf6,#397bff);font-size:10px;font-weight:900;color:#fff}.announcement-feed-empty{padding:15px;border:1px dashed #343451;border-radius:10px;color:#9999b5;font-size:11px;text-align:center}
 </style>
 </head>
 
@@ -586,6 +588,8 @@
     <span id="dashboardGamingName">Gaming Name: Loading...</span><span id="dashboardPlayerId">PLAYER ID: Loading...</span>
   </div>
   <button class="arena-signout" id="logoutBtn" type="button">Sign out</button>
+
+  <section class="live-announcement-feed" aria-labelledby="liveAnnouncementTitle"><div class="feed-head"><h2 id="liveAnnouncementTitle">ARENA UPDATES</h2><a href="tournaments.html">TOURNAMENTS →</a></div><div id="liveAnnouncementList" aria-live="polite"><div class="announcement-feed-empty">Loading the latest IGEE ARENA updates…</div></div></section>
   <nav class="arena-bottom-nav" aria-label="Main navigation">
     <a class="active" href="dashboard.html"><span>⌂</span><small>Home</small></a>
     <a href="friends.html"><span>☰</span><small>Menu</small></a>
@@ -945,5 +949,9 @@
     );
   </script>
   <script src="js/player-notifications.js"></script>
+
+<script>
+(()=>{const db=window.igeeSupabase,root=document.getElementById("liveAnnouncementList");if(!db||!root)return;const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));async function load(){const {data,error}=await db.from("arena_announcements").select("id,title,body,style_key,font_size,banner_path,external_link,created_at").eq("status","published").or("publish_at.is.null,publish_at.lte."+new Date().toISOString()).order("created_at",{ascending:false}).limit(5);if(error){root.innerHTML='<div class="announcement-feed-empty">Arena updates are temporarily unavailable.</div>';return}if(!data||!data.length){root.innerHTML='<div class="announcement-feed-empty">New tournament news and important IGEE ARENA updates will appear here.</div>';return}root.innerHTML=data.map(a=>{const image=a.banner_path?db.storage.from("igee-arena-promotions").getPublicUrl(a.banner_path).data.publicUrl:"";return '<article class="live-announcement '+esc(a.style_key)+'">'+(image?'<img src="'+esc(image)+'" alt="'+esc(a.title)+'">':'')+'<div class="live-announcement-copy"><small>IGEE ARENA · '+esc(a.style_key.replaceAll("_"," ").toUpperCase())+'</small><h3 style="font-size:'+Number(a.font_size||16)+'px">'+esc(a.title)+'</h3>'+(a.body?'<p style="font-size:'+Math.min(24,Math.max(12,Number(a.font_size||16)-2))+'px">'+esc(a.body)+'</p>':'')+(a.external_link?'<a href="'+esc(a.external_link)+'" target="_blank" rel="noopener">LEARN MORE ↗</a>':'')+'</div></article>'}).join("")}load();const channel=db.channel("arena-announcements-live").on("postgres_changes",{event:"*",schema:"public",table:"arena_announcements"},load).subscribe();window.addEventListener("beforeunload",()=>db.removeChannel(channel));})();
+</script>
 </body>
 </html>
