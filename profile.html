@@ -663,7 +663,7 @@
       </p>
 
       <div class="main-actions">
-        <a href="private-chat.html" class="main-action-btn chat-btn">
+        <a href="messages.html" class="main-action-btn chat-btn">
           💬 CHAT PLAYER
         </a>
 
@@ -679,7 +679,7 @@
       <p class="muted">Manage your IGEE ARENA experience and account information.</p>
       <nav class="account-menu" aria-label="Account centre">
         <a href="settings.html"><span>⚙</span><span><strong>Settings</strong><small>Appearance, notifications and account security</small></span><b>›</b></a>
-        <a href="private-chat.html"><span>✉</span><span><strong>Private Chat</strong><small>Your player conversations</small></span><b>›</b></a>
+        <a href="messages.html"><span>✉</span><span><strong>Private Chat</strong><small>Your player conversations</small></span><b>›</b></a>
         <a href="privacy.html"><span>◈</span><span><strong>Privacy &amp; Security</strong><small>Understand your information and account safety</small></span><b>›</b></a>
         <a href="about.html"><span>✦</span><span><strong>About IGEE ARENA</strong><small>Our platform, features and mission</small></span><b>›</b></a>
         <a href="terms.html"><span>▤</span><span><strong>Terms &amp; Conditions</strong><small>Platform rules and responsible competition</small></span><b>›</b></a>
@@ -1067,7 +1067,7 @@
           });
           el.editToggle.insertAdjacentElement("afterend", followButton);
           await client.rpc("record_profile_visit", { p_profile_id: requestedId });
-          document.querySelector(".profile-actions .chat-btn").href = "private-chat.html?user_id=" + encodeURIComponent(requestedId);
+          document.querySelector(".profile-actions .chat-btn").href = "messages.html?user_id=" + encodeURIComponent(requestedId);
           document.querySelector(".profile-actions .challenge-btn").href = "challenges.html?friend_id=" + encodeURIComponent(requestedId);
         } else {
           const { data, error } = await client
