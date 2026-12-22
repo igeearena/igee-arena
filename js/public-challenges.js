@@ -97,7 +97,7 @@
    e.preventDefault();if(busy)return;
    const game=document.getElementById("createGame").value;
    const stake=Number(document.getElementById("createStake").value);
-   if(!Number.isSafeInteger(stake)||stake<200||stake>50000000){showMessage("Enter a whole Naira stake between ₦200 and ₦50,000,000.",true);return}
+   if(!Number.isSafeInteger(stake)||stake<20000||stake>50000000){showMessage("Enter a whole Naira stake between ₦20,000 and ₦50,000,000.",true);return}
    busy=true;createButton.disabled=true;createButton.textContent="PUBLISHING…";message.style.display="none";
    try{
      const {data,error}=await client.rpc("create_public_challenge",{p_game_name:game,p_stake_amount:stake,p_visibility:document.getElementById("visibility").value,p_rules:document.getElementById("challengeRules").value.trim()||null,p_invited_player_id:invitedFriendId||null});
