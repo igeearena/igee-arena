@@ -67,7 +67,15 @@
  }
  async function joinChallenge(code,button,challenge){
    if(busy)return;
-   let chosenStake=null;\n   if(challenge&&challenge.creator_id===null&&Number(challenge.players_joined)===0){\n     const suggested=String(Number(challenge.stake_amount));\n     const answer=window.prompt("Set your stake for this IGEE ARENA challenge (₦20,000–₦50,000,000). The winner receives 90% of the combined stakes.",suggested);\n     if(answer===null)return;\n     chosenStake=Number(String(answer).replace(/[₦,\\s]/g,""));\n     if(!Number.isSafeInteger(chosenStake)||chosenStake<20000||chosenStake>50000000){alert("Enter a whole Naira amount between ₦20,000 and ₦50,000,000.");return;}\n   }\n   if(!confirm("Join challenge "+code+"? Your stake of "+(chosenStake?"₦"+chosenStake.toLocaleString("en-NG"):"the displayed amount")+" will be reserved from your available wallet balance."))return;
+    let chosenStake=null;
+    if(challenge&&challenge.creator_id===null&&Number(challenge.players_joined)===0){
+      const suggested=String(Number(challenge.stake_amount));
+      const answer=window.prompt("Set your stake for this IGEE ARENA challenge (₦20,000–₦50,000,000). The winner receives 90% of the combined stakes.",suggested);
+      if(answer===null)return;
+      chosenStake=Number(String(answer).replace(/[₦,\s]/g,""));
+      if(!Number.isSafeInteger(chosenStake)||chosenStake<20000||chosenStake>50000000){alert("Enter a whole Naira amount between ₦20,000 and ₦50,000,000.");return;}
+    }
+    if(!confirm("Join challenge "+code+"? Your stake of "+(chosenStake?"₦"+chosenStake.toLocaleString("en-NG"):"the displayed amount")+" will be reserved from your available wallet balance."))return;
    busy=true;button.disabled=true;button.textContent="JOINING…";
    try{
      const {data,error}=await client.rpc("join_public_challenge",chosenStake===null?{p_match_code:code}:{p_match_code:code,p_stake_amount:chosenStake});
