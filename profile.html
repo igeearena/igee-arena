@@ -51,6 +51,12 @@
       background: linear-gradient(135deg, #8b5cf6, #397bff);
     }
 
+    .brand-mark{width:42px;height:42px;object-fit:cover;border-radius:12px;box-shadow:0 5px 18px #6037c844}
+    .header-actions{display:flex;align-items:center;gap:10px}
+    .header-wallet{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:0 12px;border:1px solid #3d3763;border-radius:10px;background:#15152b;color:#d9caff;font-size:10px;font-weight:900;white-space:nowrap}
+    .header-avatar-link{width:42px;height:42px;display:block;border:2px solid #8b5cf6;border-radius:50%;overflow:hidden;background:#17152c}
+    .header-avatar-link img{width:100%;height:100%;object-fit:cover}
+    @media(max-width:390px){.header-actions{gap:6px}.header-wallet{padding:0 8px;font-size:9px}.header-avatar-link{width:38px;height:38px}}
     .back-link {
       color: #c5b5ff;
       font-size: 12px;
@@ -555,16 +561,17 @@
 
     <header class="header">
       <a href="index.html" class="brand">
-        <span class="brand-mark">IA</span>
+        <img class="brand-mark" src="assets/images/igee-arena-avatar.svg" alt="IGEE ARENA logo">
         <span>IGEE <strong>ARENA</strong></span>
       </a>
 
-      <a href="dashboard.html" class="back-link">
-        MY DASHBOARD →
-      </a>
+      <div class="header-actions">
+        <a href="wallet.html" class="header-wallet" aria-label="Open wallet">◈ WALLET</a>
+        <a href="#profileHero" class="header-avatar-link" aria-label="Your profile"><img id="headerProfileAvatar" src="assets/images/igee-arena-avatar.svg" alt="Your profile picture"></a>
+      </div>
     </header>
 
-    <section class="profile-hero">
+    <section class="profile-hero" id="profileHero">
       <div class="cover-area" id="coverArea">
         <img id="coverImage" alt="Player cover photo">
         <div class="cover-shade"></div>
@@ -879,6 +886,7 @@
           };
 
           el.avatarImage.src = imageUrl;
+          const headerAvatar=document.getElementById("headerProfileAvatar");if(headerAvatar)headerAvatar.src=imageUrl;
 
         } catch (error) {
           console.error("Avatar display error:", error);
