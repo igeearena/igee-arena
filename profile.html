@@ -541,6 +541,11 @@
     .visitor-action{display:inline-flex;align-items:center;justify-content:center;padding:6px 9px;border:1px solid #55427f;border-radius:7px;background:#21183a;color:#e4d8ff;font-size:10px;font-weight:800;text-decoration:none;cursor:pointer}
     .visitor-action.primary{background:#3a2a68;border-color:#8b5cf6;color:#fff}
     .visitor-action:disabled{opacity:.55;cursor:wait}
+.financial-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.financial-action{display:grid;align-content:start;gap:7px;min-height:112px;padding:14px;border:1px solid #39345d;border-radius:12px;background:linear-gradient(145deg,#17162e,#101326);color:#fff}
+.financial-action>span{width:30px;height:30px;display:grid;place-items:center;border-radius:9px;background:#30214f;color:#c7aaff;font-size:19px}
+.financial-action strong{font-size:11px;letter-spacing:.3px}.financial-action small{font-size:10px;line-height:1.45;color:#9fa9c2}
+.financial-action.deposit{border-color:#456b9d;background:linear-gradient(145deg,#17294a,#11162b)}.financial-action.withdraw{border-color:#55447f}.financial-action.history{grid-column:1/-1;min-height:82px}.financial-note{font-size:10px;margin:12px 0 0}
 @media(max-width:360px){.social-stats{gap:5px}.social-stat{padding:12px 4px}.social-stat strong{font-size:19px}.social-stat span{font-size:9px}}
 </style>
 </head>
@@ -688,6 +693,18 @@
     </section>
 
     
+    <section class="profile-actions financial-shortcuts hidden" id="financialShortcuts" style="margin-top:18px">
+      <h2>WALLET &amp; PAYMENTS</h2>
+      <p class="muted">Manage your funds and review every recorded wallet transaction.</p>
+      <div class="financial-actions">
+        <a class="financial-action deposit" href="wallet.html#deposit"><span>＋</span><strong>DEPOSIT</strong><small>Add funds to your wallet</small></a>
+        <a class="financial-action withdraw" href="wallet.html#withdraw"><span>↗</span><strong>WITHDRAW</strong><small>Request an eligible withdrawal</small></a>
+        <a class="financial-action history" href="wallet.html#transactions"><span>▤</span><strong>TRANSACTION HISTORY</strong><small>Deposits, withdrawals and match activity</small></a>
+        <a class="financial-action wallet" href="wallet.html"><span>◈</span><strong>MY WALLET</strong><small>View available and reserved balance</small></a>
+      </div>
+      <p class="muted financial-note">Deposits and withdrawals are subject to the payment services currently enabled for your account.</p>
+    </section>
+
     <section class="profile-actions" style="margin-top:18px">
       <h2>ACCOUNT CENTRE</h2>
       <p class="muted">Manage your IGEE ARENA experience and account information.</p>
@@ -1132,6 +1149,7 @@
         const requestedId = new URLSearchParams(window.location.search).get("player_id");
         isViewingOther = !!requestedId && requestedId !== user.id;
         viewedProfileId = isViewingOther ? requestedId : user.id;
+        document.getElementById("financialShortcuts")?.classList.toggle("hidden", isViewingOther);
         let profile;
 
         if (isViewingOther) {
