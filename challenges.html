@@ -103,10 +103,10 @@
 <form id="createChallengeForm">
 <div class="formgrid">
  <div class="field"><label for="createGame">Game</label><select id="createGame" required><option value="Dream League Soccer">Dream League Soccer</option><option value="Call of Duty Mobile">Call of Duty Mobile</option><option value="Free Fire">Free Fire</option><option value="PUBG Mobile">PUBG Mobile</option><option value="Blood Strike">Blood Strike</option><option value="eFootball">eFootball</option></select></div>
- <div class="field"><label for="createStake">Entry stake (₦)</label><input id="createStake" type="number" min="200" max="50000000" step="1" placeholder="Enter your stake amount" required>
+ <div class="field"><label for="createStake">Entry stake (₦)</label><input id="createStake" type="number" min="20000" max="50000000" step="1" placeholder="Enter your stake amount" required>
 <div class="stake-presets" aria-label="Popular stake amounts"><button class="stake-preset" type="button" data-stake="20000">₦20,000</button><button class="stake-preset" type="button" data-stake="100000">₦100,000</button><button class="stake-preset" type="button" data-stake="1000000">₦1,000,000</button></div>
 <div class="payout-preview"><span><small>WINNER'S PAYOUT (AFTER 10% SERVICE FEE)</small><strong id="payoutPreview">₦0</strong></span><small>Both players stake equally</small></div>
-<small>Choose a popular amount or enter any whole Naira amount up to ₦50,000,000. The second player must match your stake.</small></div>
+<small>Choose a popular amount or enter any whole Naira amount from ₦20,000 to ₦50,000,000. The second player must match your stake.</small></div>
  <div class="field"><label for="visibility">Who can join?</label><select id="visibility"><option value="public">Everyone (Public)</option><option value="friends">My friends only</option></select></div>
  <div class="field"><label for="challengeRules">Match details (optional)</label><input id="challengeRules" maxlength="500" placeholder="Add agreed rules or details"></div>
 </div>
