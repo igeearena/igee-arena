@@ -1,6 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 const cors={"Access-Control-Allow-Origin":"https://igeearena.github.io","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Content-Type":"application/json"};
-const allowed=new Set(["dashboard.view","players.view","players.freeze","players.restore","appeals.view","appeals.review","activity.view"]);
+const allowed=new Set(["dashboard.view","players.view","players.freeze","players.restore","players.edit_profile","players.restrict_chat","appeals.view","appeals.review","reports.view","reports.review","matches.view","matches.manage","tournaments.view","tournaments.manage","finance.view","finance.wallets.view","finance.deposits.view","finance.withdrawals.view","finance.withdrawals.review","finance.ledger.view","finance.export","support.view","support.manage","announcements.manage","activity.view"]);
 const reply=(v:unknown,status=200)=>new Response(JSON.stringify(v),{status,headers:cors});
 Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
@@ -27,9 +27,9 @@ Deno.serve(async(req:Request)=>{
    if(password.length<12||password.length>128)return reply({error:"Initial password must be at least 12 characters."},400);
    if(!permissions.includes("dashboard.view"))permissions.push("dashboard.view");
    const {data:created,error:createError}=await admin.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{full_name:name,name,account_type:"igee_staff"}});
-   if(createError)return reply({error:createError.message},400);
+   if(createError){const m=createError.message||"Could not create this account.";const friendly=/already been registered|already exists|already registered/i.test(m)?"This email already has an IGEE ARENA login. Use another authorised email address.":m;return reply({error:friendly},400)}
    const {error:insertError}=await admin.from("admin_users").insert({user_id:created.user.id,role:"staff",is_active:true,access_status:"active",display_name:name,permissions,created_by:authData.user.id});
-   if(insertError){await admin.auth.admin.deleteUser(created.user.id);throw insertError}
+   if(insertError){await admin.auth.admin.deleteUser(created.user.id);console.error("Staff profile insert failed:",insertError.message);throw new Error("The login was created but its staff permissions could not be saved. The temporary login was removed. Please try again.")}
    await admin.from("admin_activity_logs").insert({admin_user_id:authData.user.id,action:"STAFF_ACCOUNT_CREATED",target_type:"staff",target_id:created.user.id,details:{email,display_name:name,permissions}});
    return reply({success:true,email});
   }
@@ -44,5 +44,5 @@ Deno.serve(async(req:Request)=>{
    return reply({success:true,warning:banError?"Database permissions are disabled, but Supabase could not apply the login block: "+banError.message:undefined});
   }
   return reply({error:"Unknown action."},400);
- }catch(e){return reply({error:e instanceof Error?e.message:"Staff request failed."},500)}
+ }catch(e){console.error("IGEE staff management error:",e instanceof Error?e.message:String(e));return reply({error:e instanceof Error?e.message:"Staff request failed."},500)}
 });
