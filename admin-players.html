@@ -63,7 +63,7 @@ const boot=async()=>{
 if(!supabase){window.location.replace("admin-login.html");return;}
 const {data:sessionData,error:sessionError}=await supabase.auth.getSession();
 if(sessionError||!sessionData.session){await deny();return;}
-const {data:allowed,error:roleError}=await supabase.rpc("has_admin_role",{p_allowed_roles:["super_admin","admin"]});
+const {data:allowed,error:roleError}=await supabase.rpc("has_staff_permission",{p_permission:"players.view"});
 if(roleError||allowed!==true){await deny();return;}
 await loadPlayers();
 };
