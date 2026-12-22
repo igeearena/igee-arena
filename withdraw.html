@@ -1,6 +1,16 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080817"><title>Withdraw Funds | IGEE ARENA</title><link rel="stylesheet" href="css/style.css"><style>
 *{box-sizing:border-box}body{margin:0;background:#080817;color:#fff;font-family:Arial,sans-serif}a{color:inherit;text-decoration:none}.page{max-width:680px;margin:auto;padding:20px}.header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0 22px;border-bottom:1px solid #292943}.brand{display:flex;align-items:center;gap:10px;font-weight:900}.brand-mark{width:38px;height:38px;display:grid;place-items:center;border-radius:10px;background:linear-gradient(135deg,#8b5cf6,#397bff)}.back-link{color:#c5b5ff;font-size:12px;font-weight:bold}.hero{padding:32px 0 20px}.hero h1{font-size:30px;margin:10px 0}.hero p,.note{color:#aaaac5;font-size:13px;line-height:1.7}.panel{padding:20px;background:#111126;border:1px solid #292943;border-radius:12px;margin:18px 0}.field{margin-bottom:16px}.field label{display:block;margin-bottom:8px;color:#aaaac5;font-size:12px}.field input,.field select{width:100%;padding:14px;background:#080817;border:1px solid #39305f;border-radius:8px;color:#fff;font-size:14px}.action-btn{display:flex;align-items:center;justify-content:center;width:100%;padding:15px 10px;border:0;border-radius:9px;background:linear-gradient(120deg,#8b5cf6,#397bff);color:#fff;font-size:12px;font-weight:900;cursor:pointer}.action-btn:disabled{opacity:.55;cursor:wait}.disabled-btn{width:100%;padding:14px;border:0;border-radius:8px;background:#39304f;color:#c5b5d9;font-weight:bold;cursor:not-allowed}.notice{padding:14px;margin:18px 0;background:#29213d;border:1px solid #614b91;border-radius:9px;color:#dfd2ff;font-size:12px;line-height:1.7}.message{display:none;margin-top:12px;padding:12px;border:1px solid #6546a4;border-radius:8px;background:#21183a;color:#dfd2ff;font-size:12px;line-height:1.6}.footer{padding:35px 0 15px;color:#77778f;text-align:center;font-size:11px}
+
+/* Compact, responsive inner-page hero: prevent the global landing hero from splitting content into columns. */
+.page > .hero{
+  display:block!important;flex-direction:column!important;align-items:flex-start!important;justify-content:flex-start!important;
+  width:100%;max-width:100%;min-height:0!important;height:auto!important;margin:0!important;padding:26px 0 18px!important;
+  text-align:left!important;overflow:visible!important;isolation:auto!important;background:none!important;gap:0!important;
+}
+.page > .hero h1{display:block;width:100%;max-width:100%;margin:0 0 10px!important;font-size:clamp(27px,7vw,36px)!important;line-height:1.08!important;letter-spacing:-.8px!important;overflow-wrap:normal}
+.page > .hero p{display:block;width:100%;max-width:620px;margin:0!important;color:#aaaac5;font-size:13px;line-height:1.65}
+@media(max-width:600px){.page{padding:16px!important}.page > .hero{padding:24px 0 16px!important}.page > .hero h1{font-size:clamp(27px,8vw,34px)!important}}
 </style></head>
 <body><main class="page">
 <header class="header"><a href="index.html" class="brand"><span class="brand-mark">IA</span><span>IGEE <strong>ARENA</strong></span></a><a href="wallet.html" class="back-link">← MY WALLET</a></header>
