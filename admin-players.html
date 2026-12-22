@@ -40,9 +40,12 @@ const {data,error}=await supabase.rpc("get_admin_players",{p_search:search.value
 if(error){message.textContent="Could not load players: "+error.message;return;}
 if(!Array.isArray(data)||data.length===0){message.textContent="No player accounts matched this search.";return;}
 message.textContent=data.length+" player account(s) shown. Search to find more.";
+const {data:canFreeze}=await supabase.rpc("has_staff_permission",{p_permission:"players.freeze"});
+const {data:canRestore}=await supabase.rpc("has_staff_permission",{p_permission:"players.restore"});
 list.innerHTML=data.map(player=>{
 const frozen=player.account_status==="frozen",name=player.nickname||player.full_name||"Player",date=player.created_at?new Date(player.created_at).toLocaleDateString():"Date unavailable";
-return '<article class="admin-player"><div class="admin-player-info"><strong>'+escapeHtml(name)+' · '+escapeHtml(player.player_id)+'</strong><span>'+escapeHtml(player.full_name)+' · Joined '+escapeHtml(date)+'</span><span class="player-status '+(frozen?"frozen":"")+'">'+(frozen?"FROZEN":"ACTIVE")+'</span>'+(frozen&&player.status_reason?'<span>Reason: '+escapeHtml(player.status_reason)+'</span>':"")+'</div><div class="player-actions">'+(frozen?'<button class="player-action restore" data-action="restore" data-user="'+escapeHtml(player.user_id)+'">RESTORE</button>':'<button class="player-action freeze" data-action="freeze" data-user="'+escapeHtml(player.user_id)+'">FREEZE</button>')+'</div></article>';
+const actionButton=frozen?(canRestore?'<button class="player-action restore" data-action="restore" data-user="'+escapeHtml(player.user_id)+'">RESTORE</button>':""):(canFreeze?'<button class="player-action freeze" data-action="freeze" data-user="'+escapeHtml(player.user_id)+'">FREEZE</button>':"");
+return '<article class="admin-player"><div class="admin-player-info"><strong>'+escapeHtml(name)+' · '+escapeHtml(player.player_id)+'</strong><span>'+escapeHtml(player.full_name)+' · Joined '+escapeHtml(date)+'</span><span class="player-status '+(frozen?"frozen":"")+'">'+(frozen?"FROZEN":"ACTIVE")+'</span>'+(frozen&&player.status_reason?'<span>Reason: '+escapeHtml(player.status_reason)+'</span>':"")+'</div><div class="player-actions">'+actionButton+'</div></article>';
 }).join("");
 };
 document.getElementById("playerSearchButton").addEventListener("click",loadPlayers);
