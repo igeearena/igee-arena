@@ -38,7 +38,16 @@
 .panel,.challenge{background:linear-gradient(145deg,#111a31,#0c1223);border:1px solid #283452;border-radius:15px;padding:16px;margin-bottom:14px;box-shadow:0 10px 26px #0003}
 .toolbar{display:grid;grid-template-columns:1fr;gap:12px;margin:18px 0}.searchbar,.field input,.field select,.field textarea{width:100%;padding:13px;border:1px solid #39305f;border-radius:8px;background:#09091a;color:#fff;font-size:13px}
 .searchrow{display:flex;gap:8px}.searchrow button,.btn{border:0;border-radius:8px;padding:12px 15px;background:linear-gradient(120deg,#8b5cf6,#397bff);color:white;font-size:12px;font-weight:900;cursor:pointer}
-.searchrow button{white-space:nowrap}.tabs{display:flex;gap:8px;overflow:auto;margin:18px 0}.tab{white-space:nowrap;border:1px solid #39305f;border-radius:24px;padding:9px 14px;background:#111126;color:#c9c4df;font-size:11px;cursor:pointer}.tab.active{background:#7446d6;color:#fff}
+.searchrow button{white-space:nowrap}.game-picker{display:none!important}
+.game-category-strip{display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;padding:5px 1px 12px;margin:8px 0 15px;scrollbar-width:thin;scrollbar-color:#6651a6 transparent}
+.game-category{flex:0 0 auto;min-height:40px;padding:0 15px;border:1px solid #343653;border-radius:22px;background:#111126;color:#c8c6dc;font-size:10px;font-weight:900;letter-spacing:.35px;white-space:nowrap;cursor:pointer}
+.game-category.active{border-color:#8b5cf6;background:linear-gradient(120deg,#7446d6,#397bff);color:#fff;box-shadow:0 5px 16px #6d4bc444}
+.stake-presets{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}
+.stake-preset{padding:8px 11px;border:1px solid #403a68;border-radius:9px;background:#17162c;color:#d8ceff;font-size:11px;font-weight:800;cursor:pointer}
+.payout-preview{margin-top:9px;padding:11px 12px;border:1px solid #344d65;border-radius:10px;background:#0b1825;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.payout-preview small{display:block;color:#91a8c5;font-size:10px}.payout-preview strong{color:#a7f3d0;font-size:14px;white-space:nowrap}
+.challenge-payout{color:#a7f3d0;font-weight:900}
+.tabs{display:flex;gap:8px;overflow:auto;margin:18px 0}.tab{white-space:nowrap;border:1px solid #39305f;border-radius:24px;padding:9px 14px;background:#111126;color:#c9c4df;font-size:11px;cursor:pointer}.tab.active{background:#7446d6;color:#fff}
 .section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:25px 0 13px}.section-head h2{font-size:17px;margin:0}.panel,.challenge{background:#111126;border:1px solid #292943;border-radius:12px;padding:17px;margin-bottom:15px}
 .formgrid{display:grid;grid-template-columns:1fr;gap:13px}.field label{display:block;font-size:12px;font-weight:bold;margin-bottom:7px}.field small{display:block;color:#9292ae;font-size:10px;margin-top:6px;line-height:1.5}
 .btn.secondary{background:#29213d;border:1px solid #614b91}.btn:disabled{opacity:.55;cursor:not-allowed}.full{width:100%}
@@ -76,6 +85,15 @@
 <select id="gameFilter" aria-hidden="true" tabindex="-1"><option value="">All active games</option><option value="Dream League Soccer">Dream League Soccer</option><option>Call of Duty Mobile</option><option>Free Fire</option><option>PUBG Mobile</option><option>Blood Strike</option><option>eFootball</option></select>
 </div>
 
+<nav class="game-category-strip" id="gameCategoryStrip" aria-label="Filter challenges by game">
+<button class="game-category active" type="button" data-game="">ALL GAMES</button>
+<button class="game-category" type="button" data-game="Dream League Soccer">DLS</button>
+<button class="game-category" type="button" data-game="eFootball">eFOOTBALL</button>
+<button class="game-category" type="button" data-game="Call of Duty Mobile">CALL OF DUTY</button>
+<button class="game-category" type="button" data-game="Blood Strike">BLOOD STRIKE</button>
+<button class="game-category" type="button" data-game="PUBG Mobile">PUBG</button>
+<button class="game-category" type="button" data-game="Free Fire">FREE FIRE</button>
+</nav>
 <div class="section-head"><h2>OPEN CHALLENGES</h2><button id="refreshButton" class="btn secondary" type="button">REFRESH</button></div>
 <div class="tabs" role="group" aria-label="Challenge type"><button class="tab active" data-filter="all" type="button">ALL OPEN</button><button class="tab" data-filter="public" type="button">PUBLIC</button><button class="tab" data-filter="friends" type="button">FRIENDS</button></div>
 <section id="challengeList" class="challenge-list" aria-live="polite"><div class="empty">Loading available challenges…</div></section>
@@ -85,7 +103,10 @@
 <form id="createChallengeForm">
 <div class="formgrid">
  <div class="field"><label for="createGame">Game</label><select id="createGame" required><option value="Dream League Soccer">Dream League Soccer</option><option value="Call of Duty Mobile">Call of Duty Mobile</option><option value="Free Fire">Free Fire</option><option value="PUBG Mobile">PUBG Mobile</option><option value="Blood Strike">Blood Strike</option><option value="eFootball">eFootball</option></select></div>
- <div class="field"><label for="createStake">Entry stake (₦)</label><input id="createStake" type="number" min="200" max="50000000" step="1" placeholder="₦200 – ₦50,000,000" required><small>Custom challenge stakes: ₦200–₦50,000,000. Your stake is reserved when published; the second player must match it exactly.</small></div>
+ <div class="field"><label for="createStake">Entry stake (₦)</label><input id="createStake" type="number" min="200" max="50000000" step="1" placeholder="Enter your stake amount" required>
+<div class="stake-presets" aria-label="Popular stake amounts"><button class="stake-preset" type="button" data-stake="20000">₦20,000</button><button class="stake-preset" type="button" data-stake="100000">₦100,000</button><button class="stake-preset" type="button" data-stake="1000000">₦1,000,000</button></div>
+<div class="payout-preview"><span><small>WINNER'S PAYOUT (AFTER 10% SERVICE FEE)</small><strong id="payoutPreview">₦0</strong></span><small>Both players stake equally</small></div>
+<small>Choose a popular amount or enter any whole Naira amount up to ₦50,000,000. The second player must match your stake.</small></div>
  <div class="field"><label for="visibility">Who can join?</label><select id="visibility"><option value="public">Everyone (Public)</option><option value="friends">My friends only</option></select></div>
  <div class="field"><label for="challengeRules">Match details (optional)</label><input id="challengeRules" maxlength="500" placeholder="Add agreed rules or details"></div>
 </div>
