@@ -8,7 +8,7 @@
 *{box-sizing:border-box}body{margin:0;background:var(--adm-bg);color:#f7f7ff;font-family:Arial,sans-serif}
 .admin-app{min-height:100vh}.admin-sidebar{position:fixed;inset:0 auto 0 0;width:252px;background:#0d0d20;border-right:1px solid var(--adm-border);display:flex;flex-direction:column;z-index:50;overflow-y:auto}
 .admin-brand{height:76px;display:flex;align-items:center;gap:11px;padding:0 20px;border-bottom:1px solid var(--adm-border);text-decoration:none;color:#fff;font-weight:900;letter-spacing:.5px}
-.admin-brand-mark{display:grid;place-items:center;width:39px;height:39px;border-radius:11px;background:linear-gradient(135deg,#8b5cf6,#397bff);font-size:16px;box-shadow:0 8px 24px #6037c844}
+.admin-brand-mark{display:block;width:39px;height:39px;object-fit:cover;border-radius:11px;box-shadow:0 8px 24px #6037c844}
 .admin-brand strong{color:#b99aff}.sidebar-label{padding:22px 18px 8px;color:#777795;font-size:9px;font-weight:900;letter-spacing:1.7px}
 .sidebar-nav{padding:0 10px 20px}.nav-link,.nav-toggle{width:100%;display:flex;align-items:center;gap:12px;padding:11px 12px;border:0;border-radius:9px;background:transparent;color:#b9b9d0;text-decoration:none;text-align:left;font-size:12px;font-weight:750;cursor:pointer;margin:2px 0}
 .nav-link:hover,.nav-toggle:hover{background:#191832;color:#fff}.nav-link.active{background:linear-gradient(100deg,#39246c,#20234b);color:#fff;box-shadow:inset 3px 0 #a78bfa}
@@ -40,7 +40,7 @@
 <body>
 <div class="admin-app" id="adminApp">
 <aside class="admin-sidebar" aria-label="Admin navigation">
-<a class="admin-brand" href="admin.html"><span class="admin-brand-mark">IA</span><span>IGEE <strong>ARENA</strong></span></a>
+<a class="admin-brand" href="admin.html"><img class="admin-brand-mark" src="assets/images/igee-arena-avatar.svg" alt="IGEE ARENA logo"><span>IGEE <strong>ARENA</strong></span></a>
 <div class="sidebar-label">WORKSPACE</div>
 <nav class="sidebar-nav">
 <a class="nav-link active" href="admin.html"><span class="nav-icon">▦</span>Overview</a>
