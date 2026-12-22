@@ -16,6 +16,13 @@
  function showMessage(text,error){message.style.display="block";message.textContent=text;message.classList.toggle("error",!!error)}
  function make(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e}
  function showEmpty(text){list.replaceChildren(make("div","empty",text))}
+ const payoutPreview=document.getElementById("payoutPreview");
+ const stakeInput=document.getElementById("createStake");
+ function formatNaira(value){return "₦"+Number(value||0).toLocaleString("en-NG",{maximumFractionDigits:0})}
+ function updatePayoutPreview(){const stake=Number(stakeInput&&stakeInput.value||0);if(payoutPreview)payoutPreview.textContent=formatNaira(Number.isSafeInteger(stake)&&stake>0?Math.floor(stake*1.8):0)}
+ if(stakeInput){stakeInput.addEventListener("input",updatePayoutPreview);document.querySelectorAll(".stake-preset").forEach(button=>button.addEventListener("click",()=>{stakeInput.value=button.dataset.stake;updatePayoutPreview()}))}
+ document.querySelectorAll(".game-category").forEach(button=>button.addEventListener("click",()=>{gameFilter.value=button.dataset.game||"";document.querySelectorAll(".game-category").forEach(item=>item.classList.toggle("active",item===button));load().catch(e=>showEmpty(e.message))}));
+
  function addMeta(parent,label,value){const box=make("div");box.append(make("small","",label),make("strong","",value));parent.append(box)}
  function render(rows){
    list.replaceChildren();
@@ -28,6 +35,7 @@
      const meta=make("div","meta");
      addMeta(meta,"MATCH ID",r.match_code);addMeta(meta,"ENTRY STAKE","₦"+Number(r.stake_amount).toLocaleString("en-NG"));
      addMeta(meta,"PLAYERS",String(r.players_joined)+ " / 2");addMeta(meta,"CREATED BY",r.creator_nickname||"IGEE ARENA");
+     addMeta(meta,"WINNER PAYOUT","₦"+Math.floor(Number(r.stake_amount)*1.8).toLocaleString("en-NG"));
      const actions=make("div","challenge-actions");
      const copy=make("button","btn secondary","COPY MATCH ID");copy.type="button";copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(r.match_code);copy.textContent="COPIED"}catch(_){search.value=r.match_code;search.focus();search.select()}});
      actions.append(copy);
@@ -43,7 +51,7 @@
        });
        actions.append(leave);
      }else{
-       const join=make("button","btn","JOIN CHALLENGE");join.type="button";join.addEventListener("click",()=>joinChallenge(r.match_code,join));actions.append(join);
+       const join=make("button","btn","JOIN CHALLENGE");join.type="button";join.addEventListener("click",()=>joinChallenge(r.match_code,join,r));actions.append(join);
      }
      card.append(top,meta,actions);list.append(card);
    });
@@ -57,12 +65,12 @@
    if(error)throw error;
    render(data||[]);
  }
- async function joinChallenge(code,button){
+ async function joinChallenge(code,button,challenge){
    if(busy)return;
-   if(!confirm("Join challenge "+code+"? Your stake will be reserved from your available wallet balance."))return;
+   let chosenStake=null;\n   if(challenge&&challenge.creator_id===null&&Number(challenge.players_joined)===0){\n     const suggested=String(Number(challenge.stake_amount));\n     const answer=window.prompt("Set your stake for this IGEE ARENA challenge (₦20,000–₦50,000,000). The winner receives 90% of the combined stakes.",suggested);\n     if(answer===null)return;\n     chosenStake=Number(String(answer).replace(/[₦,\\s]/g,""));\n     if(!Number.isSafeInteger(chosenStake)||chosenStake<20000||chosenStake>50000000){alert("Enter a whole Naira amount between ₦20,000 and ₦50,000,000.");return;}\n   }\n   if(!confirm("Join challenge "+code+"? Your stake of "+(chosenStake?"₦"+chosenStake.toLocaleString("en-NG"):"the displayed amount")+" will be reserved from your available wallet balance."))return;
    busy=true;button.disabled=true;button.textContent="JOINING…";
    try{
-     const {data,error}=await client.rpc("join_public_challenge",{p_match_code:code});
+     const {data,error}=await client.rpc("join_public_challenge",chosenStake===null?{p_match_code:code}:{p_match_code:code,p_stake_amount:chosenStake});
      if(error)throw error;
      if(data&&data.status==="filled"&&data.match_id){
        alert("Challenge joined. Both players are matched. Opening your game's private match room.");
