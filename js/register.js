@@ -378,7 +378,6 @@ document.addEventListener("DOMContentLoaded", () => {
       const { error: countryProfileError } = await supabase
         .from("profiles")
         .update({
-          phone: getPhoneNumber(),
           country_code: countryInput.value,
           country_name: selectedCountry.name
         })
