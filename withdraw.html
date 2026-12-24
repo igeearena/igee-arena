@@ -1,29 +1,99 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080817"><title>Withdraw Funds | IGEE ARENA</title><link rel="stylesheet" href="css/style.css"><style>
-*{box-sizing:border-box}body{margin:0;background:#080817;color:#fff;font-family:Arial,sans-serif}a{color:inherit;text-decoration:none}.page{max-width:680px;margin:auto;padding:18px}.header{display:flex;justify-content:space-between;align-items:center;padding:12px 0 22px;border-bottom:1px solid #292943}.brand{display:flex;align-items:center;gap:10px;font-weight:900}.brand img{width:40px;height:40px;border-radius:11px}.back{color:#c5b5ff;font-size:12px;font-weight:bold}.hero{padding:28px 0 18px}.hero h1{font-size:30px;margin:0 0 10px}.hero p{color:#aaaac5;font-size:13px;line-height:1.7}.panel{padding:20px;background:#111126;border:1px solid #292943;border-radius:12px}.field{margin:15px 0}.field label{display:block;margin-bottom:8px;color:#aaaac5;font-size:12px;font-weight:bold}.field input,.field select{width:100%;padding:14px;background:#080817;border:1px solid #39305f;border-radius:8px;color:#fff;font-size:14px}.btn{width:100%;padding:14px;border:0;border-radius:9px;background:linear-gradient(120deg,#8b5cf6,#397bff);color:#fff;font-size:12px;font-weight:900;cursor:pointer}.btn.secondary{background:#21183a;border:1px solid #6546a4}.btn:disabled{opacity:.55;cursor:not-allowed}.msg{display:none;margin-top:12px;padding:12px;border:1px solid #6546a4;border-radius:8px;background:#21183a;color:#dfd2ff;font-size:12px;line-height:1.6}.msg.error{background:#3b1b2a;border-color:#85405b;color:#ffdbe5}.msg.success{background:#153126;border-color:#2f7959;color:#d5ffea}.verified{display:none;margin:14px 0;padding:13px;border:1px solid #356f58;background:#10271f;border-radius:9px;color:#d7ffea;font-size:13px;line-height:1.6}.note{margin-top:14px;color:#9994ae;font-size:11px;line-height:1.7}@media(max-width:600px){.page{padding:16px}.hero h1{font-size:27px}}
-</style></head><body><main class="page">
-<header class="header"><a href="index.html" class="brand"><img src="assets/images/igee-arena-avatar.svg" alt="">IGEE ARENA</a><a href="wallet.html" class="back">← MY WALLET</a></header>
-<section class="hero"><h1>WITHDRAW FUNDS</h1><p>Request a withdrawal from your IGEE ARENA Live wallet to a Nigerian bank account.</p></section>
-<section class="panel">
-<div class="field"><label for="bank">SELECT BANK</label><select id="bank"><option>Loading Nigerian banks...</option></select></div>
-<div class="field"><label for="account">10-DIGIT ACCOUNT NUMBER</label><input id="account" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="Enter account number"></div>
-<button id="verify" class="btn secondary" type="button">VERIFY BANK ACCOUNT</button>
-<div id="verified" class="verified"></div>
-<div class="field"><label for="amount">WITHDRAWAL AMOUNT (₦)</label><input id="amount" type="number" inputmode="numeric" min="1000" max="50000000" step="1" placeholder="Minimum ₦1,000"></div>
-<button id="submit" class="btn" type="button" disabled>SUBMIT WITHDRAWAL REQUEST</button>
-<div id="message" class="msg" role="status" aria-live="polite"></div>
-<p class="note">Minimum withdrawal: ₦1,000. Paystack verifies the account holder's name. Submitting reserves the amount from your available balance while IGEE ARENA reviews the request. This does not send a bank transfer. Payouts remain disabled until the transfer approval and webhook process is separately completed and tested.</p>
-</section></main>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080817"><title>Withdraw Funds | IGEE ARENA</title>
+<style>
+:root{color-scheme:dark;--bg:#080817;--panel:#111126;--panel2:#171632;--line:#2a2948;--muted:#a6a4bd;--purple:#9564ff;--blue:#397bff;--green:#35c58a}
+*{box-sizing:border-box}html{min-height:100%;background:var(--bg)}body{margin:0;background:radial-gradient(ellipse at 50% -15%,#25184a 0,transparent 48%),var(--bg);color:#fff;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:inherit;text-decoration:none}.withdraw-page{width:min(100% - 32px,620px);margin:0 auto;padding:18px 0 42px}
+.wd-header{height:62px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.09);margin-bottom:24px}
+.wd-brand{display:flex;align-items:center;gap:11px;font-weight:900;letter-spacing:.7px;font-size:16px}.wd-brand img{width:42px;height:42px;border-radius:12px;object-fit:cover}
+.wd-back{font-size:12px;font-weight:800;color:#c8b5ff}
+.wd-heading{margin:0 0 20px}.wd-eyebrow{display:flex;align-items:center;gap:7px;color:#bda7ff;font-size:10px;font-weight:900;letter-spacing:1.5px;text-transform:uppercase}.wd-heading h1{font-size:clamp(25px,6vw,34px);line-height:1.12;letter-spacing:-1px;margin:9px 0 7px}.wd-heading p{margin:0;color:var(--muted);font-size:13px;line-height:1.65}
+.wd-panel{background:linear-gradient(155deg,rgba(25,23,53,.98),rgba(15,15,34,.98));border:1px solid var(--line);border-radius:18px;padding:clamp(17px,4vw,25px);box-shadow:0 18px 50px rgba(0,0,0,.22)}
+.wd-section-title{display:flex;align-items:center;gap:10px;margin:0 0 18px}.wd-step{width:27px;height:27px;display:grid;place-items:center;border-radius:9px;background:#2b2050;color:#d9caff;font-size:12px;font-weight:900}.wd-section-title strong{font-size:14px;letter-spacing:.2px}.wd-section-title span:last-child{margin-left:auto;color:#85829f;font-size:10px;font-weight:800;letter-spacing:.8px}
+.wd-field{margin:0 0 19px}.wd-label{display:block;margin:0 0 8px;color:#c7c3d9;font-size:11px;font-weight:850;letter-spacing:.65px}
+.wd-bank-wrap{position:relative}.wd-bank-trigger{width:100%;display:flex;align-items:center;gap:12px;text-align:left;padding:12px 14px;border:1px solid #3c3761;border-radius:12px;background:#0b0b1d;color:white;min-height:66px;cursor:pointer}
+.wd-bank-trigger:focus-visible,.wd-search:focus{outline:2px solid #9c78ff;outline-offset:2px}
+.wd-bank-mark{width:39px;height:39px;flex:0 0 39px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(145deg,#32265e,#1d3763);border:1px solid #51427f;color:#e7dcff;font-size:12px;font-weight:950;letter-spacing:.4px}
+.wd-bank-copy{min-width:0;flex:1}.wd-bank-copy b{display:block;font-size:13px;line-height:1.35;font-weight:800}.wd-bank-copy small{display:block;margin-top:3px;color:#85829f;font-size:10px}.wd-chevron{color:#aaa2c6;font-size:18px}
+.wd-bank-menu{display:none;position:absolute;z-index:10;top:calc(100% + 8px);left:0;right:0;padding:10px;background:#15142c;border:1px solid #47406b;border-radius:14px;box-shadow:0 20px 45px rgba(0,0,0,.55)}
+.wd-bank-menu.open{display:block}.wd-search-wrap{position:relative;margin-bottom:8px}.wd-search-icon{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:#9d96b8;font-size:16px;pointer-events:none}
+.wd-search{width:100%;height:45px;padding:0 13px 0 39px;border:1px solid #3b365b;border-radius:10px;background:#09091a;color:#fff;font-size:13px;outline:none}
+.wd-bank-results{max-height:255px;overflow:auto;overscroll-behavior:contain}.wd-bank-option{width:100%;display:flex;align-items:center;gap:11px;padding:10px;border:0;border-radius:9px;background:transparent;color:#fff;text-align:left;cursor:pointer}.wd-bank-option:hover,.wd-bank-option[aria-selected=true]{background:#292347}.wd-bank-option .wd-bank-mark{width:34px;height:34px;flex-basis:34px;border-radius:9px;font-size:10px}.wd-bank-option b{font-size:12px;font-weight:750;line-height:1.35}.wd-bank-empty{padding:18px 10px;text-align:center;color:#a7a2bb;font-size:12px}
+.wd-input{width:100%;height:51px;padding:0 14px;border:1px solid #3a3559;border-radius:11px;background:#0a0a1b;color:#fff;font-size:15px;outline:none}.wd-input:focus{border-color:#8e69f5;box-shadow:0 0 0 3px rgba(142,105,245,.13)}.wd-input::placeholder{color:#6f6b85}
+.wd-verify{width:100%;height:49px;border-radius:11px;border:1px solid #5c478d;background:linear-gradient(110deg,#251b42,#211c45);color:#e7dcff;font-size:11px;font-weight:900;letter-spacing:.7px;cursor:pointer}.wd-verify:disabled,.wd-submit:disabled{opacity:.55;cursor:not-allowed}
+.wd-verified{display:none;margin:15px 0 18px;padding:15px;border-radius:12px;border:1px solid rgba(53,197,138,.42);background:linear-gradient(120deg,rgba(20,69,53,.6),rgba(15,43,39,.7));}
+.wd-verified-head{display:flex;align-items:center;gap:8px;color:#80e4b8;font-size:10px;font-weight:950;letter-spacing:1px;text-transform:uppercase}.wd-check{width:21px;height:21px;border-radius:50%;display:grid;place-items:center;background:#1c805a;color:white;font-size:13px}
+.wd-account-name{margin:9px 0 3px;font-size:16px;font-weight:850;color:#edfff6;overflow-wrap:anywhere}.wd-account-last4{color:#a6d8c2;font-size:12px}
+.wd-divider{height:1px;background:rgba(255,255,255,.08);margin:21px 0}.wd-hint{margin:7px 0 0;color:#89859f;font-size:10px;line-height:1.5}
+.wd-submit{width:100%;height:53px;border:0;border-radius:12px;background:linear-gradient(105deg,var(--purple),var(--blue));color:#fff;font-size:12px;font-weight:950;letter-spacing:.65px;box-shadow:0 8px 24px rgba(93,81,225,.2);cursor:pointer}
+.wd-message{display:none;margin-top:14px;padding:13px 14px;border-radius:11px;font-size:12px;line-height:1.6}.wd-message.error{display:block;background:#381b2a;border:1px solid #80425b;color:#ffdce7}.wd-message.success{display:block;background:#123327;border:1px solid #32785a;color:#d5ffea}.wd-message.info{display:block;background:#211b3c;border:1px solid #514078;color:#e1d7ff}
+.wd-security{display:flex;align-items:flex-start;gap:10px;margin-top:17px;padding:13px;border:1px solid rgba(255,255,255,.07);border-radius:11px;background:rgba(255,255,255,.025);color:#9995ae;font-size:10px;line-height:1.65}.wd-security-icon{color:#b8a1ff;font-size:15px;flex:0 0 auto}
+.wd-footer{text-align:center;margin:17px 0 0;color:#6f6b85;font-size:10px}
+@media(max-width:420px){.withdraw-page{width:min(100% - 24px,620px);padding-top:12px}.wd-header{margin-bottom:20px}.wd-panel{padding:16px}.wd-bank-results{max-height:220px}}
+</style>
+</head>
+<body>
+<main class="withdraw-page">
+<header class="wd-header"><a href="index.html" class="wd-brand"><img src="assets/images/igee-arena-avatar.svg" alt="IGEE ARENA logo"> <span>IGEE ARENA</span></a><a href="wallet.html" class="wd-back">← MY WALLET</a></header>
+<section class="wd-heading"><div class="wd-eyebrow"><span>◈</span> SECURE WALLET SERVICE</div><h1>Withdraw funds</h1><p>Send your available wallet funds to your Nigerian bank account. Verify your account details before making a request.</p></section>
+<section class="wd-panel">
+<div class="wd-section-title"><span class="wd-step">1</span><strong>Bank account details</strong><span>REQUIRED</span></div>
+<div class="wd-field">
+<label class="wd-label" for="bankTrigger">SELECT YOUR BANK</label>
+<div class="wd-bank-wrap">
+<button id="bankTrigger" class="wd-bank-trigger" type="button" aria-haspopup="listbox" aria-expanded="false">
+<span id="bankMark" class="wd-bank-mark">BK</span><span class="wd-bank-copy"><b id="bankName">Choose a bank</b><small id="bankSub">Search and select your bank</small></span><span class="wd-chevron">⌄</span>
+</button>
+<div id="bankMenu" class="wd-bank-menu">
+<div class="wd-search-wrap"><span class="wd-search-icon">⌕</span><input id="bankSearch" class="wd-search" type="search" placeholder="Search bank name..." autocomplete="off" aria-label="Search Nigerian banks"></div>
+<div id="bankResults" class="wd-bank-results" role="listbox" aria-label="Nigerian banks"><div class="wd-bank-empty">Loading banks...</div></div>
+</div>
+</div>
+</div>
+<div class="wd-field"><label class="wd-label" for="account">10-DIGIT ACCOUNT NUMBER</label><input id="account" class="wd-input" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="Enter your account number"></div>
+<button id="verify" class="wd-verify" type="button">VERIFY BANK ACCOUNT <span aria-hidden="true">→</span></button>
+<div id="verified" class="wd-verified" aria-live="polite"><div class="wd-verified-head"><span class="wd-check">✓</span> Bank account verified</div><div id="verifiedName" class="wd-account-name"></div><div id="verifiedLast4" class="wd-account-last4"></div></div>
+<div class="wd-divider"></div>
+<div class="wd-section-title"><span class="wd-step">2</span><strong>Withdrawal amount</strong><span>NGN · ₦</span></div>
+<div class="wd-field"><label class="wd-label" for="amount">AMOUNT TO WITHDRAW</label><input id="amount" class="wd-input" type="number" inputmode="numeric" min="1000" max="50000000" step="1" placeholder="Enter amount (minimum ₦1,000)"><p class="wd-hint">Minimum ₦1,000 · Maximum ₦50,000,000</p></div>
+<button id="submit" class="wd-submit" type="button" disabled>SUBMIT WITHDRAWAL REQUEST</button>
+<div id="message" class="wd-message" role="status" aria-live="polite"></div>
+<div class="wd-security"><span class="wd-security-icon">♢</span><span><strong>Secure processing.</strong> Your bank account is verified through Paystack. A withdrawal request reserves the amount while IGEE ARENA reviews it. This page does not send a bank transfer; payouts remain disabled until the separate transfer approval and webhook process is completed and tested.</span></div>
+</section>
+<p class="wd-footer">IGEE ARENA · Compete with skill. Win with honour.</p>
+</main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="js/supabase.js"></script>
 <script>
 (async()=>{
-const db=window.igeeSupabase,bank=document.getElementById("bank"),account=document.getElementById("account"),amount=document.getElementById("amount"),verify=document.getElementById("verify"),submit=document.getElementById("submit"),verifiedBox=document.getElementById("verified"),message=document.getElementById("message");let verified=null;
-const show=(s,k="")=>{message.textContent=s;message.className="msg"+(k?" "+k:"");message.style.display="block";};
+const db=window.igeeSupabase,trigger=document.getElementById("bankTrigger"),menu=document.getElementById("bankMenu"),search=document.getElementById("bankSearch"),results=document.getElementById("bankResults"),bankName=document.getElementById("bankName"),bankSub=document.getElementById("bankSub"),bankMark=document.getElementById("bankMark"),account=document.getElementById("account"),amount=document.getElementById("amount"),verify=document.getElementById("verify"),submit=document.getElementById("submit"),verified=document.getElementById("verified"),verifiedName=document.getElementById("verifiedName"),verifiedLast4=document.getElementById("verifiedLast4"),message=document.getElementById("message");
+let banks=[],selectedBank=null,verifiedAccount=null;
+const initials=name=>name.replace(/\([^)]*\)/g,"").trim().split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join("").toUpperCase()||"BK";
+const show=(s,k="info")=>{message.textContent=s;message.className="wd-message "+k;};
+const clearMessage=()=>{message.textContent="";message.className="wd-message";};
 const call=async body=>{const {data,error}=await db.functions.invoke("paystack-withdrawal-request",{body});if(error)throw new Error(data?.error||error.message||"Request failed");if(data?.error)throw new Error(data.error);return data;};
+const closeMenu=()=>{menu.classList.remove("open");trigger.setAttribute("aria-expanded","false");};
+const openMenu=()=>{menu.classList.add("open");trigger.setAttribute("aria-expanded","true");search.value="";renderBanks();search.focus();};
+function renderBanks(){
+ const q=search.value.trim().toLowerCase(),filtered=banks.filter(b=>b.name.toLowerCase().includes(q));
+ results.replaceChildren();
+ if(!filtered.length){const empty=document.createElement("div");empty.className="wd-bank-empty";empty.textContent="No bank found. Try another name.";results.append(empty);return;}
+ filtered.forEach(b=>{const row=document.createElement("button");row.type="button";row.className="wd-bank-option";row.setAttribute("role","option");row.setAttribute("aria-selected",String(selectedBank?.code===b.code));const mark=document.createElement("span");mark.className="wd-bank-mark";mark.textContent=initials(b.name);const copy=document.createElement("span");copy.style.flex="1";const title=document.createElement("b");title.textContent=b.name;copy.append(title);row.append(mark,copy);row.addEventListener("click",()=>chooseBank(b));results.append(row);});
+}
+function chooseBank(b){selectedBank=b;bankName.textContent=b.name;bankSub.textContent="Nigerian bank selected";bankMark.textContent=initials(b.name);closeMenu();resetVerification();clearMessage();}
+function resetVerification(){verifiedAccount=null;verified.style.display="none";submit.disabled=true;}
 const {data:{user},error}=await db.auth.getUser();if(error||!user){location.replace("login.html");return;}
-try{const x=await call({action:"banks"});bank.innerHTML='<option value="">Choose your bank</option>';x.banks.sort((a,b)=>a.name.localeCompare(b.name)).forEach(b=>{const o=document.createElement("option");o.value=b.code;o.textContent=b.name;o.dataset.name=b.name;bank.appendChild(o);});}catch(e){bank.innerHTML='<option value="">Unable to load banks</option>';show(e.message,"error");}
-const reset=()=>{verified=null;verifiedBox.style.display="none";submit.disabled=true;};bank.addEventListener("change",reset);account.addEventListener("input",reset);
-verify.addEventListener("click",async()=>{const b=bank.selectedOptions[0];if(!b?.value||!/^\d{10}$/.test(account.value.trim())){show("Choose your bank and enter a valid 10-digit account number.","error");return;}verify.disabled=true;verify.textContent="VERIFYING...";try{const x=await call({action:"verify_account",bank_code:b.value,account_number:account.value.trim()});verified={name:x.account_name,last4:x.account_number_last4,code:b.value,bank:b.dataset.name};verifiedBox.textContent="Verified account holder: "+verified.name+" •••• "+verified.last4;verifiedBox.style.display="block";submit.disabled=false;show("Account verified. Confirm the displayed name is correct.","success");}catch(e){reset();show(e.message,"error");}finally{verify.disabled=false;verify.textContent="VERIFY BANK ACCOUNT";}});
-submit.addEventListener("click",async()=>{if(!verified){show("Verify your bank account first.","error");return;}const n=Number(amount.value);if(!Number.isSafeInteger(n)||n<1000||n>50000000){show("Enter a whole Naira amount from ₦1,000 to ₦50,000,000.","error");return;}if(!confirm("Request ₦"+n.toLocaleString("en-NG")+" to "+verified.bank+" account ending "+verified.last4+" for "+verified.name+"? The amount will be reserved pending review. No transfer is sent now."))return;submit.disabled=true;submit.textContent="SUBMITTING...";try{const x=await call({action:"submit",amount:n,bank_code:verified.code,bank_name:verified.bank,account_number:account.value.trim()});show("Withdrawal request recorded: PENDING REVIEW. ₦"+n.toLocaleString("en-NG")+" is reserved. No bank transfer has been sent. Reference: "+x.withdrawal.withdrawal_id,"success");amount.value="";reset();}catch(e){show(e.message,"error");}finally{submit.disabled=!verified;submit.textContent="SUBMIT WITHDRAWAL REQUEST";}});
-})().catch(e=>{const m=document.getElementById("message");m.textContent=e.message;m.style.display="block";m.className="msg error";});
-</script></body></html>
+trigger.addEventListener("click",()=>menu.classList.contains("open")?closeMenu():openMenu());
+search.addEventListener("input",renderBanks);
+document.addEventListener("click",e=>{if(!e.target.closest(".wd-bank-wrap"))closeMenu();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeMenu();});
+try{const x=await call({action:"banks"});banks=x.banks.slice().sort((a,b)=>a.name.localeCompare(b.name));renderBanks();}catch(e){results.innerHTML="";const empty=document.createElement("div");empty.className="wd-bank-empty";empty.textContent="Unable to load banks. Refresh the page and try again.";results.append(empty);show(e.message,"error");}
+selectedBank=null;
+account.addEventListener("input",()=>{resetVerification();clearMessage();});
+verify.addEventListener("click",async()=>{if(!selectedBank){show("Please search for and select your bank first.","error");return;}if(!/^\d{10}$/.test(account.value.trim())){show("Enter a valid 10-digit account number.","error");return;}verify.disabled=true;verify.textContent="VERIFYING ACCOUNT...";clearMessage();try{const x=await call({action:"verify_account",bank_code:selectedBank.code,account_number:account.value.trim()});verifiedAccount={name:x.account_name,last4:x.account_number_last4,code:selectedBank.code,bank:selectedBank.name};verifiedName.textContent=x.account_name;verifiedLast4.textContent=selectedBank.name+" · Account ending "+x.account_number_last4;verified.style.display="block";submit.disabled=false;show("The account name was confirmed. Please check it carefully before continuing.","success");}catch(e){resetVerification();show(e.message,"error");}finally{verify.disabled=false;verify.textContent="VERIFY BANK ACCOUNT →";}});
+submit.addEventListener("click",async()=>{if(!verifiedAccount){show("Verify your bank account first.","error");return;}const n=Number(amount.value);if(!Number.isSafeInteger(n)||n<1000||n>50000000){show("Enter a whole Naira amount from ₦1,000 to ₦50,000,000.","error");return;}if(!confirm("Request ₦"+n.toLocaleString("en-NG")+" to "+verifiedAccount.bank+" account ending "+verifiedAccount.last4+" for "+verifiedAccount.name+"? The amount will be reserved pending review. No bank transfer is sent now."))return;submit.disabled=true;submit.textContent="SUBMITTING REQUEST...";try{const x=await call({action:"submit",amount:n,bank_code:verifiedAccount.code,bank_name:verifiedAccount.bank,account_number:account.value.trim()});show("Withdrawal request recorded as PENDING REVIEW. ₦"+n.toLocaleString("en-NG")+" is reserved. No bank transfer has been sent. Request reference: "+x.withdrawal.withdrawal_id,"success");amount.value="";resetVerification();}catch(e){show(e.message,"error");}finally{submit.disabled=!verifiedAccount;submit.textContent="SUBMIT WITHDRAWAL REQUEST";}});
+})().catch(e=>{const m=document.getElementById("message");if(m){m.textContent=e.message;m.className="wd-message error";}});
+</script>
+</body></html>
