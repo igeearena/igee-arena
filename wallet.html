@@ -448,7 +448,7 @@
 
         const {data:profile}=await db.from("profiles").select("avatar_path").eq("id",user.id).maybeSingle();
         const headerAvatar=document.getElementById("walletHeaderAvatar");
-        if(headerAvatar&&profile?.avatar_path){headerAvatar.src=/^https?:\\/\\//i.test(profile.avatar_path)?profile.avatar_path:db.storage.from("profile-photos").getPublicUrl(profile.avatar_path).data.publicUrl;}
+        if(headerAvatar&&profile?.avatar_path){headerAvatar.src=(profile.avatar_path.startsWith("https://")||profile.avatar_path.startsWith("http://"))?profile.avatar_path:db.storage.from("profile-photos").getPublicUrl(profile.avatar_path).data.publicUrl;}
         const currency = wallet?.currency || "NGN";
         balanceEl.textContent = money(wallet?.available_balance || 0, currency);
         reservedEl.textContent = money(wallet?.reserved_balance || 0, currency);
