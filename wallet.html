@@ -333,24 +333,24 @@
     <section class="balance-card">
       <div class="balance-label">AVAILABLE BALANCE</div>
       <strong class="balance" id="availableBalance">Loading...</strong>
-      <div class="balance-note" id="walletBalanceNote">Your available IGEE ARENA test wallet balance.</div>
+      <div class="balance-note" id="walletBalanceNote">Your available IGEE ARENA Live wallet balance.</div>
     </section>
 
     <section class="summary-grid">
 
       <div class="summary-card">
         <span>RESERVED FOR MATCHES</span>
-        <strong id="reservedBalance">Loading...</strong>
+        <strong id="reservedBalance">₦0.00</strong>
+      </div>
+
+      <div class="summary-card">
+        <span>TOTAL DEPOSITS</span>
+        <strong id="totalDeposits">₦0.00</strong>
       </div>
 
       <div class="summary-card">
         <span>PENDING WITHDRAWALS</span>
-        <strong>₦0.00</strong>
-      </div>
-
-      <div class="summary-card">
-        <span>TOTAL EARNINGS</span>
-        <strong>₦0.00</strong>
+        <strong id="pendingWithdrawals">₦0.00</strong>
       </div>
 
     </section>
@@ -361,9 +361,8 @@
     </section>
 
     <div class="notice">
-      <strong>TEST MODE ONLY.</strong>
-      Your test deposits can appear in your wallet balance and transaction history.
-      Test funds are simulated, are not real money, and cannot be withdrawn.
+      <strong>LIVE WALLET.</strong>
+      This balance contains only verified Paystack Live deposits and Live wallet transactions. Historical test balances are kept separate and are not included here. Match challenges are temporarily paused.
     </div>
 
     <h2 class="section-title">TRANSACTION HISTORY</h2>
@@ -439,30 +438,36 @@
         }
 
         const { data: wallet, error: walletError } = await db
-          .from("wallet_accounts")
+          .from("real_wallet_accounts")
           .select("id,available_balance,reserved_balance,currency")
           .eq("user_id", user.id)
           .maybeSingle();
 
         if (walletError) throw walletError;
-        if (!wallet) throw new Error("No wallet account was found for this signed-in account.");
+        
 
         const {data:profile}=await db.from("profiles").select("avatar_path").eq("id",user.id).maybeSingle();
         const headerAvatar=document.getElementById("walletHeaderAvatar");
         if(headerAvatar&&profile?.avatar_path){headerAvatar.src=/^https?:\\/\\//i.test(profile.avatar_path)?profile.avatar_path:db.storage.from("profile-photos").getPublicUrl(profile.avatar_path).data.publicUrl;}
-        const currency = wallet.currency || "NGN";
-        balanceEl.textContent = money(wallet.available_balance, currency);
-        reservedEl.textContent = money(wallet.reserved_balance, currency);
-        noteEl.textContent = "Live balance from your IGEE ARENA test wallet. Test funds are not real or withdrawable.";
+        const currency = wallet?.currency || "NGN";
+        balanceEl.textContent = money(wallet?.available_balance || 0, currency);
+        reservedEl.textContent = money(wallet?.reserved_balance || 0, currency);
+        noteEl.textContent = "Live balance from your separate real-money wallet.";
 
         const { data: transactions, error: historyError } = await db
-          .from("wallet_ledger")
+          .from("real_wallet_ledger")
           .select("transaction_type,amount,available_delta,reserved_delta,description,created_at")
-          .eq("wallet_id", wallet.id)
+          .eq("wallet_id", wallet?.id || "00000000-0000-0000-0000-000000000000")
           .order("created_at", { ascending: false })
           .limit(25);
 
         if (historyError) throw historyError;
+
+        const depositsTotal=(transactions||[]).filter(x=>x.transaction_type==="deposit").reduce((sum,x)=>sum+Number(x.amount||0),0);
+        document.getElementById("totalDeposits").textContent=money(depositsTotal,currency);
+        const {data:pendingRows,error:pendingError}=await db.from("real_wallet_withdrawals").select("amount").in("status",["pending_review","approved","processing"]).eq("user_id",user.id);
+        if(pendingError)throw pendingError;
+        document.getElementById("pendingWithdrawals").textContent=money((pendingRows||[]).reduce((sum,x)=>sum+Number(x.amount||0),0),currency);
 
         if (!transactions || transactions.length === 0) {
           showHistoryMessage("No transactions yet", "Your deposits, withdrawals, match payments, winnings and refunds will appear here.");
