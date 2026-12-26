@@ -153,6 +153,9 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   countryInput.addEventListener("change", updatePhoneCountry);
+  phoneInput.addEventListener("input", () => {
+    phoneInput.setCustomValidity("");
+  });
   updatePhoneCountry();
 
   function getPhoneNumber() {
