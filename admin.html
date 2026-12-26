@@ -146,27 +146,32 @@ async function loadCountryDistribution(){
 
 async function loadMetrics(){
  const {data,error}=await db.rpc("get_admin_dashboard_metrics");
- if(error||!data)throw error||new Error("Metrics unavailable");
+ if(error||!data){
+  console.error("Admin dashboard metrics RPC failed:",error);
+  const note=document.getElementById("countryNote");
+  if(note)note.textContent="Core figures could not be refreshed. Existing figures are retained; see console for the database error.";
+  return;
+ }
  const fmt=n=>Number(n||0).toLocaleString("en-NG");
- renderGrowth(data.player_growth||[]);
- document.getElementById("metricPlayers").textContent=fmt(data.registered_players);
- document.getElementById("metricActivePlayers").textContent=fmt(data.active_players);
- document.getElementById("metricMatches").textContent=fmt(data.active_matches);
+ const put=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value;};
+ // Render core financial and player totals first. A chart/panel failure must never erase these values.
+ put("metricPlayers",fmt(data.registered_players));
+ put("metricActivePlayers",fmt(data.active_players));
+ put("metricMatches",fmt(data.active_matches));
  const wallets=data.wallet_balances||[];
  const walletText=wallets.length?wallets.map(x=>money(x.total,x.currency)).join(" · "):"₦0";
- document.getElementById("metricWallet").textContent=walletText;
+ put("metricWallet",walletText);
  const deposits=data.successful_deposits||[];
  const depositText=deposits.length?deposits.map(x=>money(x.amount,x.currency)).join(" · "):"₦0";
- document.getElementById("metricDeposits").textContent=depositText;
- document.getElementById("depositRecordNote").textContent=deposits.reduce((n,x)=>n+Number(x.records||0),0).toLocaleString()+" successful Paystack deposit records";
+ put("metricDeposits",depositText);
+ put("depositRecordNote",deposits.reduce((n,x)=>n+Number(x.records||0),0).toLocaleString()+" successful Paystack deposit records");
  const treasury=data.treasury_balances||[];
- document.getElementById("metricTreasury").textContent=treasury.length?treasury.map(x=>money(x.balance,x.currency)).join(" · "):"₦0";
+ put("metricTreasury",treasury.length?treasury.map(x=>money(x.balance,x.currency)).join(" · "):"₦0");
  const fees=data.platform_fees||[];
- document.getElementById("metricFees").textContent=fees.length?fees.map(x=>money(x.amount,x.currency)).join(" · "):"₦0";
+ put("metricFees",fees.length?fees.map(x=>money(x.amount,x.currency)).join(" · "):"₦0");
  const usage=data.usage||{};
- for(const [id,key] of [["usagePlayers","players_seen"],["usageChallenges","challenges_created"],["usageMatches","matches_created"],["usageWorld","world_chat_messages"],["usagePrivate","private_chat_messages"],["usageVisits","profile_visits"]]){
-  const el=document.getElementById(id);if(el)el.textContent=fmt(usage[key]);
- }
+ for(const [id,key] of [["usagePlayers","players_seen"],["usageChallenges","challenges_created"],["usageMatches","matches_created"],["usageWorld","world_chat_messages"],["usagePrivate","private_chat_messages"],["usageVisits","profile_visits"]])put(id,fmt(usage[key]));
+ try{renderGrowth(data.player_growth||[]);}catch(err){console.error("Player growth chart failed:",err);put("playerGrowthChart","Registration trend unavailable.");}
  const revenue=document.getElementById("countryRevenueList");
  if(revenue){
   const rows=[
@@ -177,9 +182,8 @@ async function loadMetrics(){
   ];
   revenue.innerHTML=rows.join("")||'<p class="admin-empty">No financial records have been recorded yet.</p>';
  }
- // Auxiliary panels must never blank the core financial KPIs. Each panel reports its own error.
- await loadCountryDistribution().catch(err=>{console.error('Country distribution panel:',err);});
- await loadMatchFinancials().catch(err=>{console.error('Match financial panel:',err);});
+ await loadCountryDistribution().catch(err=>console.error("Country distribution panel:",err));
+ await loadMatchFinancials().catch(err=>console.error("Match financial panel:",err));
 }
 
 
