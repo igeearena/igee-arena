@@ -92,15 +92,14 @@
           if (error) throw error;
           if (!data || !data.user || !data.session) throw new Error("The sign-in session could not be confirmed.");
 
-          const { data: authorised, error: roleError } = await supabase.rpc("has_admin_role", {
-            p_allowed_roles: ["super_admin", "admin"]
-          });
-          if (roleError) throw new Error("Admin permission could not be verified. Please contact platform support.");
-          if (authorised !== true) {
-            await supabase.auth.signOut();
-            throw new Error("This account is not authorised to access the IGEE ARENA Admin Area.");
+          // Do not sign out or revoke sessions from the login page.
+          // The destination admin dashboard independently verifies the server-side role.
+          // Confirm the browser has persisted this exact sign-in before navigating.
+          const { data: persisted, error: sessionError } = await supabase.auth.getSession();
+          if (sessionError || !persisted?.session || persisted.session.user.id !== data.user.id) {
+            throw new Error("Your sign-in was accepted, but the secure session was not saved on this browser. Please enable site data and try again.");
           }
-          window.location.replace("admin.html");
+          window.location.replace("admin.html?session_check=20261226");
         } catch (error) {
           show(error.message || "Administrator sign-in failed.");
         } finally {
