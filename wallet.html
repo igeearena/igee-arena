@@ -483,7 +483,8 @@
         const item=document.createElement("article");item.className="transaction-item";
         const info=document.createElement("div");info.className="transaction-info";
         const type=document.createElement("div");type.className="transaction-type";type.textContent=labels[transaction.transaction_type]||"Wallet transaction";
-        const description=document.createElement("div");description.className="transaction-description";description.textContent=transaction.transaction_type==="deposit"?"Funds added to your IGEE ARENA wallet":(transaction.description||"IGEE ARENA wallet activity");\n         const txStatus=document.createElement("div");txStatus.className="transaction-status";txStatus.textContent=transaction.transaction_type==="deposit"?"✓ COMPLETED":"RECORDED";
+        const description=document.createElement("div");description.className="transaction-description";description.textContent=transaction.transaction_type==="deposit"?"Funds added to your IGEE ARENA wallet":(transaction.description||"IGEE ARENA wallet activity");
+        const txStatus=document.createElement("div");txStatus.className="transaction-status";txStatus.textContent=transaction.transaction_type==="deposit"?"✓ COMPLETED":"RECORDED";
         const date=document.createElement("div");date.className="transaction-date";
         const parsed=new Date(transaction.created_at);date.textContent=Number.isNaN(parsed.getTime())?"Date unavailable":new Intl.DateTimeFormat("en-NG",{dateStyle:"medium",timeStyle:"short"}).format(parsed);
         info.append(type,description,txStatus,date);
