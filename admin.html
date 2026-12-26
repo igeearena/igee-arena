@@ -177,8 +177,9 @@ async function loadMetrics(){
   ];
   revenue.innerHTML=rows.join("")||'<p class="admin-empty">No financial records have been recorded yet.</p>';
  }
- await loadCountryDistribution();
- await loadMatchFinancials();
+ // Auxiliary panels must never blank the core financial KPIs. Each panel reports its own error.
+ await loadCountryDistribution().catch(err=>{console.error('Country distribution panel:',err);});
+ await loadMatchFinancials().catch(err=>{console.error('Match financial panel:',err);});
 }
 
 
