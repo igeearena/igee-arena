@@ -252,7 +252,7 @@ async function updateAdminNotifications(){
   wallet:document.querySelectorAll(".nav-group .nav-toggle")[2],
   payments:document.querySelectorAll(".nav-group .nav-toggle")[4],
   tournaments:document.querySelectorAll(".nav-group .nav-toggle")[5],
-  finance:document.querySelector('.sidebar-nav a[href="admin-finance.html"]')
+  finance:document.querySelector('.sidebar-nav > a.nav-link[href="admin-finance.html"]')
  };
  function setBadge(el,key,count){
   if(!el)return;let badge=el.querySelector('[data-notification="'+key+'"]');
