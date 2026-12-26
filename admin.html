@@ -144,7 +144,43 @@ async function loadCountryDistribution(){
  }
 }
 
-async function loadMetrics(){const from=document.getElementById("dateFrom").value,to=document.getElementById("dateTo").value;const {data,error}=await db.rpc("get_admin_dashboard_metrics_range",{p_from:from,p_to:to});if(error||!data)throw error||new Error("Metrics unavailable");renderGrowth(data.player_growth||[]);const fmt=n=>Number(n||0).toLocaleString();const total=Number(data.registered_players||0);document.querySelectorAll("#metricPlayers").forEach(el=>el.textContent=fmt(total));document.getElementById("metricActivePlayers").textContent=fmt(data.active_players||0);document.getElementById("metricMatches").textContent=fmt(data.active_matches||0);const wallets=data.wallet_balances||[];await loadWalletTotals();const deposits=data.successful_deposits||[];await loadManualDepositTotals();const treasury=data.treasury_balances||[];document.getElementById("metricTreasury").textContent=treasury.length===1?money(treasury[0].balance,treasury[0].currency):treasury.length?treasury.length+" currencies":"₦0";const fees=data.platform_fees||[];document.getElementById("metricFees").textContent=fees.length?fees.map(x=>money(x.amount,x.currency)).join(" · "):"₦0";const usage=data.usage||{};document.getElementById("usagePlayers").textContent=fmt(usage.players_seen);document.getElementById("usageChallenges").textContent=fmt(usage.challenges_created);document.getElementById("usageMatches").textContent=fmt(usage.matches_created);document.getElementById("usageWorld").textContent=fmt(usage.world_chat_messages);document.getElementById("usagePrivate").textContent=fmt(usage.private_chat_messages);document.getElementById("usageVisits").textContent=fmt(usage.profile_visits);loadCountryDistribution().catch(()=>{});const revenue=document.getElementById("countryRevenueList");const fees=data.platform_fees||[];const treasuryRows=treasury||[];const bal=wallets||[];revenue.innerHTML=[...treasuryRows.map(x=>'<div class="revenue-country"><span>Platform treasury · '+esc(x.currency)+'</span><b>'+money(x.balance,x.currency)+'</b></div>'),...fees.map(x=>'<div class="revenue-country"><span>Recorded platform fees · '+esc(x.currency)+'</span><b>'+money(x.amount,x.currency)+'</b></div>'),...deposits.map(x=>'<div class="revenue-country"><span>Historical Paystack deposit records · '+esc(x.currency)+'</span><b>'+money(x.amount,x.currency)+' ('+fmt(x.records)+' records)</b></div>'),...bal.map(x=>'<div class="revenue-country"><span>Player wallet balances · '+esc(x.currency)+'</span><b>'+money(x.total,x.currency)+'</b></div>')].join("")||'<p class="admin-empty">₦0 recorded. No financial records yet.</p>'}
+async function loadMetrics(){
+ const {data,error}=await db.rpc("get_admin_dashboard_metrics");
+ if(error||!data)throw error||new Error("Metrics unavailable");
+ const fmt=n=>Number(n||0).toLocaleString("en-NG");
+ renderGrowth(data.player_growth||[]);
+ document.getElementById("metricPlayers").textContent=fmt(data.registered_players);
+ document.getElementById("metricActivePlayers").textContent=fmt(data.active_players);
+ document.getElementById("metricMatches").textContent=fmt(data.active_matches);
+ const wallets=data.wallet_balances||[];
+ const walletText=wallets.length?wallets.map(x=>money(x.total,x.currency)).join(" · "):"₦0";
+ document.getElementById("metricWallet").textContent=walletText;
+ const deposits=data.successful_deposits||[];
+ const depositText=deposits.length?deposits.map(x=>money(x.amount,x.currency)).join(" · "):"₦0";
+ document.getElementById("metricDeposits").textContent=depositText;
+ document.getElementById("depositRecordNote").textContent=deposits.reduce((n,x)=>n+Number(x.records||0),0).toLocaleString()+" successful Paystack deposit records";
+ const treasury=data.treasury_balances||[];
+ document.getElementById("metricTreasury").textContent=treasury.length?treasury.map(x=>money(x.balance,x.currency)).join(" · "):"₦0";
+ const fees=data.platform_fees||[];
+ document.getElementById("metricFees").textContent=fees.length?fees.map(x=>money(x.amount,x.currency)).join(" · "):"₦0";
+ const usage=data.usage||{};
+ for(const [id,key] of [["usagePlayers","players_seen"],["usageChallenges","challenges_created"],["usageMatches","matches_created"],["usageWorld","world_chat_messages"],["usagePrivate","private_chat_messages"],["usageVisits","profile_visits"]]){
+  const el=document.getElementById(id);if(el)el.textContent=fmt(usage[key]);
+ }
+ const revenue=document.getElementById("countryRevenueList");
+ if(revenue){
+  const rows=[
+   ...treasury.map(x=>'<div class="revenue-country"><span>Platform treasury · '+esc(x.currency)+'</span><b>'+money(x.balance,x.currency)+'</b></div>'),
+   ...fees.map(x=>'<div class="revenue-country"><span>Recorded platform fees · '+esc(x.currency)+'</span><b>'+money(x.amount,x.currency)+'</b></div>'),
+   ...deposits.map(x=>'<div class="revenue-country"><span>Successful Paystack deposits · '+esc(x.currency)+'</span><b>'+money(x.amount,x.currency)+' ('+fmt(x.records)+' records)</b></div>'),
+   ...wallets.map(x=>'<div class="revenue-country"><span>Player wallet balances · '+esc(x.currency)+'</span><b>'+money(x.total,x.currency)+'</b></div>')
+  ];
+  revenue.innerHTML=rows.join("")||'<p class="admin-empty">No financial records have been recorded yet.</p>';
+ }
+ await loadCountryDistribution();
+ await loadMatchFinancials();
+}
+
 
 async function loadWalletTotals(){
  const [legacy,manual]=await Promise.all([
