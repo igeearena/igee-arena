@@ -249,6 +249,30 @@ document.addEventListener("DOMContentLoaded", () => {
         );
       }
 
+      // Check phone availability before creating the Auth user.
+      // The database unique index remains the final protection against race conditions.
+      const { data: phoneAlreadyRegistered, error: phoneCheckError } =
+        await supabase.rpc("is_player_phone_registered", {
+          p_phone: phone
+        });
+
+      if (phoneCheckError) {
+        console.error("Phone availability check failed:", phoneCheckError);
+        throw new Error(
+          "We couldn't verify this phone number right now. Please try again."
+        );
+      }
+
+      if (phoneAlreadyRegistered === true) {
+        phoneInput.setCustomValidity("This phone number has already been used.");
+        phoneInput.reportValidity();
+        throw new Error(
+          "This phone number has already been used by another IGEE ARENA player. Each player must use a different phone number."
+        );
+      }
+
+      phoneInput.setCustomValidity("");
+
       setButtonLoading(submitButton, true, originalButtonText);
 
       showMessage(
@@ -316,8 +340,15 @@ document.addEventListener("DOMContentLoaded", () => {
     } catch (error) {
       console.error("Registration error:", error);
 
+      const errorText = String(error && (error.message || error));
+      const isDuplicatePhone =
+        error?.code === "23505" ||
+        /profiles_phone_digits_unique|duplicate key.*phone/i.test(errorText);
+
       showMessage(
-        error.message || "Registration failed. Please try again."
+        isDuplicatePhone
+          ? "This phone number has already been used by another IGEE ARENA player. Each player must use a different phone number."
+          : (error.message || "Registration failed. Please try again.")
       );
 
       setButtonLoading(
