@@ -22,7 +22,7 @@ $('start').onclick=async()=>{
   const {data:{user},error:authErr}=await client.auth.getUser();if(authErr||!user)throw new Error('Please sign in to IGEE ARENA first.');
   const matchId=$('match').value.trim();const file=$('videoFile').files[0];if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(matchId))throw new Error('Enter a valid Arena match ID.');
   if(!$('consent').checked)throw new Error('Consent is required before analysis. Both players must consent in the match flow.');
-  if(!file)throw new Error('Choose a DLS screen recording first.');if(file.size>250*1024*1024)throw new Error('Recording exceeds the 250 MB limit.');
+  if(!file)throw new Error('Choose a DLS screen recording first.');if(file.type!=='video/mp4')throw new Error('For this test, use an MP4 screen recording.');if(file.size>250*1024*1024)throw new Error('Recording exceeds the 250 MB limit.');
   status('Creating your secure spectator session…');
   const boot=await invoke('igee-spectator-session',{match_id:matchId,platform:/iPhone|iPad/i.test(navigator.userAgent)?'ios':'android'});sessionId=boot.session_id;
   const video=$('preview');if(!video.src)video.src=URL.createObjectURL(file);await new Promise((res,rej)=>{if(video.readyState>=1)return res();video.onloadedmetadata=res;video.onerror=()=>rej(new Error('Cannot read this video file.'))});
@@ -33,6 +33,11 @@ $('start').onclick=async()=>{
   for(let t=0;t<duration&&!stopped;t+=interval){await seek(video,Math.min(t,Math.max(0,duration-.15)));ctx.drawImage(video,0,0,canvas.width,canvas.height);const result=await worker.recognize(canvas);frame++;const raw=result.data.text;const score=parseScore(raw);const conf=Math.max(0,Math.min(1,(result.data.confidence||0)/100));const item={time:t.toFixed(1)+'s',raw:raw.trim().slice(0,180),score,confidence:conf};readings.push(item);$('readings').textContent=readings.slice(-12).map(x=>x.time+' · '+(x.score?x.score.join(' - '):'score not found')+' · OCR '+Math.round(x.confidence*100)+'%').join('\n');
    if(score&&conf>=.70){const event='dls-ocr-'+sessionId+'-'+Math.round(t*1000);await invoke('igee-spectator-ingest',{session_id:sessionId,event_type:'score_reading',provider_event_id:event,score_player_one:score[0],score_player_two:score[1],confidence:conf,frame_timestamp_ms:Math.round(t*1000),detection_details:{engine:'tesseract.js',model:'dls-score-reader-0.1',raw_text:raw.slice(0,500),frame_time_seconds:t,source:'local-video-frame'}});const same=readings.filter(x=>x.score&&x.score[0]===score[0]&&x.score[1]===score[1]&&x.confidence>=.7);if(same.length>=3){$('s1').textContent=score[0];$('s2').textContent=score[1];$('confidence').textContent='Repeated reading: '+same.length+' frames · latest OCR confidence '+Math.round(conf*100)+'%';}}
   }
+  status('Uploading the original MP4 evidence securely…');
+  const objectPath=sessionId+'/'+user.id+'/recording.mp4';
+  const {error:uploadError}=await client.storage.from('spectator-recordings').upload(objectPath,file,{contentType:'video/mp4',upsert:true});
+  if(uploadError)throw new Error('Score analysis finished but recording upload failed: '+uploadError.message);
+  await invoke('igee-spectator-ingest',{session_id:sessionId,event_type:'recording_uploaded',object_path:objectPath});
   const candidates=readings.filter(x=>x.score&&x.confidence>=.7);const counts={};for(const x of candidates){const k=x.score.join('-');counts[k]=(counts[k]||0)+1}const best=Object.entries(counts).sort((a,b)=>b[1]-a[1])[0];
   if(best){const [a,b]=best[0].split('-').map(Number);$('s1').textContent=a;$('s2').textContent=b;$('confidence').textContent='Most repeated candidate: '+best[1]+' frames. This is OCR evidence, not a verified result.';status('Analysis complete. '+frame+' frames sampled. Candidate '+a+' - '+b+' saved as non-authoritative readings. Both players’ evidence must be compared before any settlement.');}
   else status('Analysis complete. '+frame+' frames sampled, but no reliable DLS score was recognised. Try a clearer recording with the scoreboard visible.');
