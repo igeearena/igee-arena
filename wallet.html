@@ -402,142 +402,96 @@
   </script>
   <script>
     (async function loadWalletData(){
-      const db = window.igeeSupabase;
-      const balanceEl = document.getElementById("availableBalance");
-      const reservedEl = document.getElementById("reservedBalance");
-      const noteEl = document.getElementById("walletBalanceNote");
-      const historyEl = document.getElementById("transactionHistory");
+      const db=window.igeeSupabase;
+      const $=id=>document.getElementById(id);
+      const money=(value,currency="NGN")=>{
+        const amount=Number(value||0);
+        const symbol=({NGN:"₦",GHS:"GH₵",ZAR:"R",KES:"KSh"})[currency]||currency+" ";
+        return symbol+new Intl.NumberFormat("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2}).format(amount);
+      };
+      const historyMessage=(title,message)=>{
+        const box=$("transactionHistory");box.className="empty";box.replaceChildren();
+        const icon=document.createElement("div");icon.className="empty-icon";icon.textContent="💳";
+        const heading=document.createElement("strong");heading.textContent=title;
+        const p=document.createElement("p");p.textContent=message;box.append(icon,heading,p);
+      };
+      if(!db){$("availableBalance").textContent="—";$("reservedBalance").textContent="—";$("walletBalanceNote").textContent="Wallet connection unavailable. Please refresh.";historyMessage("History unavailable","The wallet service could not be reached.");return;}
+      const {data:{user},error:authError}=await db.auth.getUser();
+      if(authError||!user){location.replace("login.html");return;}
 
-      function money(value, currency) {
-        const formatted = new Intl.NumberFormat("en-NG", {
-          minimumFractionDigits: 2, maximumFractionDigits: 2
-        }).format(Math.abs(Number(value) || 0));
-        return (currency === "NGN" ? "₦" : "") + formatted;
+      // Load each wallet panel independently: a history/withdrawal error must never erase a valid balance.
+      const {data:profile,error:profileError}=await db.from("profiles").select("avatar_path").eq("id",user.id).maybeSingle();
+      if(!profileError&&profile?.avatar_path){
+        const avatar=$("walletHeaderAvatar");
+        avatar.src=/^https?:\/\//i.test(profile.avatar_path)?profile.avatar_path:db.storage.from("profile-photos").getPublicUrl(profile.avatar_path).data.publicUrl;
       }
 
-      function showHistoryMessage(title, message) {
-        historyEl.className = "empty";
-        historyEl.replaceChildren();
-        const icon = document.createElement("div");
-        icon.className = "empty-icon";
-        icon.textContent = "💳";
-        const heading = document.createElement("strong");
-        heading.textContent = title;
-        const paragraph = document.createElement("p");
-        paragraph.textContent = message;
-        historyEl.append(icon, heading, paragraph);
+      const {data:wallet,error:walletError}=await db.from("real_wallet_accounts")
+        .select("id,available_balance,reserved_balance,currency").eq("user_id",user.id).maybeSingle();
+      if(walletError){
+        console.error("Wallet account query failed:",walletError);
+        $("availableBalance").textContent="—";$("reservedBalance").textContent="—";
+        $("walletBalanceNote").textContent="We couldn't read your wallet account. Please refresh or contact support.";
+      }else{
+        const currency=wallet?.currency||"NGN";
+        $("availableBalance").textContent=money(wallet?.available_balance,currency);
+        $("reservedBalance").textContent=money(wallet?.reserved_balance,currency);
+        $("walletBalanceNote").textContent="Live available balance from your verified IGEE ARENA wallet.";
       }
 
-      try {
-        if (!db) throw new Error("Wallet connection is unavailable.");
-        const { data: { user }, error: authError } = await db.auth.getUser();
-        if (authError) throw authError;
-        if (!user) {
-          location.replace("login.html");
-          return;
-        }
-
-        const { data: wallet, error: walletError } = await db
-          .from("real_wallet_accounts")
-          .select("id,available_balance,reserved_balance,currency")
-          .eq("user_id", user.id)
-          .maybeSingle();
-
-        if (walletError) throw walletError;
-        
-
-        const {data:profile}=await db.from("profiles").select("avatar_path").eq("id",user.id).maybeSingle();
-        const headerAvatar=document.getElementById("walletHeaderAvatar");
-        if(headerAvatar&&profile?.avatar_path){headerAvatar.src=(profile.avatar_path.startsWith("https://")||profile.avatar_path.startsWith("http://"))?profile.avatar_path:db.storage.from("profile-photos").getPublicUrl(profile.avatar_path).data.publicUrl;}
-        const currency = wallet?.currency || "NGN";
-        balanceEl.textContent = money(wallet?.available_balance || 0, currency);
-        reservedEl.textContent = money(wallet?.reserved_balance || 0, currency);
-        noteEl.textContent = "Live balance from your separate real-money wallet.";
-
-        const { data: transactions, error: historyError } = await db
-          .from("real_wallet_ledger")
-          .select("transaction_type,amount,available_delta,reserved_delta,description,created_at")
-          .eq("wallet_id", wallet?.id || "00000000-0000-0000-0000-000000000000")
-          .order("created_at", { ascending: false })
-          .limit(25);
-
-        if (historyError) throw historyError;
-
-        const depositsTotal=(transactions||[]).filter(x=>x.transaction_type==="deposit").reduce((sum,x)=>sum+Number(x.amount||0),0);
-        document.getElementById("totalDeposits").textContent=money(depositsTotal,currency);
-        const {data:pendingRows,error:pendingError}=await db.from("real_wallet_withdrawals").select("amount").in("status",["pending_review","approved","processing"]).eq("user_id",user.id);
-        if(pendingError)throw pendingError;
-        document.getElementById("pendingWithdrawals").textContent=money((pendingRows||[]).reduce((sum,x)=>sum+Number(x.amount||0),0),currency);
-
-        if (!transactions || transactions.length === 0) {
-          showHistoryMessage("No transactions yet", "Your deposits, withdrawals, match payments, winnings and refunds will appear here.");
-          return;
-        }
-
-        historyEl.className = "transaction-list";
-        historyEl.replaceChildren();
-
-        const labels = {
-          deposit: "Wallet deposit",
-          withdrawal: "Withdrawal",
-          match_reserve: "Match reservation",
-          match_release: "Match reservation released",
-          match_win: "Match winnings",
-          match_refund: "Match refund",
-          platform_fee: "Platform fee",
-          adjustment: "Wallet adjustment",
-          tournament_entry: "Tournament entry fee",
-          team_match_reserve: "Team match reservation",
-          team_match_refund: "Team match refund",
-          team_match_release: "Team reservation released",
-          team_match_win: "Team match winnings"
-        };
-
-        transactions.forEach(transaction => {
-          const item = document.createElement("article");
-          item.className = "transaction-item";
-
-          const info = document.createElement("div");
-          info.className = "transaction-info";
-
-          const type = document.createElement("div");
-          type.className = "transaction-type";
-          type.textContent = labels[transaction.transaction_type] || "Wallet transaction";
-
-          const description = document.createElement("div");
-          description.className = "transaction-description";
-          description.textContent = transaction.description || "IGEE ARENA wallet activity";
-
-          const date = document.createElement("div");
-          date.className = "transaction-date";
-          const parsedDate = new Date(transaction.created_at);
-          date.textContent = Number.isNaN(parsedDate.getTime())
-            ? "Date unavailable"
-            : new Intl.DateTimeFormat("en-NG", {
-                dateStyle: "medium", timeStyle: "short"
-              }).format(parsedDate);
-
-          info.append(type, description, date);
-
-          const amount = document.createElement("div");
-          const delta = Number(transaction.available_delta || 0) !== 0
-            ? Number(transaction.available_delta)
-            : Number(transaction.reserved_delta || 0);
-          amount.className = "transaction-amount" + (delta < 0 ? " negative" : "");
-          amount.textContent = (delta > 0 ? "+" : delta < 0 ? "−" : "") +
-            money(transaction.amount, currency);
-
-          item.append(info, amount);
-          historyEl.append(item);
-        });
-      } catch (error) {
-        console.error("Could not load wallet data:", error);
-        balanceEl.textContent = "Unavailable";
-        reservedEl.textContent = "Unavailable";
-        noteEl.textContent = "We couldn't load your wallet balance. Refresh the page or sign in again.";
-        showHistoryMessage("History unavailable", "We couldn't load your transactions. Refresh the page or sign in again.");
+      const currency=wallet?.currency||"NGN";
+      // Lifetime credited deposits are read from the manual-deposit approval records.
+      const {data:depositRows,error:depositError}=await db.from("manual_deposit_requests")
+        .select("amount,currency").eq("user_id",user.id).eq("status","credited");
+      if(depositError){
+        console.error("Wallet deposit total query failed:",depositError);
+        $("totalDeposits").textContent="—";
+      }else{
+        const totals={};(depositRows||[]).forEach(row=>{const c=row.currency||currency;totals[c]=(totals[c]||0)+Number(row.amount||0);});
+        const values=Object.entries(totals);
+        $("totalDeposits").textContent=values.length?values.map(([c,v])=>money(v,c)).join(" · "):money(0,currency);
       }
-    })();
+
+      const {data:pendingRows,error:pendingError}=await db.from("real_wallet_withdrawals")
+        .select("amount,currency").eq("user_id",user.id).in("status",["pending_review","approved","processing"]);
+      if(pendingError){
+        console.error("Pending withdrawal query failed:",pendingError);
+        $("pendingWithdrawals").textContent="—";
+      }else{
+        const totals={};(pendingRows||[]).forEach(row=>{const c=row.currency||currency;totals[c]=(totals[c]||0)+Number(row.amount||0);});
+        const values=Object.entries(totals);
+        $("pendingWithdrawals").textContent=values.length?values.map(([c,v])=>money(v,c)).join(" · "):money(0,currency);
+      }
+
+      if(walletError||!wallet?.id){
+        historyMessage("No wallet transactions available",walletError?"Your wallet history could not be read.":"Your wallet is ready. Deposits, withdrawals and match activity will appear here.");
+        return;
+      }
+      const {data:transactions,error:historyError}=await db.from("real_wallet_ledger")
+        .select("transaction_type,amount,available_delta,reserved_delta,description,created_at")
+        .eq("wallet_id",wallet.id).order("created_at",{ascending:false}).limit(50);
+      if(historyError){
+        console.error("Wallet transaction history query failed:",historyError);
+        historyMessage("History temporarily unavailable","Your balance has loaded. Transaction history could not be retrieved; please refresh later.");
+        return;
+      }
+      if(!transactions?.length){historyMessage("No transactions yet","Your verified deposits, withdrawals, match payments, winnings and refunds will appear here.");return;}
+      const labels={deposit:"Wallet deposit",withdrawal:"Withdrawal",match_reserve:"Match reservation",match_release:"Match reservation released",match_win:"Match winnings",match_refund:"Match refund",platform_fee:"Platform fee",adjustment:"Wallet adjustment",tournament_entry:"Tournament entry fee",team_match_reserve:"Team match reservation",team_match_refund:"Team match refund",team_match_release:"Team reservation released",team_match_win:"Team match winnings"};
+      const box=$("transactionHistory");box.className="transaction-list";box.replaceChildren();
+      transactions.forEach(transaction=>{
+        const item=document.createElement("article");item.className="transaction-item";
+        const info=document.createElement("div");info.className="transaction-info";
+        const type=document.createElement("div");type.className="transaction-type";type.textContent=labels[transaction.transaction_type]||"Wallet transaction";
+        const description=document.createElement("div");description.className="transaction-description";description.textContent=transaction.description||"IGEE ARENA wallet activity";
+        const date=document.createElement("div");date.className="transaction-date";
+        const parsed=new Date(transaction.created_at);date.textContent=Number.isNaN(parsed.getTime())?"Date unavailable":new Intl.DateTimeFormat("en-NG",{dateStyle:"medium",timeStyle:"short"}).format(parsed);
+        info.append(type,description,date);
+        const amount=document.createElement("div");const delta=Number(transaction.available_delta||0)!==0?Number(transaction.available_delta):Number(transaction.reserved_delta||0);
+        amount.className="transaction-amount"+(delta<0?" negative":"");
+        amount.textContent=(delta>0?"+":delta<0?"−":"")+money(transaction.amount,currency);
+        item.append(info,amount);box.append(item);
+      });
+    })().catch(error=>{console.error("Wallet page startup failed:",error);const note=document.getElementById("walletBalanceNote");if(note)note.textContent="Wallet could not finish loading. Please refresh the page.";});
   </script>
   <script>
     document.getElementById("year").textContent =
