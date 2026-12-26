@@ -15,7 +15,8 @@ body{background:#080817;color:#fff}.admin-shell{max-width:1100px;margin:auto;pad
 .admin-player{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:14px 0;border-top:1px solid #292943}
 .admin-player-info{min-width:0}.admin-player-info strong{display:block;font-size:13px}.admin-player-info span{display:block;color:#aaaac5;font-size:11px;margin-top:4px;overflow-wrap:anywhere}
 .player-status{display:inline-block;margin-top:7px;padding:4px 8px;border-radius:20px;background:#153323;color:#9af0b9;font-size:10px;font-weight:900}.player-status.frozen{background:#3a2026;color:#ffb7c0}
-.player-actions{display:flex;gap:7px;flex-shrink:0}.player-action.freeze{border-color:#8d6835;color:#f4d49a}.player-action.restore{border-color:#278451;color:#9af0b9}
+.player-actions{display:flex;gap:7px;flex-shrink:0}.player-action.delete{border-color:#8a3948;color:#ffb7c0}.player-action.freeze{border-color:#8d6835;color:#f4d49a}.player-action.restore{border-color:#278451;color:#9af0b9}
+.delete-modal[hidden]{display:none}.delete-modal{position:fixed;inset:0;z-index:300;background:#03030bd9;display:grid;place-items:center;padding:16px}.delete-dialog{width:min(100%,480px);background:#111126;border:1px solid #513b70;border-radius:14px;padding:20px;box-shadow:0 20px 70px #000b}.delete-dialog h2{font-size:18px;margin:0 0 8px}.delete-target{padding:12px;border:1px solid #343451;border-radius:9px;background:#0b0b1b;margin:14px 0;font-size:12px}.delete-dialog label{display:block;color:#c8c8dc;font-size:11px;font-weight:700;margin:12px 0 6px}.delete-dialog textarea{width:100%;min-height:90px;resize:vertical;padding:11px;background:#09091a;color:#fff;border:1px solid #393957;border-radius:8px;font:inherit;font-size:12px}.delete-financial{display:flex;gap:9px;align-items:flex-start;padding:12px;border:1px solid #5d3a42;border-radius:9px;background:#24151b;color:#ffd1d6;font-size:11px;line-height:1.5;margin:14px 0}.delete-financial input{margin-top:2px;accent-color:#a78bfa}.delete-note{font-size:10px;color:#aaaac5;line-height:1.5}.delete-modal-actions{display:flex;gap:9px;justify-content:flex-end;margin-top:16px}.delete-modal-actions button{padding:11px 14px;border-radius:8px;font-weight:800;border:1px solid #454560;background:#1b1b32;color:#fff}.delete-modal-actions .danger{background:#8b2639;border-color:#a83d52}.delete-modal-actions button:disabled{opacity:.55}
 .admin-footer{text-align:center;color:#77778f;font-size:10px;padding:30px 0 15px}
 @media(max-width:600px){.admin-shell{padding:14px}.admin-pill{display:none}.admin-player{align-items:flex-start;flex-direction:column}.player-actions{width:100%}.player-actions button{flex:1}}
 </style></head>
@@ -26,12 +27,21 @@ body{background:#080817;color:#fff}.admin-shell{max-width:1100px;margin:auto;pad
 <section class="admin-panel"><h2>SEARCH PLAYER ACCOUNTS</h2><p class="muted">Search by player ID, full name or gaming nickname. Freeze and restoration actions require a reason and are recorded in the administrator activity log.</p>
 <div class="player-search"><input id="playerSearch" type="search" placeholder="Search player ID, name or nickname" aria-label="Search players"><button id="playerSearchButton" type="button">SEARCH</button><button id="playerRefreshButton" type="button">REFRESH</button></div>
 <p id="playerManagementMessage" class="muted" aria-live="polite">Loading player accounts…</p><div id="adminPlayersList"></div></section>
+<section class="delete-modal" id="playerDeleteModal" hidden aria-modal="true" role="dialog" aria-labelledby="deleteModalTitle">
+<div class="delete-dialog"><h2 id="deleteModalTitle">Confirm permanent account deletion</h2><p class="muted">This removes the selected player's login and associated player data. Administrator and staff accounts are protected.</p>
+<div class="delete-target" id="deleteTargetSummary"></div>
+<form id="playerDeleteForm"><label for="deleteReason">Reason for deletion</label><textarea id="deleteReason" minlength="3" maxlength="1000" required placeholder="Explain why this account is being deleted…"></textarea>
+<label class="delete-financial"><input id="deleteFinancialRecords" type="checkbox"><span><strong>Also delete associated in-app financial records</strong><br>Removes this player's app wallet balances, wallet ledger, withdrawals, deposit records and related payment rows. Choose this only for test data or where records are no longer required.</span></label>
+<p class="delete-note">Paystack's external transaction history and webhook reconciliation audit are retained. This action cannot be undone.</p>
+<div class="delete-modal-actions"><button type="button" id="cancelPlayerDelete">CANCEL</button><button type="submit" class="danger" id="confirmPlayerDelete">PERMANENTLY DELETE</button></div></form></div></section>
 <footer class="admin-footer">IGEE ARENA • RESTRICTED ADMINISTRATOR AREA</footer></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="js/supabase.js"></script>
 <script>
 (() => {
 "use strict";
 const supabase=window.igeeSupabase, list=document.getElementById("adminPlayersList"), message=document.getElementById("playerManagementMessage"), search=document.getElementById("playerSearch");
+let canDeletePlayers=false,pendingDelete=null;
+const deleteModal=document.getElementById("playerDeleteModal"),deleteForm=document.getElementById("playerDeleteForm");
 const escapeHtml=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const deny=async()=>{if(supabase)await supabase.auth.signOut();window.location.replace("admin-login.html");};
 const loadPlayers=async()=>{
@@ -42,10 +52,12 @@ if(!Array.isArray(data)||data.length===0){message.textContent="No player account
 message.textContent=data.length+" player account(s) shown. Search to find more.";
 const {data:canFreeze}=await supabase.rpc("has_staff_permission",{p_permission:"players.freeze"});
 const {data:canRestore}=await supabase.rpc("has_staff_permission",{p_permission:"players.restore"});
+const {data:canDelete}=await supabase.rpc("has_admin_role",{p_allowed_roles:["super_admin"]});canDeletePlayers=canDelete===true;
 list.innerHTML=data.map(player=>{
 const frozen=player.account_status==="frozen",name=player.nickname||player.full_name||"Player",date=player.created_at?new Date(player.created_at).toLocaleDateString():"Date unavailable";
 const actionButton=frozen?(canRestore?'<button class="player-action restore" data-action="restore" data-user="'+escapeHtml(player.user_id)+'">RESTORE</button>':""):(canFreeze?'<button class="player-action freeze" data-action="freeze" data-user="'+escapeHtml(player.user_id)+'">FREEZE</button>':"");
-return '<article class="admin-player"><div class="admin-player-info"><strong>'+escapeHtml(name)+' · '+escapeHtml(player.player_id)+'</strong><span>'+escapeHtml(player.full_name)+' · Joined '+escapeHtml(date)+'</span><span class="player-status '+(frozen?"frozen":"")+'">'+(frozen?"FROZEN":"ACTIVE")+'</span>'+(frozen&&player.status_reason?'<span>Reason: '+escapeHtml(player.status_reason)+'</span>':"")+'</div><div class="player-actions">'+actionButton+'</div></article>';
+const deleteButton=canDeletePlayers?'<button class="player-action delete" data-action="delete" data-user="'+escapeHtml(player.user_id)+'" data-name="'+escapeHtml(name)+'" data-player="'+escapeHtml(player.player_id)+'">DELETE ACCOUNT</button>':"";
+return '<article class="admin-player"><div class="admin-player-info"><strong>'+escapeHtml(name)+' · '+escapeHtml(player.player_id)+'</strong><span>'+escapeHtml(player.full_name)+' · Joined '+escapeHtml(date)+'</span><span class="player-status '+(frozen?"frozen":"")+'">'+(frozen?"FROZEN":"ACTIVE")+'</span>'+(frozen&&player.status_reason?'<span>Reason: '+escapeHtml(player.status_reason)+'</span>':"")+'</div><div class="player-actions">'+actionButton+deleteButton+'</div></article>';
 }).join("");
 };
 document.getElementById("playerSearchButton").addEventListener("click",loadPlayers);
@@ -54,6 +66,7 @@ search.addEventListener("keydown",event=>{if(event.key==="Enter")loadPlayers();}
 list.addEventListener("click",async event=>{
 const button=event.target.closest("button[data-action]");if(!button)return;
 const action=button.dataset.action,userId=button.dataset.user;
+if(action==="delete"){pendingDelete={userId,name:button.dataset.name,playerId:button.dataset.player};document.getElementById("deleteTargetSummary").textContent=pendingDelete.name+" · Player ID "+pendingDelete.playerId;document.getElementById("deleteReason").value="";document.getElementById("deleteFinancialRecords").checked=false;deleteModal.hidden=false;document.getElementById("deleteReason").focus();return;}
 const reason=window.prompt(action==="freeze"?"Enter the reason for freezing this player account:":"Enter the reason for restoring this player account:");
 if(reason===null)return;if(reason.trim().length<3){window.alert("Please enter a reason of at least 3 characters.");return;}
 if(!window.confirm(action==="freeze"?"Freeze this player's IGEE ARENA account?":"Restore this player's IGEE ARENA account?"))return;
@@ -62,6 +75,9 @@ const {error}=await supabase.rpc(action==="freeze"?"freeze_player":"restore_play
 if(error){window.alert("Action failed: "+error.message);button.disabled=false;return;}
 window.alert(action==="freeze"?"Player account frozen.":"Player account restored.");await loadPlayers();
 });
+deleteForm.addEventListener("submit",async event=>{event.preventDefault();if(!pendingDelete)return;const reason=document.getElementById("deleteReason").value.trim();if(reason.length<3){window.alert("Enter a deletion reason of at least 3 characters.");return;}const confirmButton=document.getElementById("confirmPlayerDelete");confirmButton.disabled=true;confirmButton.textContent="DELETING…";message.textContent="Deleting "+pendingDelete.name+"…";try{const {data,error}=await supabase.functions.invoke("igee-admin-delete-player",{body:{user_id:pendingDelete.userId,reason,delete_financial_records:document.getElementById("deleteFinancialRecords").checked}});if(error)throw error;if(data?.error)throw new Error(data.error);deleteModal.hidden=true;pendingDelete=null;window.alert("Player account permanently deleted.");await loadPlayers();}catch(error){window.alert("Account deletion failed: "+(error?.message||"Please try again."));message.textContent="Deletion failed. "+(error?.message||"Please try again.");}finally{confirmButton.disabled=false;confirmButton.textContent="PERMANENTLY DELETE";}});
+document.getElementById("cancelPlayerDelete").addEventListener("click",()=>{deleteModal.hidden=true;pendingDelete=null;});
+deleteModal.addEventListener("click",event=>{if(event.target===deleteModal){deleteModal.hidden=true;pendingDelete=null;}});
 const boot=async()=>{
 if(!supabase){window.location.replace("admin-login.html");return;}
 const {data:sessionData,error:sessionError}=await supabase.auth.getSession();
