@@ -261,7 +261,7 @@
     }
     .transaction-info { min-width: 0; }
     .transaction-type { color: #eee8ff; font-size: 13px; font-weight: 800; }
-    .transaction-description { margin-top: 5px; color: #9292ae; font-size: 11px; line-height: 1.5; }
+    .transaction-description { margin-top: 5px; color: #9292ae; font-size: 11px; line-height: 1.5; }\n    .transaction-status{display:inline-flex;align-items:center;gap:5px;margin-top:6px;padding:3px 7px;border-radius:20px;background:#123323;color:#75e6a5;font-size:9px;font-weight:900;letter-spacing:.35px}
     .transaction-date { margin-top: 5px; color: #77778f; font-size: 10px; }
     .transaction-amount { white-space: nowrap; font-size: 13px; font-weight: 900; color: #c5a9ff; }
     .transaction-amount.negative { color: #ff9caa; }
@@ -362,7 +362,7 @@
 
     <div class="notice">
       <strong>LIVE WALLET.</strong>
-      This balance reflects verified IGEE ARENA wallet transactions. Bank deposits are credited after manual verification, and withdrawals are paid manually by the finance team. Match challenges are temporarily paused.
+      Submit each bank transfer only once. Duplicate deposit submissions may result in your account being frozen while the payment is investigated. Funds in a frozen account may be inaccessible until the investigation is resolved.
     </div>
 
     <h2 class="section-title">TRANSACTION HISTORY</h2>
@@ -482,10 +482,10 @@
         const item=document.createElement("article");item.className="transaction-item";
         const info=document.createElement("div");info.className="transaction-info";
         const type=document.createElement("div");type.className="transaction-type";type.textContent=labels[transaction.transaction_type]||"Wallet transaction";
-        const description=document.createElement("div");description.className="transaction-description";description.textContent=transaction.description||"IGEE ARENA wallet activity";
+        const description=document.createElement("div");description.className="transaction-description";description.textContent=transaction.transaction_type==="deposit"?"Funds added to your IGEE ARENA wallet":(transaction.description||"IGEE ARENA wallet activity");\n         const txStatus=document.createElement("div");txStatus.className="transaction-status";txStatus.textContent=transaction.transaction_type==="deposit"?"✓ COMPLETED":"RECORDED";
         const date=document.createElement("div");date.className="transaction-date";
         const parsed=new Date(transaction.created_at);date.textContent=Number.isNaN(parsed.getTime())?"Date unavailable":new Intl.DateTimeFormat("en-NG",{dateStyle:"medium",timeStyle:"short"}).format(parsed);
-        info.append(type,description,date);
+        info.append(type,description,txStatus,date);
         const amount=document.createElement("div");const delta=Number(transaction.available_delta||0)!==0?Number(transaction.available_delta):Number(transaction.reserved_delta||0);
         amount.className="transaction-amount"+(delta<0?" negative":"");
         amount.textContent=(delta>0?"+":delta<0?"−":"")+money(transaction.amount,currency);
