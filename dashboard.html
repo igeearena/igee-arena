@@ -543,7 +543,7 @@
     </a>
     <div class="arena-top-actions">
       <a class="arena-search" href="challenges.html" aria-label="Search challenges">⌕</a>
-      <a class="arena-wallet" href="wallet.html"><span class="wallet-symbol">▣</span><strong id="walletHeaderBalance">₦0.00</strong><span class="wallet-plus">+</span></a>
+      <a class="arena-wallet" href="wallet.html"><span class="wallet-symbol">▣</span><span id="walletCountryFlag" class="wallet-country-flag" aria-label="Account country">🇳🇬</span><strong id="walletHeaderBalance">₦0.00</strong><span class="wallet-plus">+</span></a>
     </div>
     <div class="notification-wrap arena-notifications">
       <button class="notification-button" id="notificationsButton" type="button" aria-label="Notifications" aria-expanded="false" aria-controls="notificationPanel">♧<span class="notification-count" id="notificationCount" hidden>0</span></button>
@@ -642,7 +642,7 @@
         const { data: profile, error: profileError } =
           await client
             .from("profiles")
-            .select("full_name, nickname, player_id, avatar_path")
+            .select("full_name, nickname, player_id, avatar_path, country_code, country_name")
             .eq("id", user.id)
             .maybeSingle();
 
@@ -650,6 +650,26 @@
 
         if (!profile) {
           throw new Error("Your player profile could not be found.");
+        }
+
+        const countryCode = String(profile.country_code || "").toUpperCase();
+        const countryFlags = { NG:"🇳🇬", GH:"🇬🇭", KE:"🇰🇪", ZA:"🇿🇦" };
+        const countryCurrencies = { NG:"NGN", GH:"GHS", KE:"KES", ZA:"ZAR" };
+        document.getElementById("walletCountryFlag").textContent = countryFlags[countryCode] || "🌍";
+        const { data: walletAccount, error: walletAccountError } = await client
+          .from("real_wallet_accounts")
+          .select("available_balance, currency")
+          .eq("user_id", user.id)
+          .maybeSingle();
+        const walletBalanceEl = document.getElementById("walletHeaderBalance");
+        if (walletAccountError) {
+          console.error("Dashboard wallet balance query failed:", walletAccountError);
+          walletBalanceEl.textContent = "Balance unavailable";
+        } else {
+          const currency = walletAccount?.currency || countryCurrencies[countryCode] || "NGN";
+          const currencySymbols = { NGN:"₦", GHS:"GH₵", KES:"KSh", ZAR:"R" };
+          const amount = Number(walletAccount?.available_balance || 0);
+          walletBalanceEl.textContent = (currencySymbols[currency] || currency + " ") + amount.toLocaleString("en", {minimumFractionDigits:2, maximumFractionDigits:2});
         }
 
         const fullName =
