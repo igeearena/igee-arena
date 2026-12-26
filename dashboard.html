@@ -652,10 +652,11 @@
           throw new Error("Your player profile could not be found.");
         }
 
-        const countryCode = String(profile.country_code || "").toUpperCase();
+        const countryNames = { NIGERIA:"NG", GHANA:"GH", KENYA:"KE", "SOUTH AFRICA":"ZA", ZA:"ZA" };
+        const countryCode = String(profile.country_code || countryNames[String(profile.country_name || "").trim().toUpperCase()] || user.user_metadata?.country_code || "NG").toUpperCase();
         const countryFlags = { NG:"🇳🇬", GH:"🇬🇭", KE:"🇰🇪", ZA:"🇿🇦" };
         const countryCurrencies = { NG:"NGN", GH:"GHS", KE:"KES", ZA:"ZAR" };
-        document.getElementById("walletCountryFlag").textContent = countryFlags[countryCode] || "🌍";
+        document.getElementById("walletCountryFlag").textContent = countryFlags[countryCode] || "🇳🇬";
         const { data: walletAccount, error: walletAccountError } = await client
           .from("real_wallet_accounts")
           .select("available_balance, currency")
