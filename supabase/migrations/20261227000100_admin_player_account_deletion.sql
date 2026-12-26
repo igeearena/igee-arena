@@ -38,11 +38,11 @@ begin
  end if;
  if p_delete_financial_records then
   delete from public.wallet_ledger where wallet_id=any(v_wallet_ids);
+  delete from public.manual_deposit_requests where user_id=p_target_id or reviewed_by=p_target_id;
   delete from public.real_wallet_ledger where wallet_id=any(v_real_wallet_ids);
   delete from public.real_wallet_withdrawals where user_id=p_target_id;
   delete from public.paystack_deposits where user_id=p_target_id;
   delete from public.paystack_dedicated_accounts where user_id=p_target_id;
-  delete from public.manual_deposit_requests where user_id=p_target_id or reviewed_by=p_target_id;
   delete from public.vip_membership_payment_requests where user_id=p_target_id or reviewed_by=p_target_id;
   update public.platform_treasury_accounts a set balance=a.balance-x.total_delta,updated_at=now() from (select treasury_account_id,sum(balance_delta) total_delta from public.platform_treasury_ledger where arena_match_id=any(v_match_ids) or team_match_id=any(v_team_match_ids) group by treasury_account_id) x where a.id=x.treasury_account_id;
   delete from public.platform_treasury_ledger where arena_match_id=any(v_match_ids) or team_match_id=any(v_team_match_ids);
@@ -94,17 +94,17 @@ begin
 
  if p_delete_financial_records then
   delete from public.wallet_ledger where wallet_id=any(v_wallet_ids);
+  delete from public.manual_deposit_requests where user_id=p_target_id or reviewed_by=p_target_id;
   delete from public.real_wallet_ledger where wallet_id=any(v_real_wallet_ids);
   delete from public.real_wallet_withdrawals where user_id=p_target_id;
   delete from public.paystack_deposits where user_id=p_target_id;
   delete from public.paystack_dedicated_accounts where user_id=p_target_id;
-  delete from public.manual_deposit_requests where user_id=p_target_id or reviewed_by=p_target_id;
   delete from public.vip_membership_payment_requests where user_id=p_target_id or reviewed_by=p_target_id;
   delete from public.wallet_accounts where user_id=p_target_id;
   delete from public.real_wallet_accounts where user_id=p_target_id;
  end if;
 
- perform public.log_admin_activity('PLAYER_ACCOUNT_DELETED','player',p_target_id::text,jsonb_build_object('player_id',v_player_id,'reason',btrim(p_reason),'financial_records_deleted',p_delete_financial_records,'paystack_webhook_audit_retained',true));
+ insert into public.admin_activity_logs(admin_user_id,action,target_type,target_id,details) values(p_actor_id,'PLAYER_ACCOUNT_DELETED','player',p_target_id::text,jsonb_build_object('player_id',v_player_id,'reason',btrim(p_reason),'financial_records_deleted',p_delete_financial_records,'paystack_webhook_audit_retained',true));
  return jsonb_build_object('success',true,'player_id',v_player_id,'financial_records_deleted',p_delete_financial_records,'paystack_webhook_audit_retained',true);
 end; $function$
 
