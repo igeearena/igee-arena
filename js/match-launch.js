@@ -18,6 +18,7 @@
   let pollTimer = null;
   let tickTimer = null;
   let launchTriggered = false;
+  let sideMappingReady = false;
 
   function say(message, error) {
     statusEl.textContent = message;
@@ -71,13 +72,15 @@
     const countdownStarted = Boolean(row.start_countdown_at);
     select.value = mine || "dream league soccer";
     saveBtn.disabled = busy || countdownStarted || !row.player_one_ready || !row.player_two_ready || row.funding_status !== "reserved";
-    startBtn.disabled = busy || !bothSelectedSame || countdownStarted;
+    startBtn.disabled = busy || !bothSelectedSame || !sideMappingReady || countdownStarted;
     startBtn.textContent = countdownStarted ? "MATCH COUNTDOWN STARTED" : "START MATCH";
 
     if (countdownStarted) {
       say("Both players selected " + row.player_one_selected_app + ". The shared countdown is active.", false);
+    } else if (bothSelectedSame && !sideMappingReady) {
+      say("Both players selected " + mine + ". Each player must save opposite DLS team sides in AI Spectator before the match can start.", false);
     } else if (bothSelectedSame) {
-      say("Both players selected " + mine + ". Either player can press START MATCH.", false);
+      say("Both players selected " + mine + " and player-side mapping is confirmed. Either player can press START MATCH.", false);
     } else if (mine && theirs && mine !== theirs) {
       say("Your selection: " + mine + ". Opponent selection: " + theirs + ". Select the same game to continue.", true);
     } else if (mine) {
@@ -103,6 +106,12 @@
     if (!result.data) throw new Error("Match details could not be found.");
     row = result.data;
     if (![row.player_one_id, row.player_two_id].includes(userId)) throw new Error("You are not a participant in this match.");
+    const sideResult = await client.rpc("get_spectator_player_sides", { p_match_id: matchId });
+    if (sideResult.error) throw sideResult.error;
+    const sideRows = sideResult.data || [];
+    sideMappingReady = sideRows.length === 2 &&
+      sideRows.every(item => item.chosen_side === "LEFT" || item.chosen_side === "RIGHT") &&
+      sideRows[0].chosen_side !== sideRows[1].chosen_side;
     if (row.match_status !== "scheduled" && !row.start_countdown_at) throw new Error("This match is no longer waiting to start.");
     render();
   }
