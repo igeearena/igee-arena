@@ -17,6 +17,7 @@
   let busy = false;
   let pollTimer = null;
   let tickTimer = null;
+  let launchTriggered = false;
 
   function say(message, error) {
     statusEl.textContent = message;
@@ -44,8 +45,17 @@
     if (remaining > 0) {
       hintEl.textContent = "Both devices start together. Get ready to open " + (row.player_one_selected_app || "the selected game") + ".";
     } else {
-      hintEl.textContent = "START NOW — open the selected game on this device.";
-      say("Countdown complete. Open " + (row.player_one_selected_app || "the selected game") + ". Then start device capture and approve Android screen recording.", false);
+      hintEl.textContent = "START NOW — launching the selected game.";
+      if (!launchTriggered) {
+        launchTriggered = true;
+        const game = row.player_one_selected_app || "dream league soccer";
+        if (window.igeeNative && typeof window.igeeNative.postMessage === "function") {
+          window.igeeNative.postMessage(JSON.stringify({ type: "launchGame", game: game }));
+          say("Countdown complete. IGEE ARENA is asking Android to open " + game + ".", false);
+        } else {
+          say("Countdown complete. Open " + game + " manually on this device. Automatic launch works inside the updated IGEE ARENA Android app.", false);
+        }
+      }
       const nativeButton = document.getElementById("startNativeSpectatorBtn");
       if (nativeButton && !nativeButton.classList.contains("hidden")) {
         nativeButton.scrollIntoView({ behavior: "smooth", block: "center" });
