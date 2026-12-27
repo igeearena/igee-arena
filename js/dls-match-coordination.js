@@ -3,7 +3,7 @@
 (function () {
   const client = window.igeeSupabase;
   const params = new URLSearchParams(window.location.search);
-  const matchId = params.get("match_id") || params.get("id");
+  let matchId = params.get("match_id") || params.get("id");
   const codeEl = document.getElementById("dlsRoomCode");
   const codeWrap = document.getElementById("dlsRoomCodeWrap");
   const copyBtn = document.getElementById("copyDlsRoomCode");
@@ -12,6 +12,17 @@
   const statusEl = document.getElementById("dlsCoordinationStatus");
   const readinessEl = document.getElementById("dlsReadiness");
   const detailsEl = document.getElementById("dlsMatchDetails");
+  const prep = {
+    status: document.getElementById("prepStatus"), id: document.getElementById("prepMatchId"),
+    you: document.getElementById("prepYourName"), youId: document.getElementById("prepYourPlayerId"),
+    opponent: document.getElementById("prepOpponentName"), opponentId: document.getElementById("prepOpponentPlayerId"),
+    game: document.getElementById("prepGame"), mode: document.getElementById("prepGameMode"),
+    state: document.getElementById("prepMatchState"), stake: document.getElementById("prepStake"),
+    activeEmpty: document.getElementById("activeMatchEmpty"), activeSummary: document.getElementById("activeMatchSummary"),
+    activeStatus: document.getElementById("activeMatchStatus"), activeId: document.getElementById("activeMatchId"),
+    activeText: document.getElementById("activeMatchSummaryText"), activeTitle: document.getElementById("activeMatchTitle"),
+    activeHint: document.getElementById("activeMatchHint")
+  };
   const consentPanel = document.getElementById("spectatorConsent");
   if (!client || !readyBtn || !statusEl) return;
 
@@ -38,7 +49,19 @@
     const myReady = isPlayerOne ? match.player_one_ready : match.player_two_ready;
     const opponentReady = isPlayerOne ? match.player_two_ready : match.player_one_ready;
     const allReady = Boolean(match.player_one_ready && match.player_two_ready);
-    const fundingReady = match.funding_status === "reserved";
+    const funded = match.funding_status === "reserved";
+    if (prep.status) prep.status.textContent = match.match_status === "in_progress" ? "IN PROGRESS" : "SCHEDULED";
+    if (prep.id) prep.id.textContent = "Match ID: " + match.id;
+    if (prep.game) prep.game.textContent = match.game_name || "DLS";
+    if (prep.mode) prep.mode.textContent = "Dream League Live · Friend Match";
+    if (prep.state) prep.state.textContent = String(match.match_status || "waiting").replace(/_/g, " ").toUpperCase();
+    if (prep.stake) prep.stake.textContent = (match.currency || "NGN") + " " + Number(match.stake_amount || 0).toLocaleString();
+    if (prep.activeEmpty) prep.activeEmpty.classList.add("hidden");
+    if (prep.activeSummary) prep.activeSummary.classList.remove("hidden");
+    if (prep.activeStatus) prep.activeStatus.textContent = match.match_status === "in_progress" ? "MATCH IN PROGRESS" : (funded ? "FUNDED MATCH READY" : "MATCH CREATED");
+    if (prep.activeId) prep.activeId.textContent = "Match ID: " + match.id;
+    if (prep.activeText) prep.activeText.textContent = (match.game_name || "DLS") + " · " + (match.currency || "NGN") + " " + Number(match.stake_amount || 0).toLocaleString() + " · " + (allReady ? "Both players READY" : (myReady ? "You are READY; waiting for opponent" : "Waiting for both players to confirm READY"));
+    const fundingReady = funded;
     window.dispatchEvent(new CustomEvent("igee-dls-readiness", {
       detail: { allReady: allReady }
     }));
@@ -92,13 +115,6 @@
 
   async function load() {
     if (busy) return;
-    if (!matchId) {
-      message("No match ID was supplied. Open this room from your IGEE ARENA match.", true);
-      readyBtn.disabled = true;
-      if (notifyBtn) notifyBtn.disabled = true;
-      return;
-    }
-
     const { data: authData, error: authError } = await client.auth.getUser();
     if (authError) throw authError;
     if (!authData.user) {
@@ -108,14 +124,35 @@
     }
     currentUserId = authData.user.id;
 
-    const { data, error } = await client
-      .from("arena_matches")
-      .select("id,player_one_id,player_two_id,game_name,stake_amount,currency,funding_status,match_status,dls_room_code,dls_room_code_expires_at,player_one_ready,player_two_ready")
-      .eq("id", matchId)
-      .maybeSingle();
-
-    if (error) throw error;
-    if (!data) throw new Error("This match could not be found or you are not a participant.");
+    let data = null;
+    if (matchId) {
+      const result = await client.from("arena_matches").select("id,player_one_id,player_two_id,game_name,stake_amount,currency,funding_status,match_status,dls_room_code,dls_room_code_expires_at,player_one_ready,player_two_ready,scheduled_at,started_at,created_at").eq("id", matchId).maybeSingle();
+      if (result.error) throw result.error;
+      data = result.data;
+    } else {
+      const result = await client.from("arena_matches").select("id,player_one_id,player_two_id,game_name,stake_amount,currency,funding_status,match_status,dls_room_code,dls_room_code_expires_at,player_one_ready,player_two_ready,scheduled_at,started_at,created_at")
+        .or("player_one_id.eq." + currentUserId + ",player_two_id.eq." + currentUserId)
+        .in("match_status", ["scheduled", "in_progress"])
+        .order("created_at", { ascending: false }).limit(30);
+      if (result.error) throw result.error;
+      data = (result.data || []).find(row => isDls(row.game_name)) || null;
+      if (data) {
+        matchId = data.id;
+        const url = new URL(window.location.href);
+        url.searchParams.set("match_id", matchId);
+        window.history.replaceState({}, "", url.toString());
+      }
+    }
+    if (!data) {
+      if (prep.activeTitle) prep.activeTitle.textContent = "No active DLS match found";
+      if (prep.activeHint) prep.activeHint.textContent = "Create or join a DLS challenge first, then reopen this room.";
+      if (prep.status) prep.status.textContent = "NO MATCH";
+      if (prep.id) prep.id.textContent = "Match ID: Not assigned";
+      message("No scheduled or in-progress DLS match was found for your account. Create or join a challenge first.", true);
+      readyBtn.disabled = true;
+      if (notifyBtn) notifyBtn.disabled = true;
+      return;
+    }
     if (![data.player_one_id, data.player_two_id].includes(currentUserId)) {
       throw new Error("You are not a participant in this match.");
     }
@@ -124,6 +161,15 @@
     }
 
     currentMatch = data;
+    window.dispatchEvent(new CustomEvent("igee-match-loaded", { detail: { matchId: data.id } }));
+    const playerResult = await client.from("profiles").select("id,nickname,player_id").in("id", [data.player_one_id, data.player_two_id]);
+    const playerRows = playerResult.error ? [] : (playerResult.data || []);
+    const me = playerRows.find(player => player.id === currentUserId);
+    const opponent = playerRows.find(player => player.id !== currentUserId);
+    if (prep.you) prep.you.textContent = me?.nickname || "You";
+    if (prep.youId) prep.youId.textContent = "Your Player ID: " + (me?.player_id || "—");
+    if (prep.opponent) prep.opponent.textContent = opponent?.nickname || "Opponent";
+    if (prep.opponentId) prep.opponentId.textContent = "Opponent Player ID: " + (opponent?.player_id || "—");
     render();
     if (data.funding_status !== "reserved") return;
 
