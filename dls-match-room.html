@@ -647,6 +647,32 @@
       </p>
     </section>
 
+    <h2 class="section-title">CHOOSE GAME & START MATCH</h2>
+    <section class="panel" id="matchLaunchPanel">
+      <span class="match-status">SYNCHRONIZED MATCH START</span>
+      <p style="color:#aaaac5;font-size:12px;line-height:1.7;">Both players must choose the same game. When both selections match, either player can start the shared five-second countdown.</p>
+      <div class="field">
+        <label for="spectatorGameSelect">Choose the game/app the AI should watch</label>
+        <select id="spectatorGameSelect">
+          <option value="dream league soccer">Dream League Soccer (DLS)</option>
+          <option value="efootball">eFootball</option>
+          <option value="call of duty">Call of Duty</option>
+          <option value="blood strike">Blood Strike</option>
+          <option value="pubg">PUBG Mobile</option>
+          <option value="free fire">Free Fire</option>
+        </select>
+      </div>
+      <button class="secondary-btn" id="saveSpectatorGame" type="button" disabled>SAVE MY GAME SELECTION</button>
+      <div class="status-box" id="matchLaunchStatus" role="status" aria-live="polite">Waiting for match details…</div>
+      <div class="timer" style="margin-top:14px;">
+        <span>SHARED START COUNTDOWN</span>
+        <strong id="sharedStartCountdown">--</strong>
+        <p id="sharedStartHint" style="color:#aaaac5;font-size:11px;">Both players must select the same game first.</p>
+      </div>
+      <button class="primary-btn" id="startMatchButton" type="button" disabled>START MATCH</button>
+      <p style="color:#9292ae;font-size:11px;line-height:1.6;margin-bottom:0;">At zero, open the selected game. On Android, each player must tap START DEVICE AI SPECTATOR and approve screen capture. The countdown coordinates both devices; it does not bypass Android's permission prompt.</p>
+    </section>
+
     <h2 class="section-title">AI SPECTATOR</h2>
 
     <section class="panel">
@@ -734,6 +760,7 @@
   <script src="js/supabase.js"></script><script src="js/player-access.js"></script>
   <script src="js/spectator-consent.js"></script>
   <script src="js/dls-match-coordination.js"></script>
+  <script src="js/match-launch.js"></script>
   <script src="js/match-room-countdown.js"></script>
   <script>
     document.getElementById("year").textContent =
