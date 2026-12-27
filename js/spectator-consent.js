@@ -7,7 +7,7 @@
 
   const type = root.dataset.matchType === "team" ? "team" : "1v1";
   const params = new URLSearchParams(window.location.search);
-  const targetId = type === "team"
+  let targetId = type === "team"
     ? (params.get("team_challenge_id") || params.get("challenge_id"))
     : (params.get("match_id") || params.get("id"));
 
@@ -96,6 +96,14 @@
       : (!matchReady ? "WAITING FOR BOTH PLAYERS TO BE READY" : "ALLOW IGEE AI SPECTATOR");
   }
 
+  window.addEventListener("igee-match-loaded", event => {
+    const resolved = event.detail && event.detail.matchId;
+    if (resolved && type === "1v1" && resolved !== targetId) {
+      targetId = resolved;
+      load().catch(error => status(error.message || "Could not load spectator participants.", true));
+    }
+  });
+
   window.addEventListener("igee-dls-readiness", event => {
     matchReady = Boolean(event.detail && event.detail.allReady);
     if (lastParticipantRows.length) renderParticipants(lastParticipantRows);
@@ -167,11 +175,12 @@
   if (nativeStartBtn) {
     nativeStartBtn.addEventListener("click", () => {
       if (type !== "1v1" || platform !== "android" || !window.igeeNative || !targetId) {
-        status("Open this match room in the official IGEE ARENA Android app to start device capture.", true);
+        status("Open this same match inside the official IGEE ARENA Android app. Both players must start capture on their own devices.", true);
         return;
       }
       nativeStartBtn.disabled = true;
       nativeStartBtn.textContent = "CONNECTING TO DEVICE…";
+      status("Requesting Android screen-capture permission for your device…", false);
       window.igeeNative.postMessage(JSON.stringify({ type: "startSpectator", matchId: targetId }));
     });
   }
