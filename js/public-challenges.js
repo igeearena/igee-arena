@@ -42,12 +42,22 @@
      const alreadyJoined=r.player_one_id===userId||r.player_two_id===userId;
      if(alreadyJoined){
        actions.append(make("span","muted","You joined — waiting for another player"));
-       const leave=make("button","btn secondary","LEAVE CHALLENGE");leave.type="button";
+       const isCreator = r.creator_id === userId;
+       const leave=make("button","btn secondary",isCreator?"CLOSE CHALLENGE":"LEAVE CHALLENGE");leave.type="button";
        leave.addEventListener("click",async()=>{
-         if(!confirm("Leave this open challenge? Your reserved stake will be returned to your available wallet balance."))return;
-         leave.disabled=true;
-         try{const {error}=await client.rpc("leave_public_challenge",{p_challenge_id:r.challenge_id});if(error)throw error;alert("You left the challenge and your stake reservation was released.");await load()}
-         catch(e){alert(e.message||"Could not leave challenge.");leave.disabled=false}
+         const promptText = isCreator
+           ? "Close this challenge? If nobody has joined, your reserved stake will be returned to your available wallet balance."
+           : "Leave this open challenge? Your reserved stake will be returned to your available wallet balance.";
+         if(!confirm(promptText))return;
+         leave.disabled=true;leave.textContent=isCreator?"CLOSING…":"LEAVING…";
+         try{
+           const rpcName = isCreator ? "cancel_public_challenge" : "leave_public_challenge";
+           const {data,error}=await client.rpc(rpcName,{p_challenge_id:r.challenge_id});
+           if(error)throw error;
+           if(data===false)throw new Error("The challenge could not be closed. Refresh and check its status.");
+           alert(isCreator?"Challenge closed. Your reserved stake has been returned to your available wallet balance.":"You left the challenge and your stake reservation was released.");
+           await load();
+         }catch(e){alert(e.message||"Could not close challenge.");leave.disabled=false;leave.textContent=isCreator?"CLOSE CHALLENGE":"LEAVE CHALLENGE"}
        });
        actions.append(leave);
      }else{
