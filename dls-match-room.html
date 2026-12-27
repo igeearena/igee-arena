@@ -447,6 +447,12 @@
     .spectator-player { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:13px; background:#080817; border:1px solid #39305f; border-radius:9px; }
     .spectator-player strong { font-size:13px; }
     .spectator-player span { color:#9292ae; font-size:10px; }
+    .spectator-capture-state { display:inline-flex; align-items:center; gap:8px; min-width:112px; padding:6px 8px; border:1px solid #3b2430; border-radius:999px; background:#160d13; pointer-events:none; user-select:none; }
+    .spectator-red-beam { display:inline-block; width:8px; height:8px; flex:0 0 8px; border-radius:50%; background:#5a2730; box-shadow:0 0 0 1px #8b303d; }
+    .spectator-red-beam.is-live { background:#ff263b; box-shadow:0 0 5px 2px #ff263b, 0 0 13px 4px #d3132b; animation:igee-red-beam-pulse 1s ease-in-out infinite; }
+    .spectator-capture-label { color:#ff9aa5!important; font-size:9px!important; font-weight:900; letter-spacing:.55px; }
+    @keyframes igee-red-beam-pulse { 0%,100% { opacity:.45; box-shadow:0 0 2px 1px #ff263b; } 50% { opacity:1; box-shadow:0 0 7px 3px #ff263b,0 0 16px 5px #d3132b; } }
+    @media (prefers-reduced-motion: reduce) { .spectator-red-beam.is-live { animation:none; opacity:1; } }
     .spectator-pill { padding:6px 9px; border-radius:20px; font-size:9px; letter-spacing:.4px; }
     .spectator-pill.enabled { background:#123625; color:#b9f5d3; border:1px solid #287a50; }
     .spectator-pill.pending { background:#392c17; color:#ffe4a6; border:1px solid #80632b; }
