@@ -19,6 +19,7 @@
   let tickTimer = null;
   let launchTriggered = false;
   let sideMappingReady = false;
+  let bothDevicesCapturing = false;
 
   function say(message, error) {
     statusEl.textContent = message;
@@ -72,13 +73,15 @@
     const countdownStarted = Boolean(row.start_countdown_at);
     select.value = mine || "dream league soccer";
     saveBtn.disabled = busy || countdownStarted || !row.player_one_ready || !row.player_two_ready || row.funding_status !== "reserved";
-    startBtn.disabled = busy || !bothSelectedSame || !sideMappingReady || countdownStarted;
+    startBtn.disabled = busy || !bothSelectedSame || !sideMappingReady || !bothDevicesCapturing || countdownStarted;
     startBtn.textContent = countdownStarted ? "MATCH COUNTDOWN STARTED" : "START MATCH";
 
     if (countdownStarted) {
       say("Both players selected " + row.player_one_selected_app + ". The shared countdown is active.", false);
     } else if (bothSelectedSame && !sideMappingReady) {
-      say("Both players selected " + mine + ". Each player must save opposite DLS team sides in AI Spectator before the match can start.", false);
+      say("IGEE ARENA is still confirming the two automatic player-side assignments.", false);
+    } else if (bothSelectedSame && !bothDevicesCapturing) {
+      say("Both players must start device screen capture and show LIVE RECORDING before the countdown can begin.", false);
     } else if (bothSelectedSame) {
       say("Both players selected " + mine + " and player-side mapping is confirmed. Either player can press START MATCH.", false);
     } else if (mine && theirs && mine !== theirs) {
@@ -112,6 +115,13 @@
     sideMappingReady = sideRows.length === 2 &&
       sideRows.every(item => item.chosen_side === "LEFT" || item.chosen_side === "RIGHT") &&
       sideRows[0].chosen_side !== sideRows[1].chosen_side;
+    const captureResult = await client.rpc("get_spectator_capture_status", {
+      p_match_type: "1v1",
+      p_match_id: matchId
+    });
+    if (captureResult.error) throw captureResult.error;
+    const captureRows = captureResult.data || [];
+    bothDevicesCapturing = captureRows.length === 2 && captureRows.every(item => item.capture_active === true);
     if (row.match_status !== "scheduled" && !row.start_countdown_at) throw new Error("This match is no longer waiting to start.");
     render();
   }
