@@ -2,6 +2,8 @@ package com.igeearena.app
 
 import android.content.Intent
 import android.graphics.BitmapFactory
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.media.projection.MediaProjectionManager
 import android.net.Uri
 import android.os.Bundle
@@ -118,19 +120,22 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(16, 12, 16, 8)
+            setPadding(14, 12, 14, 10)
+            setBackgroundColor(Color.rgb(8, 8, 23))
         }
         val heading = TextView(this).apply {
             text = "IGEE ARENA — AI SPECTATOR"
-            textSize = 19f
-            setTextColor(0xFF17122B.toInt())
+            textSize = 18f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(Color.WHITE)
+            setPadding(2, 8, 2, 14)
         }
         status = TextView(this).apply {
             text = "Sign in, open a 1v1 match room and enable AI Spectator. Capture starts only after everyone has consented."
-            textSize = 14f
-            setPadding(10, 12, 10, 12)
-            setTextColor(0xFF17122B.toInt())
-            setBackgroundColor(0xFFEDE7F6.toInt())
+            textSize = 13f
+            setPadding(14, 14, 14, 14)
+            setTextColor(0xFFE7E5F4.toInt())
+            background = GradientDrawable().apply { cornerRadius = 16f; setColor(0xFF17162D.toInt()); setStroke(1, 0xFF39345F.toInt()) }
         }
         val findMatch = Button(this).apply {
             text = "FIND MY MATCH & START AI SPECTATOR"
@@ -168,6 +173,16 @@ class MainActivity : ComponentActivity() {
             text = "PLAY LAST LOCAL RECORDING"
             setOnClickListener { playLastRecording() }
         }
+        listOf(findMatch, testCapture, testOcr, stop, play).forEachIndexed { index, button ->
+            button.textSize = 13f
+            button.setTypeface(null, android.graphics.Typeface.BOLD)
+            button.setTextColor(Color.WHITE)
+            button.isAllCaps = true
+            button.minHeight = 54
+            button.setPadding(12, 12, 12, 12)
+            button.background = GradientDrawable().apply { cornerRadius = 15f; setColor(if (index == 0) 0xFF6545C5.toInt() else 0xFF202039.toInt()); setStroke(1, if (index == 0) 0xFF9478F2.toInt() else 0xFF393653.toInt()) }
+        }
+
         preview = VideoView(this).apply {
             visibility = android.view.View.GONE
             setMediaController(android.widget.MediaController(this@MainActivity))
@@ -201,7 +216,8 @@ class MainActivity : ComponentActivity() {
                     when (payload.optString("type")) {
                         "startSpectator" -> {
                             val matchId = payload.optString("matchId")
-                            runOnUiThread { beginSecureCapture(matchId) }
+                            val accessToken = payload.optString("accessToken")
+                            runOnUiThread { beginSecureCapture(matchId, accessToken) }
                         }
                         "launchGame" -> {
                             val game = payload.optString("game")
@@ -253,18 +269,26 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun beginSecureCapture(matchId: String) {
+    private fun beginSecureCapture(matchId: String, bridgeAccessToken: String) {
         if (!matchId.matches(Regex("(?i)^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"))) {
             status.text = "Invalid match ID. Open a real 1v1 match from IGEE ARENA."
             return
         }
-        status.text = "Checking your signed-in account and requesting a secure match session…"
+        // Use the authenticated session from the trusted IGEE ARENA page.
+        // Passing it over the origin-restricted WebMessage bridge avoids a WebView
+        // storage timing race between the web client and native capture service.
+        if (bridgeAccessToken.isNotBlank()) {
+            status.text = "Signed-in player confirmed. Creating your secure spectator session…"
+            requestSecureSession(matchId, bridgeAccessToken)
+            return
+        }
+        status.text = "Checking the IGEE ARENA sign-in session…"
         web.evaluateJavascript(
             "(async()=>{const c=window.igeeSupabase;if(!c)return '';const r=await c.auth.getSession();return r.data?.session?.access_token||'';})()"
         ) { encoded ->
-            val token = try { JSONTokener(encoded ?: "\"\"").nextValue() as? String } catch (_: Exception) { null }
+            val token = try { JSONTokener(encoded ?: "\"\\\"\\\"").nextValue() as? String } catch (_: Exception) { null }
             if (token.isNullOrBlank()) {
-                status.text = "Please sign in on the IGEE ARENA page inside this app first."
+                status.text = "Your IGEE ARENA sign-in session was not available to the capture service. Refresh the match room inside this app and try again."
                 return@evaluateJavascript
             }
             requestSecureSession(matchId, token)
