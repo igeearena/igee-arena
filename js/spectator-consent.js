@@ -207,7 +207,7 @@
   refreshBtn.addEventListener("click", () => load().catch(error => status(error.message, true)));
 
   if (nativeStartBtn) {
-    nativeStartBtn.addEventListener("click", () => {
+    nativeStartBtn.addEventListener("click", async () => {
       if (type !== "1v1" || platform !== "android" || !window.igeeNative || !targetId) {
         status("Open this same match inside the official IGEE ARENA Android app. Both players must start capture on their own devices.", true);
         return;
