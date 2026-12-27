@@ -104,7 +104,7 @@ class MainActivity : ComponentActivity() {
                 putExtra(SpectatorCaptureService.EXTRA_ACCESS_TOKEN, pendingAccessToken)
             }
             ContextCompat.startForegroundService(this, service)
-            status.text = "Capture is active and linked to this match session. Upload and AI analysis are not connected yet."
+            status.text = "AI Spectator is live on this device. Recording and OCR are running; the red LIVE RECORDING beam appears in the match room while heartbeats are received."
         } else {
             status.text = "Screen capture was not approved. No recording was started."
         }
@@ -247,7 +247,7 @@ class MainActivity : ComponentActivity() {
         try {
             launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             startActivity(launchIntent)
-            status.text = "Opening Dream League Soccer. After the game loads, return to IGEE ARENA to start AI Spectator."
+            status.text = "Opening Dream League Soccer. AI Spectator capture remains active in the background while the game runs."
         } catch (error: Exception) {
             status.text = "Could not open Dream League Soccer: ${error.message ?: "launch error"}"
         }
