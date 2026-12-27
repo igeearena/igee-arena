@@ -214,8 +214,22 @@
       }
       nativeStartBtn.disabled = true;
       nativeStartBtn.textContent = "CONNECTING TO DEVICE…";
-      status("Requesting Android screen-capture permission for your device…", false);
-      window.igeeNative.postMessage(JSON.stringify({ type: "startSpectator", matchId: targetId }));
+      status("Confirming your signed-in account with the Android capture service…", false);
+      try {
+        const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+        if (sessionError) throw sessionError;
+        const accessToken = sessionData?.session?.access_token;
+        if (!accessToken) throw new Error("Your sign-in session is missing. Sign in again inside this app, then refresh the match room.");
+        window.igeeNative.postMessage(JSON.stringify({
+          type: "startSpectator",
+          matchId: targetId,
+          accessToken
+        }));
+      } catch (error) {
+        nativeStartBtn.disabled = false;
+        nativeStartBtn.textContent = "START DEVICE AI SPECTATOR";
+        status(error.message || "Could not connect your signed-in account to the Android capture service.", true);
+      }
     });
   }
   load().catch(error => status(error.message || "Could not load match participants.", true));
