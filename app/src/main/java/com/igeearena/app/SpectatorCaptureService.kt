@@ -370,8 +370,11 @@ class SpectatorCaptureService : Service() {
         val file = outputFile
         val session = activeSessionId
         val token = accessToken
-        if (file != null && session != null && token != null && file.exists() && file.length() > 0L) {
-            Thread { uploadRecording(file, session, token) }.start()
+        if (session != null && token != null) {
+            Thread {
+                sendIngestEvent(session, token, JSONObject().put("event_type", "capture_stopped"))
+                if (file != null && file.exists() && file.length() > 0L) uploadRecording(file, session, token)
+            }.start()
         }
         activeSessionId = null
         activeMatchId = null
