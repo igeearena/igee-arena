@@ -286,7 +286,7 @@ class MainActivity : ComponentActivity() {
         web.evaluateJavascript(
             "(async()=>{const c=window.igeeSupabase;if(!c)return '';const r=await c.auth.getSession();return r.data?.session?.access_token||'';})()"
         ) { encoded ->
-            val token = try { JSONTokener(encoded ?: "\"\\\"\\\"").nextValue() as? String } catch (_: Exception) { null }
+            val token = try { JSONTokener(encoded ?: "\\\"\\\"").nextValue() as? String } catch (_: Exception) { null }
             if (token.isNullOrBlank()) {
                 status.text = "Your IGEE ARENA sign-in session was not available to the capture service. Refresh the match room inside this app and try again."
                 return@evaluateJavascript
