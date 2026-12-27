@@ -198,9 +198,15 @@ class MainActivity : ComponentActivity() {
                 if (!isMainFrame || sourceOrigin.scheme != "https" || sourceOrigin.host != "igeearena.github.io") return@addWebMessageListener
                 try {
                     val payload = JSONObject(message.data ?: return@addWebMessageListener)
-                    if (payload.optString("type") == "startSpectator") {
-                        val matchId = payload.optString("matchId")
-                        runOnUiThread { beginSecureCapture(matchId) }
+                    when (payload.optString("type")) {
+                        "startSpectator" -> {
+                            val matchId = payload.optString("matchId")
+                            runOnUiThread { beginSecureCapture(matchId) }
+                        }
+                        "launchGame" -> {
+                            val game = payload.optString("game")
+                            runOnUiThread { launchSelectedGame(game) }
+                        }
                     }
                 } catch (_: Exception) {
                     runOnUiThread { status.text = "Invalid capture request from match room." }
@@ -222,6 +228,29 @@ class MainActivity : ComponentActivity() {
         root.addView(web, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         setContentView(root)
         statusHandler.post(statusRefresh)
+    }
+
+    private fun launchSelectedGame(game: String) {
+        val packageName = when (game.trim().lowercase()) {
+            "dream league soccer" -> "com.firsttouchgames.dls7"
+            else -> null
+        }
+        if (packageName == null) {
+            status.text = "Automatic launch is currently enabled for Dream League Soccer only. Please open the selected game manually."
+            return
+        }
+        val launchIntent = packageManager.getLaunchIntentForPackage(packageName)
+        if (launchIntent == null) {
+            status.text = "Dream League Soccer was not found. Install or update DLS, then return to this match room."
+            return
+        }
+        try {
+            launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            startActivity(launchIntent)
+            status.text = "Opening Dream League Soccer. After the game loads, return to IGEE ARENA to start AI Spectator."
+        } catch (error: Exception) {
+            status.text = "Could not open Dream League Soccer: ${error.message ?: "launch error"}"
+        }
     }
 
     private fun beginSecureCapture(matchId: String) {
