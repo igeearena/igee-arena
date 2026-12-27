@@ -16,6 +16,10 @@
   const allowBtn = document.getElementById("allowSpectatorBtn");
   const refreshBtn = document.getElementById("refreshSpectatorBtn");
   const nativeStartBtn = document.getElementById("startNativeSpectatorBtn");
+  const sideSelect = document.getElementById("spectatorPlayerSide");
+  const saveSideBtn = document.getElementById("saveSpectatorSideBtn");
+  const sideStatusEl = document.getElementById("spectatorSideStatus");
+  let sideRows = [];
   const platform = detectPlatform();
   let currentUser = null;
   let matchReady = type !== "1v1";
@@ -57,10 +61,11 @@
         : (player.nickname || "Player " + (index + 1));
 
       const detail = document.createElement("span");
+      const gameSide = player.chosen_side ? "DLS " + player.chosen_side + " · " : "";
       const side = type === "team" && player.team_side
         ? "Team " + player.team_side + " · "
         : "";
-      detail.textContent = side + (player.public_player_id
+      detail.textContent = gameSide + side + (player.public_player_id
         ? "Player ID: " + player.public_player_id
         : "Participant " + (index + 1));
 
@@ -91,7 +96,17 @@
     });
 
     const all = rows.length > 0 && approved === rows.length;
-    if (nativeStartBtn) nativeStartBtn.classList.toggle("hidden", !(matchReady && all && type === "1v1" && platform === "android" && window.igeeNative));
+    const sidesComplete = type !== "1v1" || (rows.length === 2 && rows.every(row => row.chosen_side) && rows[0].chosen_side !== rows[1].chosen_side);
+    if (sideSelect && type === "1v1") {
+      const me = rows.find(row => row.player_id === currentUser.id);
+      sideSelect.value = me?.chosen_side || "";
+      sideSelect.disabled = !me?.consented || loading || Boolean(me?.chosen_side);
+      saveSideBtn.disabled = !me?.consented || !sideSelect.value || loading || Boolean(me?.chosen_side);
+      sideStatusEl.textContent = sidesComplete
+        ? "Both players selected opposite DLS sides. Player-side mapping is ready."
+        : "Waiting for both players to select opposite DLS sides. Automatic settlement stays locked until this is complete.";
+    }
+    if (nativeStartBtn) nativeStartBtn.classList.toggle("hidden", !(matchReady && all && sidesComplete && type === "1v1" && platform === "android" && window.igeeNative));
     status(
       !matchReady
         ? "Both players must mark themselves READY before enabling AI Spectator."
@@ -157,8 +172,15 @@
     });
     if (captureResult.error) throw captureResult.error;
     const captureByPlayer = new Map((captureResult.data || []).map(row => [row.player_id, row]));
+    let sideByPlayer = new Map();
+    if (type === "1v1") {
+      const sideResult = await supabase.rpc("get_spectator_player_sides", { p_match_id: targetId });
+      if (sideResult.error) throw sideResult.error;
+      sideByPlayer = new Map((sideResult.data || []).map(row => [row.player_id, row.chosen_side]));
+    }
     renderParticipants(rows.map(row => ({
       ...row,
+      chosen_side: sideByPlayer.get(row.player_id) || null,
       capture_active: Boolean(captureByPlayer.get(row.player_id)?.capture_active)
     })));
   }
@@ -190,6 +212,28 @@
       await load().catch(error => status(error.message, true));
     }
   });
+
+  if (saveSideBtn) {
+    saveSideBtn.addEventListener("click", async () => {
+      if (loading || !targetId || !sideSelect?.value) return;
+      loading = true;
+      saveSideBtn.disabled = true;
+      try {
+        const { error } = await supabase.rpc("set_spectator_player_side", {
+          p_match_id: targetId,
+          p_side: sideSelect.value
+        });
+        if (error) throw error;
+        sideStatusEl.textContent = "Your DLS side is saved. Your opponent must select the opposite side.";
+        await load();
+      } catch (error) {
+        sideStatusEl.textContent = error.message || "Could not save your DLS side.";
+      } finally {
+        loading = false;
+        await load().catch(error => status(error.message, true));
+      }
+    });
+  }
 
   refreshBtn.addEventListener("click", () => load().catch(error => status(error.message, true)));
 
