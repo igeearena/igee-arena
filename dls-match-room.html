@@ -537,65 +537,62 @@
 
     <h2 class="section-title">ACTIVE MATCH</h2>
 
-    <section class="panel">
-      <div class="empty">
+    <section class="panel" id="activeMatchPanel">
+      <div class="empty" id="activeMatchEmpty">
         <div class="empty-icon">🎮</div>
-        <strong>No active match available</strong>
-        <p>
-          When you accept a challenge and a match is created,
-          its details will appear here.
-        </p>
-        <a href="challenges.html"
-           style="color:#c5a9ff;font-weight:bold;">
-          VIEW CHALLENGES →
-        </a>
+        <strong id="activeMatchTitle">Finding your active DLS match…</strong>
+        <p id="activeMatchHint">This page will load the latest funded DLS match you joined.</p>
+        <a href="challenges.html" style="color:#c5a9ff;font-weight:bold;">VIEW CHALLENGES →</a>
+      </div>
+      <div id="activeMatchSummary" class="hidden">
+        <span class="match-status" id="activeMatchStatus">MATCH FOUND</span>
+        <p class="match-id" id="activeMatchId"></p>
+        <p id="activeMatchSummaryText" style="color:#c5c5dd;font-size:13px;line-height:1.7;margin-bottom:0;"></p>
       </div>
     </section>
 
     <h2 class="section-title">MATCH PREPARATION</h2>
 
     <section class="panel">
-      <span class="match-status">WAITING FOR MATCH DATA</span>
+      <span class="match-status" id="prepStatus">LOADING MATCH</span>
 
-      <div class="match-id">
-        Match ID: Not assigned
-      </div>
+      <div class="match-id" id="prepMatchId">Match ID: Loading…</div>
 
       <div class="players">
         <div class="player">
           <div class="avatar">👤</div>
-          <strong>Your Gaming Name</strong>
-          <span>Your Player ID</span>
+          <strong id="prepYourName">Your Gaming Name</strong>
+          <span id="prepYourPlayerId">Your Player ID</span>
         </div>
 
         <div class="versus">VS</div>
 
         <div class="player">
           <div class="avatar">🎮</div>
-          <strong>Opponent</strong>
-          <span>Opponent Player ID</span>
+          <strong id="prepOpponentName">Opponent</strong>
+          <span id="prepOpponentPlayerId">Opponent Player ID</span>
         </div>
       </div>
 
       <div class="details">
         <div class="detail-row">
           <span>Game</span>
-          <strong>Not assigned</strong>
+          <strong id="prepGame">Not assigned</strong>
         </div>
 
         <div class="detail-row">
           <span>Game Mode</span>
-          <strong>Not assigned</strong>
+          <strong id="prepGameMode">Friend Match</strong>
         </div>
 
         <div class="detail-row">
           <span>Match Status</span>
-          <strong>Waiting</strong>
+          <strong id="prepMatchState">Waiting</strong>
         </div>
 
         <div class="detail-row">
           <span>Entry Amount</span>
-          <strong>₦0.00</strong>
+          <strong id="prepStake">₦0.00</strong>
         </div>
       </div>
     </section>
@@ -646,7 +643,7 @@
       <button id="refreshSpectatorBtn" class="secondary-btn" type="button">REFRESH PARTICIPANT STATUS</button>
       <button id="startNativeSpectatorBtn" class="primary-btn hidden" type="button">START DEVICE AI SPECTATOR</button>
       <p style="color:#9292ae;font-size:11px;line-height:1.6;margin-bottom:0;">
-        This records your consent only. Actual screen capture and operating-system permission prompts will be connected through the supported device capture app; this web page does not pretend to record other apps.
+        Your consent is saved separately for each player. After both players are READY and both approve, each player must open this match inside the official IGEE ARENA Android app and tap START DEVICE AI SPECTATOR. Android will ask each player to approve screen capture before DLS gameplay can be captured.
       </p>
     </section>
 
@@ -687,9 +684,7 @@
       <div class="status-box">
         <strong>AI spectator connection</strong>
         <p style="margin-bottom:0;">
-          The AI capture and verification service is being connected.
-          This screen does not claim that a match is currently being recorded
-          or that a result has been verified.
+          Screen capture starts only after both players approve AI Spectator and each device grants Android screen-capture permission. The app currently records the match and reads DLS result-screen text; a score reading is not a verified winner until the trusted backend confirms it.
         </p>
       </div>
     </section>
