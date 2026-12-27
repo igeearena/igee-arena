@@ -29,6 +29,7 @@ import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
 class SpectatorCaptureService : Service() {
     private var projection: MediaProjection? = null
@@ -44,7 +45,8 @@ class SpectatorCaptureService : Service() {
     private var accessToken: String? = null
     private var isStopping = false
     private val roomPublishAttempted = AtomicBoolean(false)
-    private val dlsResultReported = AtomicBoolean(false)
+    private val dlsResultReadings = AtomicInteger(0)
+    @Volatile private var lastDlsScoreKey: String? = null
     private val isOcrProcessing = AtomicBoolean(false)
     private var lastOcrFrameAt = 0L
     private var captureThread: HandlerThread? = null
@@ -148,17 +150,23 @@ class SpectatorCaptureService : Service() {
                 },
                 onError = { },
                 onDlsFinalResult = { result ->
-                    if (dlsResultReported.compareAndSet(false, true)) {
+                    val scoreKey = "${result.leftScore}:${result.rightScore}:${result.decisionType}:${result.leftPenaltyScore}:${result.rightPenaltyScore}"
+                    if (lastDlsScoreKey != scoreKey) {
+                        lastDlsScoreKey = scoreKey
+                        dlsResultReadings.set(0)
+                    }
+                    val readingNumber = dlsResultReadings.incrementAndGet()
+                    if (readingNumber <= 3) {
                         val penaltyText = if (result.leftPenaltyScore != null && result.rightPenaltyScore != null)
                             " | Penalties ${result.leftPenaltyScore}-${result.rightPenaltyScore}" else ""
                         saveUploadStatus(
                             "DLS FINAL SCREEN DETECTED ✓ Left ${result.leftScore} - Right ${result.rightScore}" +
-                            penaltyText + " | Winner side: ${result.winnerSide}. Sending score evidence to Supabase; player-side mapping still requires cross-device verification."
+                            penaltyText + " | Confirming stable score (${readingNumber}/3) on this device."
                         )
                         val session = activeSessionId
                         val token = accessToken
                         if (session != null && token != null) {
-                            val eventId = "dls-final-" + session
+                            val eventId = "dls-final-" + session + "-" + readingNumber
                             val candidate = JSONObject()
                                 .put("event_type", "score_reading")
                                 .put("provider_event_id", eventId)
@@ -167,27 +175,30 @@ class SpectatorCaptureService : Service() {
                                 .put("observed_left_score", result.leftScore)
                                 .put("observed_right_score", result.rightScore)
                                 .put("is_final_screen", true)
-                                .put("confidence", 0.75)
+                                .put("confidence", 0.99)
                                 .put("frame_timestamp_ms", SystemClock.elapsedRealtime())
                                 .put("detection_details", JSONObject()
                                     .put("game", "Dream League Soccer")
                                     .put("screen", "full_time_result")
                                     .put("decision_type", result.decisionType)
                                     .put("observed_winner_side", result.winnerSide)
-                                    .put("player_mapping", "unmapped_screen_sides")
+                                    .put("player_mapping", "server_mapped_from_player_side_selection")
+                                    .put("ocr_confirmation_number", readingNumber)
                                     .put("penalties_left", result.leftPenaltyScore)
                                     .put("penalties_right", result.rightPenaltyScore)
                                     .put("match_time", result.matchTime))
                             Thread {
                                 val saved = sendIngestEvent(session, token, candidate)
                                 saveUploadStatus(
-                                    if (saved) "DLS final-score evidence sent to Supabase. Awaiting cross-device player-side verification; no payout has been triggered."
-                                    else "DLS score detected, but Supabase evidence upload failed. Keep the app open and retry the match evidence flow."
+                                    if (saved) "DLS final-score evidence reading ${readingNumber}/3 saved. The other device must independently confirm the same score."
+                                    else "DLS score detected, but evidence upload failed. Keep the app open and retry."
                                 )
                             }.start()
-                            Handler(Looper.getMainLooper()).postDelayed({
-                                if (!isStopping && activeSessionId == session) stopCapture()
-                            }, 5_000L)
+                            if (readingNumber == 3) {
+                                Handler(Looper.getMainLooper()).postDelayed({
+                                    if (!isStopping && activeSessionId == session) stopCapture()
+                                }, 5_000L)
+                            }
                         }
                     }
                 }
