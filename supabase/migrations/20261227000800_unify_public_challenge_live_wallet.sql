@@ -40,3 +40,32 @@ FOR EACH ROW EXECUTE FUNCTION public.ensure_real_wallet_for_new_profile();
 INSERT INTO public.real_wallet_accounts(user_id,currency)
 SELECT id,'NGN' FROM public.profiles
 ON CONFLICT (user_id,currency) DO NOTHING;
+
+DO $$
+DECLARE fn regprocedure; def text;
+BEGIN
+  FOREACH fn IN ARRAY ARRAY[
+    'public.create_public_challenge(text,numeric,text,text)'::regprocedure,
+    'public.create_public_challenge(text,numeric,text,text,uuid)'::regprocedure,
+    'public.join_public_challenge(text)'::regprocedure,
+    'public.join_public_challenge(text,numeric)'::regprocedure,
+    'public.cancel_public_challenge(uuid)'::regprocedure,
+    'public.expire_public_challenges()'::regprocedure,
+    'public.leave_public_challenge(uuid)'::regprocedure,
+    'public.settle_verified_spectator_match(uuid)'::regprocedure
+  ]
+  LOOP
+    def := pg_get_functiondef(fn);
+    def := replace(def, 'public.wallet_accounts', 'public.real_wallet_accounts');
+    def := replace(def, 'public.wallet_ledger', 'public.real_wallet_ledger');
+    def := replace(def, 'between ₦20,000 and ₦50,000,000', 'between ₦500 and ₦50,000,000');
+    EXECUTE def;
+  END LOOP;
+END $$;
+
+GRANT EXECUTE ON FUNCTION public.create_public_challenge(text,numeric,text,text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.create_public_challenge(text,numeric,text,text,uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.join_public_challenge(text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.join_public_challenge(text,numeric) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.cancel_public_challenge(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.leave_public_challenge(uuid) TO authenticated;
