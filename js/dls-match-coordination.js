@@ -39,7 +39,7 @@
 
   function isDls(gameName) {
     const value = String(gameName || "").toLowerCase();
-    return /\\bdls\\b/.test(value) || value.includes("dream league soccer");
+    return /\bdls\b/.test(value) || value.includes("dream league soccer");
   }
 
   function render() {
