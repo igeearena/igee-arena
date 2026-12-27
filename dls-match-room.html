@@ -646,6 +646,16 @@
       <div id="spectatorConsentStatus" class="status-box" role="status" aria-live="polite">Loading match participants…</div>
       <div id="spectatorParticipants" class="spectator-participants"></div>
       <button id="allowSpectatorBtn" class="primary-btn" type="button" disabled>ALLOW IGEE AI SPECTATOR</button>
+      <div class="field" style="margin-top:14px;">
+        <label for="spectatorPlayerSide">Choose your DLS team side (check the team you control in the game)</label>
+        <select id="spectatorPlayerSide">
+          <option value="">SELECT YOUR SIDE</option>
+          <option value="LEFT">LEFT SIDE</option>
+          <option value="RIGHT">RIGHT SIDE</option>
+        </select>
+      </div>
+      <button id="saveSpectatorSideBtn" class="secondary-btn" type="button" disabled>SAVE MY TEAM SIDE</button>
+      <div id="spectatorSideStatus" class="spectator-message">Both players must choose opposite sides before AI can map the score to player accounts.</div>
       <button id="refreshSpectatorBtn" class="secondary-btn" type="button">REFRESH PARTICIPANT STATUS</button>
       <button id="startNativeSpectatorBtn" class="primary-btn hidden" type="button">START DEVICE AI SPECTATOR</button>
       <p style="color:#9292ae;font-size:11px;line-height:1.6;margin-bottom:0;">
