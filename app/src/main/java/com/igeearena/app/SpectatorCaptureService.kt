@@ -185,6 +185,9 @@ class SpectatorCaptureService : Service() {
                                     else "DLS score detected, but Supabase evidence upload failed. Keep the app open and retry the match evidence flow."
                                 )
                             }.start()
+                            Handler(Looper.getMainLooper()).postDelayed({
+                                if (!isStopping && activeSessionId == session) stopCapture()
+                            }, 5_000L)
                         }
                     }
                 }
