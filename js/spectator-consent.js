@@ -74,7 +74,19 @@
         ? "AI SPECTATOR ENABLED"
         : "NOT ENABLED";
 
-      item.append(identity, badge);
+      const capture = document.createElement("span");
+      capture.className = "spectator-capture-state";
+      const beam = document.createElement("span");
+      beam.className = "spectator-red-beam" + (player.capture_active ? " is-live" : "");
+      beam.setAttribute("aria-hidden", "true");
+      const captureLabel = document.createElement("span");
+      captureLabel.className = "spectator-capture-label";
+      captureLabel.textContent = player.capture_active ? "LIVE RECORDING" : "NOT RECORDING";
+      capture.append(beam, captureLabel);
+      capture.setAttribute("aria-label", player.capture_active ? "AI Spectator is recording this device" : "AI Spectator is not recording this device");
+      capture.setAttribute("aria-disabled", "true");
+
+      item.append(identity, badge, capture);
       playersEl.appendChild(item);
     });
 
@@ -139,7 +151,16 @@
       throw new Error("You are not a participant in this match.");
     }
 
-    renderParticipants(rows);
+    const captureResult = await supabase.rpc("get_spectator_capture_status", {
+      p_match_type: type,
+      p_match_id: targetId
+    });
+    if (captureResult.error) throw captureResult.error;
+    const captureByPlayer = new Map((captureResult.data || []).map(row => [row.player_id, row]));
+    renderParticipants(rows.map(row => ({
+      ...row,
+      capture_active: Boolean(captureByPlayer.get(row.player_id)?.capture_active)
+    })));
   }
 
   allowBtn.addEventListener("click", async function () {
