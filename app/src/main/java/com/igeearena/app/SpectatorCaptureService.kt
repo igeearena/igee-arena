@@ -153,8 +153,39 @@ class SpectatorCaptureService : Service() {
                             " | Penalties ${result.leftPenaltyScore}-${result.rightPenaltyScore}" else ""
                         saveUploadStatus(
                             "DLS FINAL SCREEN DETECTED ✓ Left ${result.leftScore} - Right ${result.rightScore}" +
-                            penaltyText + " | Winner side: ${result.winnerSide}. Awaiting trusted backend verification."
+                            penaltyText + " | Winner side: ${result.winnerSide}. Sending score evidence to Supabase; player-side mapping still requires cross-device verification."
                         )
+                        val session = activeSessionId
+                        val token = accessToken
+                        if (session != null && token != null) {
+                            val eventId = "dls-final-" + session
+                            val candidate = JSONObject()
+                                .put("event_type", "score_reading")
+                                .put("provider_event_id", eventId)
+                                .put("score_player_one", result.leftScore)
+                                .put("score_player_two", result.rightScore)
+                                .put("observed_left_score", result.leftScore)
+                                .put("observed_right_score", result.rightScore)
+                                .put("is_final_screen", true)
+                                .put("confidence", 0.75)
+                                .put("frame_timestamp_ms", SystemClock.elapsedRealtime())
+                                .put("detection_details", JSONObject()
+                                    .put("game", "Dream League Soccer")
+                                    .put("screen", "full_time_result")
+                                    .put("decision_type", result.decisionType)
+                                    .put("observed_winner_side", result.winnerSide)
+                                    .put("player_mapping", "unmapped_screen_sides")
+                                    .put("penalties_left", result.leftPenaltyScore)
+                                    .put("penalties_right", result.rightPenaltyScore)
+                                    .put("match_time", result.matchTime))
+                            Thread {
+                                val saved = sendIngestEvent(session, token, candidate)
+                                saveUploadStatus(
+                                    if (saved) "DLS final-score evidence sent to Supabase. Awaiting cross-device player-side verification; no payout has been triggered."
+                                    else "DLS score detected, but Supabase evidence upload failed. Keep the app open and retry the match evidence flow."
+                                )
+                            }.start()
+                        }
                     }
                 }
             )
