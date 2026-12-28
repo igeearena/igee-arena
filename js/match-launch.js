@@ -102,13 +102,26 @@
       say("Sign in to coordinate this match.", true);
       return;
     }
-    const result = await client.from("arena_matches")
-      .select("id,player_one_id,player_two_id,game_name,funding_status,match_status,player_one_ready,player_two_ready,player_one_selected_app,player_two_selected_app,start_countdown_at")
-      .eq("id", matchId).maybeSingle();
+    const columns = "id,player_one_id,player_two_id,game_name,funding_status,match_status,player_one_ready,player_two_ready,player_one_selected_app,player_two_selected_app,start_countdown_at,created_at";
+    let result = await client.from("arena_matches").select(columns).eq("id", matchId).maybeSingle();
     if (result.error) throw result.error;
-    if (!result.data) throw new Error("Match details could not be found.");
     row = result.data;
-    if (![row.player_one_id, row.player_two_id].includes(userId)) throw new Error("You are not a participant in this match.");
+    if (!row || ![row.player_one_id, row.player_two_id].includes(userId)) {
+      const fallback = await client.from("arena_matches").select(columns)
+        .or("player_one_id.eq." + userId + ",player_two_id.eq." + userId)
+        .in("match_status", ["scheduled", "in_progress"])
+        .order("created_at", { ascending: false }).limit(30);
+      if (fallback.error) throw fallback.error;
+      row = (fallback.data || [])[0] || null;
+      if (row) {
+        matchId = row.id;
+        const url = new URL(window.location.href);
+        url.searchParams.set("match_id", matchId);
+        window.history.replaceState({}, "", url.toString());
+      }
+    }
+    if (!row) throw new Error("No active match for this account was found. Open My Matches and choose the funded match.");
+    if (![row.player_one_id, row.player_two_id].includes(userId)) throw new Error("The selected match does not belong to this signed-in account.");
     const sideResult = await client.rpc("get_spectator_player_sides", { p_match_id: matchId });
     if (sideResult.error) throw sideResult.error;
     const sideRows = sideResult.data || [];
