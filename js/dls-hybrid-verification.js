@@ -1,0 +1,136 @@
+"use strict";
+
+(function () {
+  const db = window.igeeSupabase;
+  const matchId = new URLSearchParams(location.search).get("match_id") || new URLSearchParams(location.search).get("id");
+  const scoreMe = document.getElementById("dlsMyScore");
+  const scoreOpponent = document.getElementById("dlsOpponentScore");
+  const fileInput = document.getElementById("dlsResultEvidence");
+  const preview = document.getElementById("dlsEvidencePreview");
+  const submitBtn = document.getElementById("submitDlsResult");
+  const ownStatus = document.getElementById("dlsHybridStatus");
+  const opponentStatus = document.getElementById("dlsHybridOpponentStatus");
+  if (!db || !submitBtn || !ownStatus) return;
+
+  let userId = null;
+  let busy = false;
+  let previewUrl = null;
+  const MAX_BYTES = 5 * 1024 * 1024;
+  const say = (el, message, error) => {
+    el.textContent = message;
+    el.classList.toggle("error", Boolean(error));
+  };
+
+  function selectedFile() {
+    return fileInput.files && fileInput.files[0];
+  }
+
+  fileInput.addEventListener("change", () => {
+    const file = selectedFile();
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl = null;
+    preview.removeAttribute("src");
+    preview.style.display = "none";
+    if (!file) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > MAX_BYTES) {
+      say(ownStatus, "Choose a JPG, PNG or WebP image no larger than 5 MB.", true);
+      fileInput.value = "";
+      return;
+    }
+    previewUrl = URL.createObjectURL(file);
+    preview.src = previewUrl;
+    preview.style.display = "block";
+  });
+
+  async function refresh() {
+    if (!matchId || !userId) return;
+    const { data, error } = await db.from("dls_hybrid_result_submissions")
+      .select("player_id,player_score,opponent_score,ocr_status,ocr_confidence,submitted_at")
+      .eq("match_id", matchId);
+    if (error) throw error;
+    const rows = data || [];
+    const mine = rows.find(x => x.player_id === userId);
+    const other = rows.find(x => x.player_id !== userId);
+    say(ownStatus, mine
+      ? "Your submission is saved. Score: " + mine.player_score + "–" + mine.opponent_score + ". Verification: " + String(mine.ocr_status || "pending").replace(/_/g, " ").toUpperCase() + "."
+      : "You have not submitted your result yet.", false);
+    say(opponentStatus, other
+      ? "Opponent submitted a result. Claimed score from their side: " + other.player_score + "–" + other.opponent_score + ". Verification: " + String(other.ocr_status || "pending").replace(/_/g, " ").toUpperCase() + "."
+      : "Waiting for your opponent to submit their score and screenshot.", false);
+    if (mine) {
+      scoreMe.value = String(mine.player_score);
+      scoreOpponent.value = String(mine.opponent_score);
+      submitBtn.textContent = "UPDATE MY RESULT SUBMISSION";
+    }
+  }
+
+  async function init() {
+    if (!matchId) throw new Error("This match room link is missing its Match ID. Open it from My Matches.");
+    const { data, error } = await db.auth.getUser();
+    if (error) throw error;
+    if (!data.user) throw new Error("Sign in to submit your match result.");
+    userId = data.user.id;
+    const { data: match, error: matchError } = await db.from("arena_matches")
+      .select("id,player_one_id,player_two_id,game_name,match_status,funding_status")
+      .eq("id", matchId).maybeSingle();
+    if (matchError) throw matchError;
+    if (!match || ![match.player_one_id, match.player_two_id].includes(userId)) {
+      throw new Error("This signed-in account is not a participant in the selected match.");
+    }
+    if (!String(match.game_name || "").toLowerCase().includes("dream league soccer")) {
+      throw new Error("This hybrid screenshot flow is currently enabled for DLS matches.");
+    }
+    await refresh();
+  }
+
+  submitBtn.addEventListener("click", async () => {
+    if (busy) return;
+    const file = selectedFile();
+    const my = Number(scoreMe.value);
+    const opp = Number(scoreOpponent.value);
+    if (!Number.isInteger(my) || !Number.isInteger(opp) || my < 0 || opp < 0 || my > 99 || opp > 99) {
+      say(ownStatus, "Enter both final scores as whole numbers from 0 to 99.", true);
+      return;
+    }
+    if (!file || !["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size <= 0 || file.size > MAX_BYTES) {
+      say(ownStatus, "Choose the original full-time screenshot (JPG, PNG or WebP, maximum 5 MB).", true);
+      return;
+    }
+    busy = true;
+    submitBtn.disabled = true;
+    submitBtn.textContent = "UPLOADING SECURE EVIDENCE…";
+    try {
+      const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+      const path = matchId + "/" + userId + "/" + Date.now() + "." + ext;
+      const upload = await db.storage.from("match-evidence").upload(path, file, {
+        contentType: file.type, upsert: true, cacheControl: "3600"
+      });
+      if (upload.error) throw upload.error;
+      const result = await db.rpc("submit_dls_hybrid_result", {
+        p_match_id: matchId,
+        p_player_score: my,
+        p_opponent_score: opp,
+        p_evidence_path: path,
+        p_evidence_mime_type: file.type,
+        p_evidence_size_bytes: file.size
+      });
+      if (result.error) throw result.error;
+      say(ownStatus, "Your score and original screenshot have been securely submitted. The result is awaiting verification and your opponent's submission. No payout has been made yet.", false);
+      submitBtn.textContent = "UPDATE MY RESULT SUBMISSION";
+      await refresh();
+    } catch (error) {
+      say(ownStatus, error.message || "Could not submit your result. Please try again.", true);
+    } finally {
+      busy = false;
+      submitBtn.disabled = false;
+      if (submitBtn.textContent === "UPLOADING SECURE EVIDENCE…") submitBtn.textContent = "SUBMIT SCORE & SCREENSHOT";
+    }
+  });
+
+  init().catch(error => {
+    say(ownStatus, error.message || "Could not load result verification.", true);
+    say(opponentStatus, "Opponent submission status is unavailable until this match is loaded.", true);
+  });
+  window.setInterval(() => refresh().catch(error => console.warn("DLS result status refresh failed:", error)), 7000);
+  window.addEventListener("beforeunload", () => { if (previewUrl) URL.revokeObjectURL(previewUrl); });
+})();
