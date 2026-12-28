@@ -35,3 +35,5 @@ jobs:
           name: igee-arena-android-debug
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+
+# Rebuild Android APK from the latest main branch source.
