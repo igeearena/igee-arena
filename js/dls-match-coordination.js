@@ -109,10 +109,10 @@
     } else if (myReady && !opponentReady) {
       message("You're ready. Your opponent has not confirmed yet. You can send them a dashboard notification.", false);
     } else if (!myReady && opponentReady) {
-      hasScrolledToConsent = false;
+
       message("Your opponent is ready. Confirm when you're ready so the match can begin.", false);
     } else {
-      hasScrolledToConsent = false;
+
       message("Confirm when you're ready. Your opponent will be able to see your status. The match starts automatically when both players are ready.", false);
     }
   }
