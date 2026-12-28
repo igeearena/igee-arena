@@ -6,6 +6,7 @@
   let matchId = params.get("match_id") || params.get("id");
   const codeEl = document.getElementById("dlsRoomCode");
   const codeWrap = document.getElementById("dlsRoomCodeWrap");
+  const pendingEl = document.getElementById("dlsRoomPending");
   const copyBtn = document.getElementById("copyDlsRoomCode");
   const readyBtn = document.getElementById("dlsReadyButton");
   const notifyBtn = document.getElementById("notifyOpponentButton");
@@ -49,7 +50,8 @@
     const myReady = isPlayerOne ? match.player_one_ready : match.player_two_ready;
     const opponentReady = isPlayerOne ? match.player_two_ready : match.player_one_ready;
     const allReady = Boolean(match.player_one_ready && match.player_two_ready);
-    const funded = match.funding_status === "reserved";
+    const bothPlayersJoined = Boolean(match.player_one_id && match.player_two_id && match.player_one_id !== match.player_two_id);
+    const funded = bothPlayersJoined && match.funding_status === "reserved";
     if (prep.status) prep.status.textContent = match.match_status === "in_progress" ? "IN PROGRESS" : "SCHEDULED";
     if (prep.id) prep.id.textContent = "Match ID: " + match.id;
     if (prep.game) prep.game.textContent = match.game_name || "DLS";
@@ -72,9 +74,18 @@
         Number(match.stake_amount).toLocaleString();
     }
 
-    if (codeEl) codeEl.textContent = fundingReady ? (match.dls_room_code || "Preparing code…") : "ROOM CODE LOCKED";
-    if (codeWrap) codeWrap.hidden = !isDls(match.game_name) || !fundingReady || !match.dls_room_code;
-    if (copyBtn) copyBtn.disabled = !fundingReady || !match.dls_room_code;
+    const codeAvailable = isDls(match.game_name) && fundingReady && Boolean(match.dls_room_code);
+    if (codeEl) codeEl.textContent = codeAvailable ? match.dls_room_code : "Preparing code…";
+    if (codeWrap) codeWrap.hidden = !codeAvailable;
+    if (pendingEl) {
+      pendingEl.hidden = codeAvailable || !isDls(match.game_name);
+      pendingEl.textContent = !bothPlayersJoined
+        ? "Waiting for Player B to join and secure their stake. Your DLS Friend Match code will appear automatically as soon as Player B stakes."
+        : (!fundingReady
+          ? "Player B has joined. The DLS Friend Match code will appear as soon as both players' stakes are secured."
+          : "Both players are funded. Your shared DLS Friend Match code is being prepared.");
+    }
+    if (copyBtn) copyBtn.disabled = !codeAvailable;
 
     if (readinessEl) {
       readinessEl.textContent =
@@ -173,9 +184,11 @@
     render();
     if (data.funding_status !== "reserved") return;
 
-    if (!data.dls_room_code ||
-        (data.dls_room_code_expires_at &&
-         new Date(data.dls_room_code_expires_at).getTime() <= Date.now())) {
+    if (data.player_one_id && data.player_two_id && data.player_one_id !== data.player_two_id &&
+        data.funding_status === "reserved" &&
+        (!data.dls_room_code ||
+         (data.dls_room_code_expires_at &&
+          new Date(data.dls_room_code_expires_at).getTime() <= Date.now()))) {
       const { data: code, error: codeError } = await client.rpc(
         "assign_dls_room_code", { p_match_id: matchId }
       );
