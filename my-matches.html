@@ -51,7 +51,7 @@
   const {data:auth,error:authError}=await client.auth.getUser();
   if(authError||!auth.user){root.innerHTML='<div class="empty">Please sign in to see your matches.<br><br><a class="open" href="index.html">SIGN IN</a></div>';return}
   const uid=auth.user.id;
-  const {data,error}=await client.from("arena_matches").select("id,player_one_id,player_two_id,game_name,stake_amount,match_status,funding_status,scheduled_at,started_at,created_at").or("player_one_id.eq."+uid+",player_two_id.eq."+uid).order("created_at",{ascending:false}).limit(50);
+  const {data,error}=await client.from("arena_matches").select("id,player_one_id,player_two_id,game_name,stake_amount,match_status,funding_status,spectator_status,scheduled_at,started_at,created_at").or("player_one_id.eq."+uid+",player_two_id.eq."+uid).order("created_at",{ascending:false}).limit(50);
   if(error){root.innerHTML='<div class="empty">Your matches could not be loaded right now. '+esc(error.message)+'</div>';return}
   if(!data||!data.length){root.innerHTML='<div class="empty">You have no matches yet.<br>Join a challenge and it will appear here.<a class="open" href="challenges.html">BROWSE CHALLENGES</a></div>';return}
   const visible=data.filter(m=>m.match_status!=="cancelled"&&m.funding_status!=="refunded");
