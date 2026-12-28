@@ -135,24 +135,28 @@
     }
     currentUserId = authData.user.id;
 
+    const columns = "id,player_one_id,player_two_id,game_name,stake_amount,currency,funding_status,match_status,dls_room_code,dls_room_code_expires_at,player_one_ready,player_two_ready,scheduled_at,started_at,created_at";
     let data = null;
     if (matchId) {
-      const result = await client.from("arena_matches").select("id,player_one_id,player_two_id,game_name,stake_amount,currency,funding_status,match_status,dls_room_code,dls_room_code_expires_at,player_one_ready,player_two_ready,scheduled_at,started_at,created_at").eq("id", matchId).maybeSingle();
+      const result = await client.from("arena_matches").select(columns).eq("id", matchId).maybeSingle();
       if (result.error) throw result.error;
       data = result.data;
-    } else {
-      const result = await client.from("arena_matches").select("id,player_one_id,player_two_id,game_name,stake_amount,currency,funding_status,match_status,dls_room_code,dls_room_code_expires_at,player_one_ready,player_two_ready,scheduled_at,started_at,created_at")
+      // A stale/deep-linked match ID must not strand a player on an empty room.
+      if (data && ![data.player_one_id, data.player_two_id].includes(currentUserId)) data = null;
+    }
+    if (!data) {
+      const result = await client.from("arena_matches").select(columns)
         .or("player_one_id.eq." + currentUserId + ",player_two_id.eq." + currentUserId)
         .in("match_status", ["scheduled", "in_progress"])
-        .order("created_at", { ascending: false }).limit(30);
+        .order("created_at", { ascending: false }).limit(50);
       if (result.error) throw result.error;
       data = (result.data || []).find(row => isDls(row.game_name)) || null;
-      if (data) {
-        matchId = data.id;
-        const url = new URL(window.location.href);
-        url.searchParams.set("match_id", matchId);
-        window.history.replaceState({}, "", url.toString());
-      }
+    }
+    if (data) {
+      matchId = data.id;
+      const url = new URL(window.location.href);
+      url.searchParams.set("match_id", matchId);
+      window.history.replaceState({}, "", url.toString());
     }
     if (!data) {
       if (prep.activeTitle) prep.activeTitle.textContent = "No active DLS match found";
