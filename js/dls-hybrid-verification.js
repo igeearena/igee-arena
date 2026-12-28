@@ -52,7 +52,9 @@
     const mine = rows.find(x => x.player_id === userId);
     const other = rows.find(x => x.player_id !== userId);
     say(ownStatus, mine
-      ? "Your submission is saved. Score: " + mine.player_score + "–" + mine.opponent_score + ". Verification: " + String(mine.ocr_status || "pending").replace(/_/g, " ").toUpperCase() + "."
+      ? (mine.ocr_status === "verified"
+        ? "Your screenshot passed the trusted verification stage. Score: " + mine.player_score + "–" + mine.opponent_score + ". Waiting for the remaining match checks."
+        : "Your screenshot is saved. Verification status: " + String(mine.ocr_status || "pending").replace(/_/g, " ").toUpperCase() + ". Trusted image analysis is not connected yet, so no automatic payout can be made from this submission.")
       : "You have not submitted your result yet.", false);
     say(opponentStatus, other
       ? "Opponent submitted a result. Claimed score from their side: " + other.player_score + "–" + other.opponent_score + ". Verification: " + String(other.ocr_status || "pending").replace(/_/g, " ").toUpperCase() + "."
