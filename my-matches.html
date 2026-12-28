@@ -61,6 +61,23 @@
    return '<article class="card" data-match-id="'+esc(m.id)+'"><div class="row"><div class="game">'+esc(m.game_name||"Game match")+'</div><span class="pill">'+esc(state)+'</span></div><div class="meta">Match ID: '+esc(String(m.id).slice(0,8).toUpperCase())+' · '+(m.player_one_id===uid?"You created this match":"You joined this match")+'</div><div class="amount">Entry amount: '+money(m.stake_amount)+'</div><a class="open" href="'+url+'">OPEN '+(isE?"eFOOTBALL":"DLS")+' MATCH ROOM</a>'+(canClose?'<div class="actions"><button class="close-match" type="button" data-close-match="'+esc(m.id)+'">CLOSE MATCH &amp; REFUND STAKE</button></div><div class="card-note">Only available before the match starts. The reserved stakes will be returned to the participating wallets.</div>':'')+'</article>';
   }).join("");
  }
+ root.addEventListener("click",async event=>{
+  const button=event.target.closest("[data-close-match]");
+  if(!button)return;
+  const id=button.getAttribute("data-close-match");
+  if(!confirm("Close this match before it starts? Any reserved stakes for both players will be refunded to their available wallet balances. This cannot be undone."))return;
+  button.disabled=true;button.textContent="CLOSING & REFUNDING…";
+  try{
+   const {data,error}=await client.rpc("cancel_unstarted_arena_match",{p_match_id:id});
+   if(error)throw error;
+   if(data!==true)throw new Error("The match was not closed. Refresh and check its status.");
+   alert("Match closed. Reserved stakes have been returned to the participating wallets.");
+   await load();
+  }catch(error){
+   alert(error.message||"Could not close this match. Please refresh and try again.");
+   button.disabled=false;button.textContent="CLOSE MATCH & REFUND STAKE";
+  }
+ });
  load().catch(e=>{root.innerHTML='<div class="empty">Unable to load your matches. Please refresh.</div>';console.error(e)});
 })();
 </script></body></html>
