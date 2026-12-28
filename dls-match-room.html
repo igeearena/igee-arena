@@ -571,11 +571,11 @@
     <section class="hero">
       <h1>DLS FRIEND MATCH</h1>
       <p>
-        Your DLS challenge has its own Friend Match code. Both players use the same code inside Dream League Live.
+        Your DLS challenge has its own Friend Match code. Both players use the same code inside Dream League Live. When the game ends, both players submit the original full-time screenshot for hybrid result verification.
       </p>
     </section>
 
-    <div class="notice"><strong>DLS MATCH FLOW:</strong> Both funded players receive the same IGEE-generated Friend Match code. Copy the code, open Dream League Live → Friend Match, and enter the same code.</div>
+    <div class="notice"><strong>DLS MATCH FLOW:</strong> Both funded players receive the same IGEE-generated Friend Match code. Play in Dream League Live → Friend Match. After full-time, both players submit their score and original result screenshot below.</div>
 
     <h2 class="section-title">ACTIVE MATCH</h2>
 
@@ -675,128 +675,24 @@
     </section>
 
 
-    <section class="panel" id="spectatorConsent" data-match-type="1v1">
-      <span class="match-status">REQUIRED BEFORE MATCH START</span>
-      <h2 style="margin:15px 0 8px;">ENABLE AI SPECTATOR</h2>
-      <p style="color:#aaaac5;font-size:12px;line-height:1.7;">
-        Every player must individually allow IGEE ARENA AI Spectator. Everyone in this room can see who has approved.
-        The match cannot start until both players have enabled it.
-      </p>
-      <div id="spectatorConsentStatus" class="status-box" role="status" aria-live="polite">Loading match participants…</div>
-      <div id="spectatorParticipants" class="spectator-participants"></div>
-      <label class="spectator-consent-toggle" for="allowSpectatorBtn">
-        <input id="allowSpectatorBtn" type="checkbox" disabled>
-        <span class="spectator-consent-box" aria-hidden="true"></span>
-        <span class="spectator-consent-copy"><strong>Enable AI Spectator</strong><small>Allow IGEE ARENA to capture this match on this device.</small></span>
-      </label>
-      <div id="spectatorSideAutoStatus" class="spectator-message">IGEE ARENA automatically assigns opposite screen positions to both players.</div>
-      <button id="refreshSpectatorBtn" class="secondary-btn" type="button">REFRESH PARTICIPANT STATUS</button>
-      <button id="startNativeSpectatorBtn" class="primary-btn hidden" type="button">START DEVICE AI SPECTATOR</button>
-      <p style="color:#9292ae;font-size:11px;line-height:1.6;margin-bottom:0;">
-        Your consent is saved separately for each player. After both players are READY and both approve, each player must open this match inside the official IGEE ARENA Android app and tap START DEVICE AI SPECTATOR. Android will ask each player to approve screen capture before DLS gameplay can be captured.
-      </p>
-    </section>
-
-    <h2 class="section-title">CHOOSE GAME & START MATCH</h2>
-    <section class="panel" id="matchLaunchPanel">
-      <span class="match-status">SYNCHRONIZED MATCH START</span>
-      <p style="color:#aaaac5;font-size:12px;line-height:1.7;">Both players must choose the same game. When both selections match, either player can start the shared five-second countdown.</p>
-      <div class="field">
-        <label for="spectatorGameSelect">Choose the game/app the AI should watch</label>
-        <select id="spectatorGameSelect">
-          <option value="dream league soccer">Dream League Soccer (DLS)</option>
-          <option value="efootball">eFootball</option>
-          <option value="call of duty">Call of Duty</option>
-          <option value="blood strike">Blood Strike</option>
-          <option value="pubg">PUBG Mobile</option>
-          <option value="free fire">Free Fire</option>
-        </select>
+    <h2 class="section-title">MATCH RESULT & EVIDENCE</h2>
+    <section class="panel" id="dlsHybridVerification">
+      <span class="match-status">HYBRID RESULT VERIFICATION</span>
+      <h2 style="margin:15px 0 8px;">Submit your final DLS score</h2>
+      <p style="color:#aaaac5;font-size:12px;line-height:1.7;">After the match ends, each player must submit the final score and an original screenshot of the full-time result screen. IGEE ARENA compares both players' submissions. Conflicting, suspicious or unclear evidence is held for administrator review.</p>
+      <div class="rule-card"><strong>Important:</strong> Do not upload edited, cropped or AI-generated screenshots. Keep the original result screen visible, including the game identity and final score. Each player submits from their own signed-in account.</div>
+      <div class="field"><label for="dlsMyScore">Your score</label><input id="dlsMyScore" type="number" min="0" max="99" inputmode="numeric" placeholder="e.g. 3"></div>
+      <div class="field"><label for="dlsOpponentScore">Opponent's score</label><input id="dlsOpponentScore" type="number" min="0" max="99" inputmode="numeric" placeholder="e.g. 1"></div>
+      <div class="upload-box">
+        <label for="dlsResultEvidence">UPLOAD ORIGINAL FULL-TIME SCREENSHOT</label>
+        <input id="dlsResultEvidence" type="file" accept="image/jpeg,image/png,image/webp">
+        <img id="dlsEvidencePreview" class="preview-image" alt="Selected DLS result evidence preview">
+        <p class="dls-code-help">JPG, PNG or WebP · Maximum 5 MB. The original file is stored privately.</p>
       </div>
-      <button class="secondary-btn" id="saveSpectatorGame" type="button" disabled>SAVE MY GAME SELECTION</button>
-      <div class="status-box" id="matchLaunchStatus" role="status" aria-live="polite">Waiting for match details…</div>
-      <div class="timer" style="margin-top:14px;">
-        <span>SHARED START COUNTDOWN</span>
-        <strong id="sharedStartCountdown">--</strong>
-        <p id="sharedStartHint" style="color:#aaaac5;font-size:11px;">Both players must select the same game first.</p>
-      </div>
-      <button class="primary-btn" id="startMatchButton" type="button" disabled>START MATCH</button>
-      <p style="color:#9292ae;font-size:11px;line-height:1.6;margin-bottom:0;">At zero, open the selected game. On Android, each player must tap START DEVICE AI SPECTATOR and approve screen capture. The countdown coordinates both devices; it does not bypass Android's permission prompt.</p>
-    </section>
-
-    <h2 class="section-title">AI SPECTATOR</h2>
-
-    <section class="panel">
-      <span class="match-status">AI-ONLY RESULT VERIFICATION</span>
-      <div class="status-box" style="margin-top:16px;">
-        <strong>IGEE ARENA AI is responsible for your match result.</strong>
-        <p style="margin-bottom:0;">
-          You do not submit a result, choose a winner or upload a screenshot.
-          Once the match starts, the supported capture system will record
-          gameplay, detect scores and send the result securely for backend
-          verification.
-        </p>
-      </div>
-
-      <div class="step">
-        <span class="step-number">1</span>
-        <div><strong>Play your match normally</strong><br>Follow the game's rules. The spectator system will capture gameplay after the required permissions are granted.</div>
-      </div>
-      <div class="step">
-        <span class="step-number">2</span>
-        <div><strong>AI detects the score and winner</strong><br>Score readings and match evidence are checked before a result is accepted.</div>
-      </div>
-      <div class="step">
-        <span class="step-number">3</span>
-        <div><strong>Backend verifies and processes payment</strong><br>Clear, authenticated results can proceed to automatic wallet settlement. Duplicate payments are blocked.</div>
-      </div>
-
-      <div class="warning-box">
-        <strong>Match on hold?</strong>
-        If cheating is suspected, the recording is incomplete or the AI is uncertain,
-        the result is held for administrator review. The AI recording and match
-        records are used for review. Players do not upload result screenshots.
-      </div>
-
-      <div class="status-box">
-        <strong>AI spectator connection</strong>
-        <p style="margin-bottom:0;">
-          Screen capture starts only after both players approve AI Spectator and each device grants Android screen-capture permission. The app currently records the match and reads DLS result-screen text; a score reading is not a verified winner until the trusted backend confirms it.
-        </p>
-      </div>
-    </section>
-
-    <h2 class="section-title">AUTOMATIC MATCH SETTLEMENT</h2>
-    <section class="panel">
-      <div class="step">
-        <span class="step-number">1</span>
-        <div><strong>AI sends the verified result</strong><br>Only an authenticated spectator service can submit the official result.</div>
-      </div>
-      <div class="step">
-        <span class="step-number">2</span>
-        <div><strong>Supabase checks the match</strong><br>It validates the players, match status, evidence, confidence and settlement eligibility.</div>
-      </div>
-      <div class="step">
-        <span class="step-number">3</span>
-        <div><strong>Winner's wallet is credited</strong><br>Eligible matches are settled automatically through a protected, idempotent backend transaction.</div>
-      </div>
-      <div class="rule-card">
-        <strong>Administrator involvement is for exceptions.</strong>
-        Suspected cheating, missing recordings or uncertain results are held for
-        review. Normal verified matches do not require manual admin approval.
-      </div>
-    </section>
-
-    <h2 class="section-title">MATCH REVIEW</h2>
-    <section class="panel">
-      <p style="color:#c5c5dd;font-size:12px;line-height:1.8;">
-        If a match is flagged, IGEE ARENA preserves its AI recording,
-        score readings and verification history for authorized review.
-        Players do not upload result screenshots or manually declare winners.
-      </p>
-      <div class="status-box">
-        <strong>Cheating suspected or result uncertain</strong>
-        <p style="margin-bottom:0;">Your match is on hold for administrator review.</p>
-      </div>
+      <button class="primary-btn" id="submitDlsResult" type="button">SUBMIT SCORE & SCREENSHOT</button>
+      <div class="status-box" id="dlsHybridStatus" role="status" aria-live="polite">Loading your match verification status…</div>
+      <div id="dlsHybridOpponentStatus" class="status-box">Waiting for opponent submission status…</div>
+      <div class="warning-box" style="margin-top:12px;"><strong>Settlement protection:</strong> No wallet payout is made from a player's claim alone. A result must pass the configured verification checks; a mismatch or suspicious image goes to admin review. The 10% platform fee is applied only during an eligible settlement.</div>
     </section>
 
     <footer class="footer">
@@ -811,7 +707,7 @@
   <script src="js/spectator-consent.js"></script>
   <script src="js/dls-match-coordination.js?v=20261228-2"></script>
   <script src="js/match-launch.js?v=20261228-2"></script>
-  <script src="js/match-room-countdown.js"></script>
+  <script src="js/match-room-countdown.js"></script>\n  <script src="js/dls-hybrid-verification.js?v=20261228-hybrid1"></script>
   <script>
     document.getElementById("year").textContent =
       new Date().getFullYear();
