@@ -70,7 +70,7 @@ Deno.serve(async (req: Request) => {
 
     const { data: match, error: matchError } = await admin
       .from("arena_matches")
-      .select("id,player_one_id,player_two_id,match_status,spectator_status")
+      .select("id,player_one_id,player_two_id,game_name,match_status,spectator_status")
       .eq("id", session.match_id)
       .maybeSingle();
 
