@@ -24,14 +24,12 @@
     activeText: document.getElementById("activeMatchSummaryText"), activeTitle: document.getElementById("activeMatchTitle"),
     activeHint: document.getElementById("activeMatchHint")
   };
-  const consentPanel = document.getElementById("spectatorConsent");
   if (!client || !readyBtn || !statusEl) return;
 
   let currentUserId = null;
   let currentMatch = null;
   let busy = false;
   let refreshTimer = null;
-  let hasScrolledToConsent = false;
 
   function message(text, isError) {
     statusEl.textContent = text;
@@ -107,20 +105,15 @@
     if (!fundingReady) {
       message("The match stake must be secured before either player can become ready or receive the DLS room code.", true);
     } else if (allReady) {
-      message("Both players are ready. Now both players must enable IGEE AI Spectator before the match can begin.", false);
-      if (consentPanel && !hasScrolledToConsent) {
-        hasScrolledToConsent = true;
-        consentPanel.scrollIntoView({ behavior: "smooth", block: "start" });
-      }
+      message("Both players are ready. The DLS match is now live. Play in Dream League Live, then each player submits the original full-time screenshot below.", false);
     } else if (myReady && !opponentReady) {
-      hasScrolledToConsent = false;
       message("You're ready. Your opponent has not confirmed yet. You can send them a dashboard notification.", false);
     } else if (!myReady && opponentReady) {
       hasScrolledToConsent = false;
       message("Your opponent is ready. Confirm when you're ready so the match can begin.", false);
     } else {
       hasScrolledToConsent = false;
-      message("Confirm when you're ready. Your opponent will be able to see your status.", false);
+      message("Confirm when you're ready. Your opponent will be able to see your status. The match starts automatically when both players are ready.", false);
     }
   }
 
