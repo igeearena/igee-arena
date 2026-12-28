@@ -120,7 +120,7 @@ Deno.serve(async (req: Request) => {
           task: "dls_final_score_and_image_integrity",
           image_base64: imageBase64,
           mime_type: detectedType,
-          claimed_player_score: submission.player_score,
+          viewer_is_player_one: playerId === match.player_one_id,\n          claimed_player_score: submission.player_score,
           claimed_opponent_score: submission.opponent_score,
           required_output: {
             score_player_one: "integer 0..99",
