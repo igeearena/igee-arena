@@ -14,6 +14,10 @@
 .list{display:grid;gap:12px}.card{padding:16px;border:1px solid #252d49;border-radius:18px;background:linear-gradient(145deg,#11172b,#0d1020);box-shadow:0 8px 24px #0003}
 .row{display:flex;align-items:center;justify-content:space-between;gap:12px}.game{font-size:15px;font-weight:900}.meta{color:#aeb3c9;font-size:12px;margin-top:7px}.pill{font-size:10px;font-weight:900;letter-spacing:.5px;padding:7px 10px;border-radius:30px;background:#241b3d;color:#c8aaff;border:1px solid #59418a;white-space:nowrap}
 .amount{font-weight:900;color:#8ee8b5;font-size:14px;margin-top:13px}.open{display:block;margin-top:14px;padding:12px 14px;border-radius:12px;text-align:center;text-decoration:none;color:#fff;font-weight:900;font-size:12px;background:linear-gradient(100deg,#8756ee,#397bff)}
+.actions{display:grid;grid-template-columns:1fr;gap:9px;margin-top:10px}
+.close-match{width:100%;min-height:42px;border:1px solid #8b394b;border-radius:11px;background:linear-gradient(100deg,#321824,#241321);color:#ff9aaa;font-weight:900;font-size:11px;letter-spacing:.35px;cursor:pointer}
+.close-match:disabled{opacity:.55;cursor:wait}
+.card-note{margin-top:8px;color:#929ab5;font-size:10px;line-height:1.45}
 .empty,.loading{padding:24px;text-align:center;border:1px dashed #343454;border-radius:16px;color:#b9bfd4;background:#101225;font-size:13px;line-height:1.6}
 .bottom{position:fixed;bottom:0;left:0;right:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:#080817ed;border-top:1px solid #25253c;text-align:center}.bottom a{color:#bda2ff;text-decoration:none;font-size:12px;font-weight:800}
 
@@ -47,13 +51,14 @@
   const {data:auth,error:authError}=await client.auth.getUser();
   if(authError||!auth.user){root.innerHTML='<div class="empty">Please sign in to see your matches.<br><br><a class="open" href="index.html">SIGN IN</a></div>';return}
   const uid=auth.user.id;
-  const {data,error}=await client.from("arena_matches").select("id,player_one_id,player_two_id,game_name,stake_amount,match_status,funding_status,scheduled_at,created_at").or("player_one_id.eq."+uid+",player_two_id.eq."+uid).order("created_at",{ascending:false}).limit(50);
+  const {data,error}=await client.from("arena_matches").select("id,player_one_id,player_two_id,game_name,stake_amount,match_status,funding_status,scheduled_at,started_at,created_at").or("player_one_id.eq."+uid+",player_two_id.eq."+uid).order("created_at",{ascending:false}).limit(50);
   if(error){root.innerHTML='<div class="empty">Your matches could not be loaded right now. '+esc(error.message)+'</div>';return}
   if(!data||!data.length){root.innerHTML='<div class="empty">You have no matches yet.<br>Join a challenge and it will appear here.<a class="open" href="challenges.html">BROWSE CHALLENGES</a></div>';return}
   root.innerHTML=data.map(m=>{
    const game=String(m.game_name||"").toLowerCase(),isE=game.includes("efootball"),url=(isE?"efootball-match-room.html":"dls-match-room.html")+"?match_id="+encodeURIComponent(m.id);
    const state=m.funding_status==="reserved"?"STAKE SECURED":String(m.match_status||"WAITING").replace(/_/g," ").toUpperCase();
-   return '<article class="card"><div class="row"><div class="game">'+esc(m.game_name||"Game match")+'</div><span class="pill">'+esc(state)+'</span></div><div class="meta">Match ID: '+esc(String(m.id).slice(0,8).toUpperCase())+' · '+(m.player_one_id===uid?"You created this match":"You joined this match")+'</div><div class="amount">Entry amount: '+money(m.stake_amount)+'</div><a class="open" href="'+url+'">OPEN '+(isE?"eFOOTBALL":"DLS")+' MATCH ROOM</a></article>';
+   const canClose=m.player_one_id===uid&&m.match_status==="scheduled"&&!m.started_at&&m.funding_status==="reserved";
+   return '<article class="card" data-match-id="'+esc(m.id)+'"><div class="row"><div class="game">'+esc(m.game_name||"Game match")+'</div><span class="pill">'+esc(state)+'</span></div><div class="meta">Match ID: '+esc(String(m.id).slice(0,8).toUpperCase())+' · '+(m.player_one_id===uid?"You created this match":"You joined this match")+'</div><div class="amount">Entry amount: '+money(m.stake_amount)+'</div><a class="open" href="'+url+'">OPEN '+(isE?"eFOOTBALL":"DLS")+' MATCH ROOM</a>'+(canClose?'<div class="actions"><button class="close-match" type="button" data-close-match="'+esc(m.id)+'">CLOSE MATCH &amp; REFUND STAKE</button></div><div class="card-note">Only available before the match starts. The reserved stakes will be returned to the participating wallets.</div>':'')+'</article>';
   }).join("");
  }
  load().catch(e=>{root.innerHTML='<div class="empty">Unable to load your matches. Please refresh.</div>';console.error(e)});
