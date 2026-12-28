@@ -2,7 +2,7 @@
 
 (function () {
   const db = window.igeeSupabase;
-  const matchId = new URLSearchParams(location.search).get("match_id") || new URLSearchParams(location.search).get("id");
+  let matchId = new URLSearchParams(location.search).get("match_id") || new URLSearchParams(location.search).get("id");
   const scoreMe = document.getElementById("dlsMyScore");
   const scoreOpponent = document.getElementById("dlsOpponentScore");
   const fileInput = document.getElementById("dlsResultEvidence");
@@ -124,6 +124,16 @@
       busy = false;
       submitBtn.disabled = false;
       if (submitBtn.textContent === "UPLOADING SECURE EVIDENCE…") submitBtn.textContent = "SUBMIT SCORE & SCREENSHOT";
+    }
+  });
+
+  window.addEventListener("igee-match-loaded", event => {
+    if (event.detail && event.detail.matchId && event.detail.matchId !== matchId) {
+      matchId = event.detail.matchId;
+      init().catch(error => {
+        say(ownStatus, error.message || "Could not load result verification.", true);
+        say(opponentStatus, "Opponent submission status is unavailable until this match is loaded.", true);
+      });
     }
   });
 
