@@ -36,12 +36,20 @@
      addMeta(meta,"MATCH ID",r.match_code);addMeta(meta,"ENTRY STAKE","₦"+Number(r.stake_amount).toLocaleString("en-NG"));
      addMeta(meta,"PLAYERS",String(r.players_joined)+ " / 2");addMeta(meta,"CREATED BY",r.creator_nickname||"IGEE ARENA");
      addMeta(meta,"WINNER PAYOUT","₦"+Math.floor(Number(r.stake_amount)*1.8).toLocaleString("en-NG"));
+     if(Number(r.players_joined)===1){
+       const waiting=make("p","challenge-waiting-note",
+         String(r.game_name||"").toLowerCase().includes("dream league")
+           ? "1 player has joined and secured their stake. The DLS Friend Match code will appear automatically when the second player joins and secures their stake."
+           : "1 player has joined and secured their stake. The match room will become available when the second player joins and secures their stake.");
+       waiting.setAttribute("role","status");
+       card.append(top,meta,waiting);
+     }
      const actions=make("div","challenge-actions");
      const copy=make("button","btn secondary","COPY MATCH ID");copy.type="button";copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(r.match_code);copy.textContent="COPIED"}catch(_){search.value=r.match_code;search.focus();search.select()}});
      actions.append(copy);
      const alreadyJoined=r.player_one_id===userId||r.player_two_id===userId;
      if(alreadyJoined){
-       actions.append(make("span","muted","You joined — waiting for another player"));
+       actions.append(make("span","muted",Number(r.players_joined)===2?"Both players joined — opening match room":"You joined — waiting for the second player to secure their stake"));
        const isCreator = r.creator_id === userId;
        const leave=make("button","btn secondary",isCreator?"CLOSE CHALLENGE":"LEAVE CHALLENGE");leave.type="button";
        leave.addEventListener("click",async()=>{
