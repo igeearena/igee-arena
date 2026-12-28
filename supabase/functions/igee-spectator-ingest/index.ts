@@ -70,7 +70,7 @@ Deno.serve(async (req: Request) => {
 
     const { data: match, error: matchError } = await admin
       .from("arena_matches")
-      .select("id,player_one_id,player_two_id,game_name,match_status,spectator_status")
+      .select("id,player_one_id,player_two_id,match_status,spectator_status")
       .eq("id", session.match_id)
       .maybeSingle();
 
@@ -101,6 +101,11 @@ Deno.serve(async (req: Request) => {
       return reply({ ok: true, event_type: eventType, session_id: session.id });
     }
 
+    if (eventType === "capture_stopped") {
+      await admin.from("spectator_sessions").update({ last_heartbeat_at: now }).eq("id", session.id);
+      return reply({ ok: true, event_type: eventType, session_id: session.id, awaiting_recording_upload: true });
+    }
+
     if (eventType === "score_reading") {
       const eventId = body.provider_event_id;
       const one = body.score_player_one;
@@ -120,6 +125,31 @@ Deno.serve(async (req: Request) => {
       if (!details || typeof details !== "object" || Array.isArray(details)) {
         return reply({ error: "detection_details must be a JSON object." }, 400);
       }
+      // DLS final-score readings arrive as LEFT/RIGHT values from device OCR.
+      // Resolve those positions against each participant's saved side on the server.
+      const isFinalScreen = body.is_final_screen === true;
+      const left = body.observed_left_score;
+      const right = body.observed_right_score;
+      if (!isFinalScreen || !Number.isInteger(left) || left < 0 || left > 100000 ||
+          !Number.isInteger(right) || right < 0 || right > 100000) {
+        return reply({ error: "A DLS final-screen reading with observed LEFT and RIGHT scores is required." }, 400);
+      }
+      const { data: sideRows, error: sideError } = await admin
+        .from("spectator_match_consents")
+        .select("player_id,chosen_side,consented")
+        .eq("arena_match_id", match.id)
+        .in("player_id", [match.player_one_id, match.player_two_id]);
+      if (sideError) return reply({ error: "Unable to verify saved player sides." }, 500);
+      const p1Side = sideRows?.find((row: { player_id: string }) => row.player_id === match.player_one_id);
+      const p2Side = sideRows?.find((row: { player_id: string }) => row.player_id === match.player_two_id);
+      if (!p1Side?.consented || !p2Side?.consented ||
+          !["LEFT", "RIGHT"].includes(p1Side.chosen_side) ||
+          !["LEFT", "RIGHT"].includes(p2Side.chosen_side) ||
+          p1Side.chosen_side === p2Side.chosen_side) {
+        return reply({ error: "Both players must have consented and saved opposite DLS sides." }, 409);
+      }
+      const scoreOne = p1Side.chosen_side === "LEFT" ? left : right;
+      const scoreTwo = p2Side.chosen_side === "LEFT" ? left : right;
 
       const { data: existing } = await admin.from("spectator_score_readings")
         .select("id").eq("session_id", session.id).eq("provider_event_id", eventId).maybeSingle();
@@ -128,10 +158,14 @@ Deno.serve(async (req: Request) => {
       const { data: reading, error } = await admin.from("spectator_score_readings")
         .insert({
           session_id: session.id,
-          score_player_one: one,
-          score_player_two: two,
+          score_player_one: scoreOne,
+          score_player_two: scoreTwo,
+          observed_left_score: left,
+          observed_right_score: right,
+          is_final_screen: true,
+          mapping_status: "mapped",
           confidence,
-          detection_details: details,
+          detection_details: { ...details, server_player_one_side: p1Side.chosen_side, server_player_two_side: p2Side.chosen_side },
           provider_event_id: eventId,
           source_frame_hash: typeof body.source_frame_hash === "string" ? body.source_frame_hash.slice(0, 128) : null,
           frame_timestamp_ms: Number.isSafeInteger(body.frame_timestamp_ms) && body.frame_timestamp_ms >= 0 ? body.frame_timestamp_ms : null,
@@ -179,7 +213,27 @@ Deno.serve(async (req: Request) => {
         console.error("Recording evidence metadata insert failed:", evidenceError.message);
         return reply({ error: "Recording uploaded but evidence registration failed." }, 500);
       }
-      return reply({ ok: true, evidence_id: evidence.id, file_size_bytes: evidence.file_size_bytes, expires_in_hours: 48 });
+      const { error: completeError } = await admin.from("spectator_sessions")
+        .update({ session_status: "completed", ended_at: now, last_heartbeat_at: now })
+        .eq("id", session.id);
+      if (completeError) {
+        console.error("Spectator session completion failed:", completeError.message);
+        return reply({ error: "Recording is stored but the capture session could not be finalized." }, 500);
+      }
+      const { data: paired } = await admin.from("spectator_sessions")
+        .select("id").eq("match_id", match.id).eq("session_status", "completed");
+      let verification = "collecting";
+      if ((paired || []).length >= 2) {
+        const { data: verified, error: verifyError } = await admin.rpc("verify_spectator_match", { p_match_id: match.id });
+        if (verifyError) {
+          console.error("Trusted spectator verification failed:", verifyError.message);
+          verification = "review_or_retry";
+        } else {
+          verification = verified === true ? "verified_and_settlement_attempted" : "collecting_or_review";
+        }
+      }
+      return reply({ ok: true, evidence_id: evidence.id, file_size_bytes: evidence.file_size_bytes,
+        expires_in_hours: 48, session_completed: true, verification });
     }
 
     if (eventType === "verification") {
