@@ -117,7 +117,19 @@
         p_evidence_size_bytes: file.size
       });
       if (result.error) throw result.error;
-      say(ownStatus, "Your score and original screenshot have been securely submitted. The result is awaiting verification and your opponent's submission. No payout has been made yet.", false);
+      say(ownStatus, "Evidence uploaded. Running secure file and result checks…", false);
+      const verification = await db.functions.invoke("dls-evidence-verifier", {
+        body: { match_id: matchId }
+      });
+      if (verification.error) {
+        say(ownStatus, "Your screenshot is safely submitted, but automatic analysis could not run. The match must go to administrator review; no payout was made.", true);
+      } else if (verification.data?.status === "verified") {
+        say(ownStatus, "Your screenshot passed the first trusted OCR check. Both players still need matching verified evidence and result confirmation before settlement.", false);
+      } else {
+        say(ownStatus, "Your screenshot is safely submitted and flagged for administrator review. " +
+          (verification.data?.reason || "Trusted image analysis is not configured yet.") +
+          " No automatic payout was made.", false);
+      }
       submitBtn.textContent = "UPDATE MY RESULT SUBMISSION";
       await refresh();
     } catch (error) {
