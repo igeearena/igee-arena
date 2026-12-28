@@ -107,7 +107,12 @@ Deno.serve(async (req: Request) => {
     const timeout = setTimeout(() => controller.abort(), 25000);
     let analysis: Record<string, unknown>;
     try {
-      const imageBase64 = btoa(String.fromCharCode(...bytes));
+      let binary = "";
+      const chunkSize = 0x8000;
+      for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+        binary += String.fromCharCode(...bytes.subarray(offset, Math.min(offset + chunkSize, bytes.length)));
+      }
+      const imageBase64 = btoa(binary);
       const response = await fetch(ocrEndpoint, {
         method: "POST",
         headers: { "Authorization": "Bearer " + ocrKey, "Content-Type": "application/json" },
