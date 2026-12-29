@@ -657,6 +657,8 @@
       <button class="primary-btn" id="submitDlsResult" type="button">SUBMIT SCORE & SCREENSHOT</button>
       <div class="status-box" id="dlsHybridStatus" role="status" aria-live="polite">Loading your match verification status…</div>
       <div id="dlsHybridOpponentStatus" class="status-box">Waiting for opponent submission status…</div>
+      <button class="primary-btn" id="confirmDlsVerifiedResult" type="button" disabled>CONFIRM VERIFIED FINAL SCORE</button>
+      <div class="dls-code-help">This button unlocks only after both screenshots pass trusted OCR and show the same non-tied final score. Both players must confirm before the secure settlement function can release the winner payout.</div>
       <div class="warning-box" style="margin-top:12px;"><strong>Settlement protection:</strong> No wallet payout is made from a player's claim alone. A result must pass the configured verification checks; a mismatch or suspicious image goes to admin review. The 10% platform fee is applied only during an eligible settlement.</div>
     </section>
 
@@ -671,7 +673,7 @@
   <script src="js/supabase.js"></script><script src="js/player-access.js"></script>
   <script src="js/dls-match-coordination.js?v=20261229-1"></script>
   <script src="js/match-room-countdown.js"></script>
-  <script src="js/dls-hybrid-verification.js?v=20261229-hybrid2"></script>
+  <script src="js/dls-hybrid-verification.js?v=20261229-hybrid3"></script>
   <script>
     document.getElementById("year").textContent =
       new Date().getFullYear();
