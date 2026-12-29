@@ -171,7 +171,8 @@ Deno.serve(async (req: Request) => {
       return respond({ error: "OCR succeeded but the result could not be saved." }, 500);
     }
     await admin.from("dls_hybrid_result_submissions").update({
-      ocr_status: "manual_review", ocr_model_version: "OCR.space Engine 2 (text extraction only)",
+      ocr_status: "manual_review", ocr_extracted_text: parsedText.slice(0, 12000),
+      ocr_model_version: "OCR.space Engine 2 (text extraction only)",
       ocr_checked_at: new Date().toISOString(), updated_at: new Date().toISOString()
     }).eq("match_id", match.id).eq("player_id", playerId);
     await admin.from("arena_matches").update({ match_status: "under_review", result_status: "evidence_review" }).eq("id", match.id);
