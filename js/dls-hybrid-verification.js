@@ -91,6 +91,17 @@
     if (!String(match.game_name || "").toLowerCase().includes("dream league soccer")) {
       throw new Error("This hybrid screenshot flow is currently enabled for DLS matches.");
     }
+    const resultIsUnlocked = match.funding_status === "reserved" &&
+      ["in_progress", "awaiting_result", "under_review"].includes(match.match_status);
+    [scoreMe, scoreOpponent, fileInput, submitBtn].forEach(control => {
+      if (control) control.disabled = !resultIsUnlocked;
+    });
+    if (confirmBtn) confirmBtn.disabled = true;
+    if (!resultIsUnlocked) {
+      say(ownStatus, "Result submission is locked. It opens for both players only after the funded match has started. Finish the match countdown and play first.", false);
+      say(opponentStatus, "Waiting for the match to start. Screenshot evidence cannot be submitted before gameplay begins.", false);
+      return;
+    }
     await refresh();
   }
 
