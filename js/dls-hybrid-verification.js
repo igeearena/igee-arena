@@ -10,6 +10,7 @@
   const submitBtn = document.getElementById("submitDlsResult");
   const ownStatus = document.getElementById("dlsHybridStatus");
   const opponentStatus = document.getElementById("dlsHybridOpponentStatus");
+  const confirmBtn = document.getElementById("confirmDlsVerifiedResult");
   if (!db || !submitBtn || !ownStatus) return;
 
   let userId = null;
@@ -45,7 +46,7 @@
   async function refresh() {
     if (!matchId || !userId) return;
     const { data, error } = await db.from("dls_hybrid_result_submissions")
-      .select("player_id,player_score,opponent_score,ocr_status,ocr_confidence,submitted_at")
+      .select("player_id,player_score,opponent_score,ocr_status,ocr_confidence,ocr_player_one_score,ocr_player_two_score,submitted_at")
       .eq("match_id", matchId);
     if (error) throw error;
     const rows = data || [];
@@ -59,6 +60,14 @@
     say(opponentStatus, other
       ? "Opponent submitted a result. Claimed score from their side: " + other.player_score + "–" + other.opponent_score + ". Verification: " + String(other.ocr_status || "pending").replace(/_/g, " ").toUpperCase() + "."
       : "Waiting for your opponent to submit their score and screenshot.", false);
+    const independentlyVerified = rows.length === 2 && rows.every(x => x.ocr_status === "verified" && Number(x.ocr_confidence) >= 0.95) &&
+      rows[0].ocr_player_one_score === rows[1].ocr_player_one_score &&
+      rows[0].ocr_player_two_score === rows[1].ocr_player_two_score &&
+      rows[0].ocr_player_one_score !== rows[0].ocr_player_two_score;
+    if (confirmBtn) {
+      confirmBtn.disabled = !independentlyVerified || busy;
+      confirmBtn.textContent = independentlyVerified ? "CONFIRM VERIFIED FINAL SCORE" : "WAITING FOR BOTH VERIFIED SCREENSHOTS";
+    }
     if (mine) {
       scoreMe.value = String(mine.player_score);
       scoreOpponent.value = String(mine.opponent_score);
@@ -84,6 +93,24 @@
     }
     await refresh();
   }
+
+  if (confirmBtn) confirmBtn.addEventListener("click", async () => {
+    if (busy || confirmBtn.disabled) return;
+    busy = true; confirmBtn.disabled = true; confirmBtn.textContent = "CONFIRMING & CHECKING SETTLEMENT…";
+    try {
+      const result = await db.functions.invoke("dls-confirm-settlement", { body: { match_id: matchId } });
+      if (result.error) throw result.error;
+      const data = result.data || {};
+      if (data.status === "settled") {
+        say(ownStatus, "Verified match settled. Winner payout: " + Number(data.settlement?.payout || 0).toLocaleString() + " NGN. Platform fee: " + Number(data.settlement?.fee || 0).toLocaleString() + " NGN.", false);
+      } else {
+        say(ownStatus, data.message || "Your confirmation is saved. Waiting for the opponent to confirm.", false);
+      }
+      await refresh();
+    } catch (error) {
+      say(ownStatus, error.message || "Could not confirm the verified result.", true);
+    } finally { busy = false; await refresh().catch(() => {}); }
+  });
 
   submitBtn.addEventListener("click", async () => {
     if (busy) return;
