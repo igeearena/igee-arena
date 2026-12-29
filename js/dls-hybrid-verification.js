@@ -128,11 +128,13 @@
     busy = true;
     submitBtn.disabled = true;
     submitBtn.textContent = "UPLOADING SECURE EVIDENCE…";
+    let uploadedPath = null;
     try {
       const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
       const path = matchId + "/" + userId + "/" + Date.now() + "." + ext;
+      uploadedPath = path;
       const upload = await db.storage.from("match-evidence").upload(path, file, {
-        contentType: file.type, upsert: true, cacheControl: "3600"
+        contentType: file.type, upsert: false, cacheControl: "3600"
       });
       if (upload.error) throw upload.error;
       const result = await db.rpc("submit_dls_hybrid_result", {
@@ -160,6 +162,10 @@
       submitBtn.textContent = "UPDATE MY RESULT SUBMISSION";
       await refresh();
     } catch (error) {
+      if (uploadedPath) {
+        const cleanup = await db.storage.from("match-evidence").remove([uploadedPath]);
+        if (cleanup.error) console.warn("Could not clean up unlinked evidence object:", cleanup.error.message);
+      }
       say(ownStatus, error.message || "Could not submit your result. Please try again.", true);
     } finally {
       busy = false;
