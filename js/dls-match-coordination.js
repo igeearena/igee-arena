@@ -128,7 +128,7 @@
     }
     currentUserId = authData.user.id;
 
-    const columns = "id,player_one_id,player_two_id,game_name,stake_amount,currency,funding_status,match_status,dls_room_code,dls_room_code_expires_at,player_one_ready,player_two_ready,scheduled_at,started_at,created_at";
+    const columns = "id,player_one_id,player_two_id,game_name,stake_amount,currency,funding_status,match_status,dls_room_code,dls_room_code_expires_at,player_one_ready,player_two_ready,start_countdown_at,scheduled_at,started_at,created_at";
     let data = null;
     if (matchId) {
       const result = await client.from("arena_matches").select(columns).eq("id", matchId).maybeSingle();
@@ -179,6 +179,12 @@
     if (prep.opponent) prep.opponent.textContent = opponent?.nickname || "Opponent";
     if (prep.opponentId) prep.opponentId.textContent = "Opponent Player ID: " + (opponent?.player_id || "—");
     render();
+    if (data.player_one_ready && data.player_two_ready && !data.start_countdown_at && data.funding_status === "reserved") {
+      const { data: countdownAt, error: countdownError } = await client.rpc("start_arena_match_countdown", { p_match_id: data.id });
+      if (countdownError) throw countdownError;
+      currentMatch.start_countdown_at = countdownAt;
+      message("Both players are ready. Five-second countdown started. Get ready to open Dream League Soccer.", false);
+    }
     if (data.funding_status !== "reserved") return;
 
     if (data.player_one_id && data.player_two_id && data.player_one_id !== data.player_two_id &&
@@ -211,7 +217,14 @@
         currentMatch.player_two_ready = row.player_two_ready;
         currentMatch.dls_room_code = row.dls_room_code;
       }
-      message("Your ready status has been saved.", false);
+      if (row && row.all_players_ready) {
+        const { data: countdownAt, error: countdownError } = await client.rpc("start_arena_match_countdown", { p_match_id: matchId });
+        if (countdownError) throw countdownError;
+        currentMatch.start_countdown_at = countdownAt;
+        message("Both players are ready. Five-second countdown started. Get ready to open Dream League Soccer.", false);
+      } else {
+        message("Your READY status is saved. Waiting for the other player.", false);
+      }
     } catch (error) {
       message(error.message || "Could not save your ready status.", true);
     } finally {
