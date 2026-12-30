@@ -53,7 +53,7 @@
   async function refresh() {
     if (!matchId || !userId) return;
     const { data, error } = await db.from("dls_hybrid_result_submissions")
-      .select("player_id,player_score,opponent_score,ocr_status,ocr_confidence,ocr_player_one_score,ocr_player_two_score,submitted_at")
+      .select("player_id,player_score,opponent_score,ocr_status,ocr_confidence,ocr_player_one_score,ocr_player_two_score,ocr_model_version,ocr_extracted_text,submitted_at")
       .eq("match_id", matchId);
     if (error) throw error;
     const rows = data || [];
@@ -62,10 +62,12 @@
     say(ownStatus, mine
       ? (mine.ocr_status === "verified"
         ? "Your screenshot passed the trusted verification stage. Score: " + mine.player_score + "–" + mine.opponent_score + ". Waiting for the remaining match checks."
-        : "Your screenshot is saved. Verification status: " + String(mine.ocr_status || "pending").replace(/_/g, " ").toUpperCase() + ". Trusted image analysis is not connected yet, so no automatic payout can be made from this submission.")
+        : (String(mine.ocr_model_version || "").includes("OCR.space")
+          ? "OCR is connected and has extracted text from your screenshot. Screenshot authenticity and final-score matching still need verification, so this submission remains in administrator review. No payout has been made."
+          : "Your screenshot is saved. Verification status: " + String(mine.ocr_status || "pending").replace(/_/g, " ").toUpperCase() + ". Further verification is required before any payout."))
       : "You have not submitted your result yet.", false);
     say(opponentStatus, other
-      ? "Opponent submitted a result. Claimed score from their side: " + other.player_score + "–" + other.opponent_score + ". Verification: " + String(other.ocr_status || "pending").replace(/_/g, " ").toUpperCase() + "."
+      ? "Opponent submitted a result. Claimed score from their side: " + other.player_score + "–" + other.opponent_score + ". Verification: " + String(other.ocr_status || "pending").replace(/_/g, " ").toUpperCase() + (String(other.ocr_model_version || "").includes("OCR.space") ? " (text extracted; authenticity and score matching still need review)." : ".")
       : "Waiting for your opponent to submit their score and screenshot.", false);
     const independentlyVerified = rows.length === 2 && rows.every(x => x.ocr_status === "verified" && Number(x.ocr_confidence) >= 0.95) &&
       rows[0].ocr_player_one_score === rows[1].ocr_player_one_score &&
