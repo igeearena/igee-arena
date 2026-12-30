@@ -158,7 +158,7 @@
       });
       if (result.error) throw result.error;
       say(ownStatus, "Evidence uploaded. Running secure file and result checks…", false);
-      const verification = await db.functions.invoke("match-evidence-ocr", {
+      const verification = await db.functions.invoke("dls-evidence-verifier", {
         body: { match_id: matchId }
       });
       if (verification.error) {
