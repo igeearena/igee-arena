@@ -15,6 +15,7 @@
   verifyBtn.type = "button";
   verifyBtn.className = submitBtn ? submitBtn.className : "btn";
   verifyBtn.textContent = "RECHECK MY SCREENSHOT";
+  verifyBtn.disabled = true;
   verifyBtn.style.marginLeft = "8px";
   if (submitBtn && submitBtn.parentNode) submitBtn.insertAdjacentElement("afterend", verifyBtn);
   if (!db || !submitBtn || !ownStatus) return;
