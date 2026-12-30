@@ -100,7 +100,8 @@
     }
     const resultIsUnlocked = match.funding_status === "reserved" &&
       ["in_progress", "awaiting_result", "under_review"].includes(match.match_status);
-    verifyBtn.disabled = true;\n    [scoreMe, scoreOpponent, fileInput, submitBtn].forEach(control => {
+    verifyBtn.disabled = true;
+    [scoreMe, scoreOpponent, fileInput, submitBtn].forEach(control => {
       if (control) control.disabled = !resultIsUnlocked;
     });
     if (confirmBtn) confirmBtn.disabled = true;
@@ -110,7 +111,32 @@
       return;
     }
     await refresh();
+    verifyBtn.disabled = false;
   }
+
+  verifyBtn.addEventListener("click", async () => {
+    if (busy || verifyBtn.disabled || !matchId) return;
+    busy = true;
+    verifyBtn.disabled = true;
+    verifyBtn.textContent = "CHECKING SCREENSHOT…";
+    try {
+      const { data, error } = await db.functions.invoke("dls-evidence-verifier", {
+        body: { match_id: matchId }
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      say(ownStatus, data?.status === "verified"
+        ? "Trusted screenshot verification passed. Waiting for both verified results and player confirmations."
+        : (data?.reason || "The evidence was checked but is not cleared for automatic payout."), false);
+      await refresh();
+    } catch (error) {
+      say(ownStatus, error.message || "Could not recheck the submitted evidence.", true);
+    } finally {
+      busy = false;
+      verifyBtn.disabled = false;
+      verifyBtn.textContent = "RECHECK MY SCREENSHOT";
+    }
+  });
 
   if (confirmBtn) confirmBtn.addEventListener("click", async () => {
     if (busy || confirmBtn.disabled) return;
