@@ -180,13 +180,17 @@
     if (prep.youId) prep.youId.textContent = "Your Player ID: " + (me?.player_id || "—");
     if (prep.opponent) prep.opponent.textContent = opponent?.nickname || "Opponent";
     if (prep.opponentId) prep.opponentId.textContent = "Opponent Player ID: " + (opponent?.player_id || "—");
-    render();
     if (data.player_one_ready && data.player_two_ready && !data.start_countdown_at && data.funding_status === "reserved") {
       const { data: countdownAt, error: countdownError } = await client.rpc("start_arena_match_countdown", { p_match_id: data.id });
-      if (countdownError) throw countdownError;
-      currentMatch.start_countdown_at = countdownAt;
-      message("Both players are ready. Five-second countdown started. Get ready to open Dream League Soccer.", false);
+      if (countdownError) {
+        console.error("Could not start shared DLS countdown:", countdownError);
+        message("Both players are READY, but the shared countdown could not start: " + (countdownError.message || "Please refresh and try again."), true);
+      } else {
+        currentMatch.start_countdown_at = countdownAt;
+        window.dispatchEvent(new CustomEvent("igee-dls-countdown-updated", { detail: { matchId: data.id, startAt: countdownAt } }));
+      }
     }
+    render();
     if (data.funding_status !== "reserved") return;
 
     if (data.player_one_id && data.player_two_id && data.player_one_id !== data.player_two_id &&
@@ -279,7 +283,7 @@
   load().catch(error => message(error.message || "Could not load DLS match coordination.", true));
   refreshTimer = window.setInterval(() => {
     load().catch(error => console.error("DLS match refresh failed:", error));
-  }, 8000);
+  }, 1500);
   window.addEventListener("beforeunload", () => {
     if (refreshTimer) window.clearInterval(refreshTimer);
   });
