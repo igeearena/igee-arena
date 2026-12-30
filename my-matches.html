@@ -14,7 +14,7 @@
 .list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.card{padding:16px;border:1px solid #252d49;border-radius:18px;background:linear-gradient(145deg,#11172b,#0d1020);box-shadow:0 8px 24px #0003}
 .row{display:flex;align-items:center;justify-content:space-between;gap:12px}.game{font-size:15px;font-weight:900}.meta{color:#aeb3c9;font-size:12px;margin-top:7px}.pill{font-size:10px;font-weight:900;letter-spacing:.5px;padding:7px 10px;border-radius:30px;background:#241b3d;color:#c8aaff;border:1px solid #59418a;white-space:nowrap}
 .amount{font-weight:900;color:#8ee8b5;font-size:14px;margin-top:13px}.open{display:block;margin-top:14px;padding:12px 14px;border-radius:12px;text-align:center;text-decoration:none;color:#fff;font-weight:900;font-size:12px;background:linear-gradient(100deg,#8756ee,#397bff)}
-.actions{display:grid;grid-template-columns:1fr;gap:9px;margin-top:10px}
+.actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px;margin-top:14px;align-items:stretch}.actions .open{margin:0;min-width:0;padding:11px 8px;font-size:10px}.actions .close-match{min-width:0;padding:10px 8px;font-size:10px;line-height:1.35}
 .close-match{width:100%;min-height:42px;border:1px solid #8b394b;border-radius:11px;background:linear-gradient(100deg,#321824,#241321);color:#ff9aaa;font-weight:900;font-size:11px;letter-spacing:.35px;cursor:pointer}
 .close-match:disabled{opacity:.55;cursor:wait}
 .card-note{margin-top:8px;color:#929ab5;font-size:10px;line-height:1.45}
@@ -29,7 +29,7 @@
 }
 .page > .hero h1{display:block;width:100%;max-width:100%;margin:0 0 10px!important;font-size:clamp(27px,7vw,36px)!important;line-height:1.08!important;letter-spacing:-.8px!important;overflow-wrap:normal}
 .page > .hero p{display:block;width:100%;max-width:620px;margin:0!important;color:#aaaac5;font-size:13px;line-height:1.65}
-@media(max-width:760px){.list{grid-template-columns:1fr}.wrap{padding:16px 14px 105px}.hero h1{font-size:clamp(27px,7vw,34px)}}
+@media(max-width:760px){.list{grid-template-columns:1fr}.wrap{padding:16px 14px 105px}.hero h1{font-size:clamp(27px,7vw,34px)}}@media(max-width:360px){.actions{gap:7px}.actions .open,.actions .close-match{font-size:9px;padding-left:5px;padding-right:5px}}
 
 /* Compact, modern IGEE ARENA match-lobby styling */
 .card{padding:17px;border-radius:16px;border:1px solid #2b3150;background:linear-gradient(145deg,#14192e,#0c1020);box-shadow:0 12px 28px #0004}.game{font-size:15px;letter-spacing:-.2px}.meta{line-height:1.55}.amount{font-size:15px}.open{min-height:46px;display:flex;align-items:center;justify-content:center;border-radius:11px;letter-spacing:.35px}
@@ -98,8 +98,8 @@
   root.innerHTML=visible.map(m=>{
    const game=String(m.game_name||"").toLowerCase(),isE=game.includes("efootball"),url=(isE?"efootball-match-room.html":"dls-match-room.html")+"?match_id="+encodeURIComponent(m.id);
    const state=m.funding_status==="reserved"?"STAKE SECURED":String(m.match_status||"WAITING").replace(/_/g," ").toUpperCase();
-   const canClose=m.player_one_id===uid&&["scheduled","in_progress"].includes(m.match_status)&&!m.started_at&&m.funding_status==="reserved"&&!["capturing","verifying","verified"].includes(m.spectator_status||"not_started");
-   return '<article class="card" data-match-id="'+esc(m.id)+'"><div class="row"><div class="game">'+esc(m.game_name||"Game match")+'</div><span class="pill">'+esc(state)+'</span></div><div class="meta">Match ID: '+esc(String(m.id).slice(0,8).toUpperCase())+' · '+(m.player_one_id===uid?"You created this match":"You joined this match")+'</div><div class="amount">Entry amount: '+money(m.stake_amount)+'</div><a class="open" href="'+url+'">OPEN '+(isE?"eFOOTBALL":"DLS")+' MATCH ROOM</a>'+(canClose?'<div class="actions"><button class="close-match" type="button" data-close-match="'+esc(m.id)+'">CLOSE MATCH &amp; REFUND STAKE</button></div><div class="card-note">Only available before the match starts. The reserved stakes will be returned to the participating wallets.</div>':'')+'</article>';
+   const terminalStates=["cancelled","completed","settled","awaiting_result","under_review","disputed","won","lost"];\n   const canClose=m.player_one_id===uid&&["reserved","pending"].includes(m.funding_status)&&!m.started_at&&!terminalStates.includes(String(m.match_status||"").toLowerCase())&&!["capturing","verifying","verified"].includes(m.spectator_status||"not_started");
+   return '<article class="card" data-match-id="'+esc(m.id)+'"><div class="row"><div class="game">'+esc(m.game_name||"Game match")+'</div><span class="pill">'+esc(state)+'</span></div><div class="meta">Match ID: '+esc(String(m.id).slice(0,8).toUpperCase())+' · '+(m.player_one_id===uid?"You created this match":"You joined this match")+'</div><div class="amount">Entry amount: '+money(m.stake_amount)+'</div>(canClose?'<div class="actions"><a class="open" href="'+url+'">OPEN '+(isE?"eFOOTBALL":"DLS")+' MATCH ROOM</a><button class="close-match" type="button" data-close-match="'+esc(m.id)+'">DELETE MATCH &amp; REFUND</button></div><div class="card-note">Available only before play begins. Reserved stakes are returned automatically to the players’ available wallets.</div>':'<a class="open" href="'+url+'">OPEN '+(isE?"eFOOTBALL":"DLS")+' MATCH ROOM</a>')+'</article>';
   }).join("");
  }
  const modal=document.getElementById("cancelMatchModal");
