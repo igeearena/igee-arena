@@ -104,8 +104,10 @@
 
     if (!fundingReady) {
       message("The match stake must be secured before either player can become ready or receive the DLS room code.", true);
+    } else if (allReady && match.start_countdown_at) {
+      message("Both players are ready. The shared five-second countdown is active. When it reaches zero, open Dream League Soccer and enter the shared Friend Match code.", false);
     } else if (allReady) {
-      message("Both players are ready. The DLS match is now live. Play in Dream League Live, then each player submits the original full-time screenshot below.", false);
+      message("Both players are ready. Starting the shared five-second countdown…", false);
     } else if (myReady && !opponentReady) {
       message("You're ready. Your opponent has not confirmed yet. You can send them a dashboard notification.", false);
     } else if (!myReady && opponentReady) {
