@@ -149,7 +149,7 @@ class SpectatorCaptureService : Service() {
                     }
                 },
                 onError = { },
-                onDlsFinalResult = { result ->
+                onDlsFinalResult = { result, ocrConfidence ->
                     val scoreKey = "${result.leftScore}:${result.rightScore}:${result.decisionType}:${result.leftPenaltyScore}:${result.rightPenaltyScore}"
                     if (lastDlsScoreKey != scoreKey) {
                         lastDlsScoreKey = scoreKey
@@ -175,11 +175,14 @@ class SpectatorCaptureService : Service() {
                                 .put("observed_left_score", result.leftScore)
                                 .put("observed_right_score", result.rightScore)
                                 .put("is_final_screen", true)
-                                .put("confidence", 0.99)
+                                .put("confidence", ocrConfidence)
                                 .put("frame_timestamp_ms", SystemClock.elapsedRealtime())
                                 .put("detection_details", JSONObject()
                                     .put("game", "Dream League Soccer")
                                     .put("screen", "full_time_result")
+                                    .put("ocr_engine", "google_mlkit_text_recognition")
+                                    .put("ocr_confidence_is_authenticity_score", false)
+                                    .put("ocr_confidence", ocrConfidence)
                                     .put("decision_type", result.decisionType)
                                     .put("observed_winner_side", result.winnerSide)
                                     .put("player_mapping", "server_mapped_from_player_side_selection")
@@ -296,7 +299,7 @@ class SpectatorCaptureService : Service() {
                 onError = { error ->
                     saveUploadStatus("OCR ERROR: ${error.message ?: "recognition failed"}")
                 },
-                onDlsFinalResult = { result ->
+                onDlsFinalResult = { result, _ ->
                     saveUploadStatus(
                         "LOCAL DLS RESULT DETECTED ✓ Left ${result.leftScore} - Right ${result.rightScore}" +
                         " | Winner side: ${result.winnerSide}. No match linked; nothing uploaded."
