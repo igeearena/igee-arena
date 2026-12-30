@@ -5,25 +5,34 @@
  const id=params.get("match_id")||params.get("id");
  const display=document.getElementById("matchCountdown");
  if(!client||!id||!display)return;
- let target=null,interval=null,loading=false;
+ let target=null,interval=null,loading=false,started=false;
  function render(){
    if(!target){display.textContent="00:00:00";return}
-   const seconds=Math.max(0,Math.floor((target-Date.now())/1000));
-   const hours=String(Math.floor(seconds/3600)).padStart(2,"0");
-   const minutes=String(Math.floor((seconds%3600)/60)).padStart(2,"0");
-   const secs=String(seconds%60).padStart(2,"0");
-   display.textContent=hours+":"+minutes+":"+secs;
-   if(seconds===0&&interval){clearInterval(interval);interval=null}
+   const ms=target-Date.now();
+   if(ms>0){
+     const seconds=Math.ceil(ms/1000);
+     display.textContent="00:00:"+String(seconds).padStart(2,"0");
+     return;
+   }
+   display.textContent="00:00:00";
+   if(!started){
+     started=true;
+     const hint=display.parentElement&&display.parentElement.querySelector("p");
+     if(hint)hint.textContent="COUNTDOWN COMPLETE — OPEN DREAM LEAGUE SOCCER AND ENTER YOUR SHARED FRIEND MATCH CODE.";
+     window.dispatchEvent(new CustomEvent("igee-dls-countdown-complete",{detail:{matchId:id}}));
+   }
+   if(interval){clearInterval(interval);interval=null}
  }
  async function init(){
    if(loading)return;loading=true;
    try{
-     const {data,error}=await client.from("arena_matches").select("scheduled_at").eq("id",id).maybeSingle();
+     const {data,error}=await client.from("arena_matches").select("start_countdown_at,scheduled_at").eq("id",id).maybeSingle();
      if(error)throw error;
-     target=data&&data.scheduled_at?new Date(data.scheduled_at).getTime():null;
+     const value=data&&(data.start_countdown_at||data.scheduled_at);
+     target=value?new Date(value).getTime():null;
      if(target&&!Number.isFinite(target))target=null;
      render();
-     if(target&&target>Date.now()&&!interval)interval=setInterval(render,1000);
+     if(target&&target>Date.now()&&!interval)interval=setInterval(render,200);
    }catch(e){display.textContent="00:00:00";console.warn("Match countdown unavailable",e)}
    finally{loading=false}
  }
