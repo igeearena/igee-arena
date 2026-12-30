@@ -90,7 +90,7 @@
   const {data:auth,error:authError}=await client.auth.getUser();
   if(authError||!auth.user){root.innerHTML='<div class="empty">Please sign in to see your matches.<br><br><a class="open" href="index.html">SIGN IN</a></div>';return}
   const uid=auth.user.id;
-  const {data,error}=await client.from("arena_matches").select("id,player_one_id,player_two_id,game_name,stake_amount,match_status,funding_status,spectator_status,scheduled_at,started_at,created_at").or("player_one_id.eq."+uid+",player_two_id.eq."+uid).order("created_at",{ascending:false}).limit(50);
+  const {data,error}=await client.from("arena_matches").select("id,player_one_id,player_two_id,game_name,stake_amount,match_status,funding_status,spectator_status,start_countdown_at,scheduled_at,started_at,created_at").or("player_one_id.eq."+uid+",player_two_id.eq."+uid).order("created_at",{ascending:false}).limit(50);
   if(error){root.innerHTML='<div class="empty">Your matches could not be loaded right now. '+esc(error.message)+'</div>';return}
   if(!data||!data.length){root.innerHTML='<div class="empty">You have no matches yet.<br>Join a challenge and it will appear here.<a class="open" href="challenges.html">BROWSE CHALLENGES</a></div>';return}
   const visible=data.filter(m=>m.match_status!=="cancelled"&&m.funding_status!=="refunded");
@@ -98,8 +98,7 @@
   root.innerHTML=visible.map(m=>{
    const game=String(m.game_name||"").toLowerCase(),isE=game.includes("efootball"),url=(isE?"efootball-match-room.html":"dls-match-room.html")+"?match_id="+encodeURIComponent(m.id);
    const state=m.funding_status==="reserved"?"STAKE SECURED":String(m.match_status||"WAITING").replace(/_/g," ").toUpperCase();
-   const terminalStates=["cancelled","completed","settled","awaiting_result","under_review","disputed","won","lost"];
-   const canClose=m.player_one_id===uid&&["reserved","pending"].includes(m.funding_status)&&!m.started_at&&!terminalStates.includes(String(m.match_status||"").toLowerCase())&&!["capturing","verifying","verified"].includes(m.spectator_status||"not_started");
+   const canClose=m.player_one_id===uid&&m.match_status==="scheduled"&&["reserved","pending"].includes(m.funding_status)&&!m.started_at&&!m.start_countdown_at&&!["capturing","verifying","verified"].includes(m.spectator_status||"not_started");
    return '<article class="card" data-match-id="'+esc(m.id)+'"><div class="row"><div class="game">'+esc(m.game_name||"Game match")+'</div><span class="pill">'+esc(state)+'</span></div><div class="meta">Match ID: '+esc(String(m.id).slice(0,8).toUpperCase())+' · '+(m.player_one_id===uid?"You created this match":"You joined this match")+'</div><div class="amount">Entry amount: '+money(m.stake_amount)+'</div>'+(canClose?'<div class="actions"><a class="open" href="'+url+'">OPEN '+(isE?"eFOOTBALL":"DLS")+' MATCH ROOM</a><button class="close-match" type="button" data-close-match="'+esc(m.id)+'">DELETE MATCH &amp; REFUND</button></div><div class="card-note">Available only before play begins. Reserved stakes are returned automatically to the players’ available wallets.</div>':'<a class="open" href="'+url+'">OPEN '+(isE?"eFOOTBALL":"DLS")+' MATCH ROOM</a>')+'</article>';
   }).join("");
  }
