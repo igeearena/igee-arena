@@ -11,6 +11,12 @@
   const ownStatus = document.getElementById("dlsHybridStatus");
   const opponentStatus = document.getElementById("dlsHybridOpponentStatus");
   const confirmBtn = document.getElementById("confirmDlsVerifiedResult");
+  const verifyBtn = document.createElement("button");
+  verifyBtn.type = "button";
+  verifyBtn.className = submitBtn ? submitBtn.className : "btn";
+  verifyBtn.textContent = "RECHECK MY SCREENSHOT";
+  verifyBtn.style.marginLeft = "8px";
+  if (submitBtn && submitBtn.parentNode) submitBtn.insertAdjacentElement("afterend", verifyBtn);
   if (!db || !submitBtn || !ownStatus) return;
 
   let userId = null;
@@ -93,7 +99,7 @@
     }
     const resultIsUnlocked = match.funding_status === "reserved" &&
       ["in_progress", "awaiting_result", "under_review"].includes(match.match_status);
-    [scoreMe, scoreOpponent, fileInput, submitBtn].forEach(control => {
+    verifyBtn.disabled = true;\n    [scoreMe, scoreOpponent, fileInput, submitBtn].forEach(control => {
       if (control) control.disabled = !resultIsUnlocked;
     });
     if (confirmBtn) confirmBtn.disabled = true;
