@@ -649,101 +649,6 @@
     </section>
 
 
-    <section class="panel" id="spectatorConsent" data-match-type="1v1">
-      <span class="match-status">REQUIRED BEFORE MATCH START</span>
-      <h2 style="margin:15px 0 8px;">ENABLE AI SPECTATOR</h2>
-      <p style="color:#aaaac5;font-size:12px;line-height:1.7;">
-        Every player must individually allow IGEE ARENA AI Spectator. Everyone in this room can see who has approved.
-        The match cannot start until both players have enabled it.
-      </p>
-      <div id="spectatorConsentStatus" class="status-box" role="status" aria-live="polite">Loading match participants…</div>
-      <div id="spectatorParticipants" class="spectator-participants"></div>
-      <button id="allowSpectatorBtn" class="primary-btn" type="button" disabled>ALLOW IGEE AI SPECTATOR</button>
-      <button id="refreshSpectatorBtn" class="secondary-btn" type="button">REFRESH PARTICIPANT STATUS</button>
-      <button id="startNativeSpectatorBtn" class="primary-btn hidden" type="button">START DEVICE AI SPECTATOR</button>
-      <p style="color:#9292ae;font-size:11px;line-height:1.6;margin-bottom:0;">
-        This records your consent only. Actual screen capture and operating-system permission prompts will be connected through the supported device capture app; this web page does not pretend to record other apps.
-      </p>
-    </section>
-
-    <h2 class="section-title">AI SPECTATOR</h2>
-
-    <section class="panel">
-      <span class="match-status">AI-ONLY RESULT VERIFICATION</span>
-      <div class="status-box" style="margin-top:16px;">
-        <strong>IGEE ARENA AI is responsible for your match result.</strong>
-        <p style="margin-bottom:0;">
-          You do not submit a result, choose a winner or upload a screenshot.
-          Once the match starts, the supported capture system will record
-          gameplay, detect scores and send the result securely for backend
-          verification.
-        </p>
-      </div>
-
-      <div class="step">
-        <span class="step-number">1</span>
-        <div><strong>Play your match normally</strong><br>Follow the game's rules. The spectator system will capture gameplay after the required permissions are granted.</div>
-      </div>
-      <div class="step">
-        <span class="step-number">2</span>
-        <div><strong>AI detects the score and winner</strong><br>Score readings and match evidence are checked before a result is accepted.</div>
-      </div>
-      <div class="step">
-        <span class="step-number">3</span>
-        <div><strong>Backend verifies and processes payment</strong><br>Clear, authenticated results can proceed to automatic wallet settlement. Duplicate payments are blocked.</div>
-      </div>
-
-      <div class="warning-box">
-        <strong>Match on hold?</strong>
-        If cheating is suspected, the recording is incomplete or the AI is uncertain,
-        the result is held for administrator review. The AI recording and match
-        records are used for review. Players do not upload result screenshots.
-      </div>
-
-      <div class="status-box">
-        <strong>AI spectator connection</strong>
-        <p style="margin-bottom:0;">
-          The AI capture and verification service is being connected.
-          This screen does not claim that a match is currently being recorded
-          or that a result has been verified.
-        </p>
-      </div>
-    </section>
-
-    <h2 class="section-title">AUTOMATIC MATCH SETTLEMENT</h2>
-    <section class="panel">
-      <div class="step">
-        <span class="step-number">1</span>
-        <div><strong>AI sends the verified result</strong><br>Only an authenticated spectator service can submit the official result.</div>
-      </div>
-      <div class="step">
-        <span class="step-number">2</span>
-        <div><strong>Supabase checks the match</strong><br>It validates the players, match status, evidence, confidence and settlement eligibility.</div>
-      </div>
-      <div class="step">
-        <span class="step-number">3</span>
-        <div><strong>Winner's wallet is credited</strong><br>Eligible matches are settled automatically through a protected, idempotent backend transaction.</div>
-      </div>
-      <div class="rule-card">
-        <strong>Administrator involvement is for exceptions.</strong>
-        Suspected cheating, missing recordings or uncertain results are held for
-        review. Normal verified matches do not require manual admin approval.
-      </div>
-    </section>
-
-    <h2 class="section-title">MATCH REVIEW</h2>
-    <section class="panel">
-      <p style="color:#c5c5dd;font-size:12px;line-height:1.8;">
-        If a match is flagged, IGEE ARENA preserves its AI recording,
-        score readings and verification history for authorized review.
-        Players do not upload result screenshots or manually declare winners.
-      </p>
-      <div class="status-box">
-        <strong>Cheating suspected or result uncertain</strong>
-        <p style="margin-bottom:0;">Your match is on hold for administrator review.</p>
-      </div>
-    </section>
-
     <footer class="footer">
       <p>IGEE ARENA — COMPETE WITH SKILL. WIN WITH HONOUR.</p>
       <p>© <span id="year"></span> IGEE ARENA</p>
@@ -753,11 +658,10 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/supabase.js"></script><script src="js/player-access.js"></script>
-  <script src="js/spectator-consent.js"></script>
-  <script src="js/dls-match-coordination.js"></script>
+  <script src="js/dls-match-coordination.js?v=20261230-ready4"></script>
   <script src="js/efootball-match-coordination.js"></script>
   <script src="js/match-room-router.js"></script>
-  <script src="js/match-room-countdown.js"></script>
+  <script src="js/match-room-countdown.js?v=20261230-countdown4"></script>
   <script>
     document.getElementById("year").textContent =
       new Date().getFullYear();
