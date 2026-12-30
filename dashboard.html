@@ -733,6 +733,33 @@ body{min-height:100vh;overflow-x:hidden}
  .arena-games-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 
+
+/* Full-bleed game artwork: consistent crop on every screen */
+.arena-game-card .game-art{position:relative;isolation:isolate;overflow:hidden;display:flex;justify-content:flex-end;align-items:flex-start;min-height:0;aspect-ratio:16/9;height:auto!important;padding:0!important;background:#111a31}
+.arena-game-card .game-art:before{content:"";position:absolute;z-index:1;inset:0;background:linear-gradient(0deg,rgba(4,7,18,.88) 0%,rgba(4,7,18,.24) 48%,rgba(4,7,18,.05) 100%);pointer-events:none}
+.arena-game-card .game-art img{position:absolute;z-index:0;inset:0;width:100%;height:100%;display:block;object-fit:cover;object-position:center;transition:transform .35s ease;filter:saturate(1.08) contrast(1.04)}
+.arena-game-card:hover .game-art img{transform:scale(1.045)}
+.arena-game-card .game-art span,.arena-game-card .game-art b{position:relative;z-index:2;align-self:flex-start;margin-left:14px;text-shadow:0 2px 9px #000,0 1px 2px #000}
+.arena-game-card .game-art span{margin-top:auto;margin-bottom:3px;font-size:clamp(16px,1.5vw,24px);line-height:1.05}
+.arena-game-card .game-art b{margin-bottom:13px;font-size:9px;letter-spacing:1.8px}
+.arena-game-card.dls .game-art{aspect-ratio:16/9;height:auto!important;min-height:0;padding:0!important;display:block;background:#101a31}
+.arena-game-card.dls .game-art:before{z-index:1;background:linear-gradient(0deg,rgba(4,7,18,.24),transparent 55%)}
+.arena-game-card.dls .game-art img{z-index:0;width:100%;height:100%;padding:0;object-fit:cover;object-position:center 38%;filter:saturate(1.05) contrast(1.02)}
+@media(max-width:699px){
+ .arena-game-card .game-art{aspect-ratio:16/9;height:auto!important}
+ .arena-game-card .game-art span{font-size:clamp(13px,3.8vw,18px);margin-left:9px}
+ .arena-game-card .game-art b{font-size:7px;margin-left:9px;margin-bottom:9px}
+ .arena-game-card.dls .game-art{aspect-ratio:16/9;height:auto!important}
+}
+@media(min-width:700px){
+ .arena-game-card .game-art{aspect-ratio:16/9;height:auto!important}
+ .arena-game-card.dls .game-art{aspect-ratio:16/9;height:auto!important}
+}
+@media(min-width:1100px){
+ .arena-game-card .game-art{aspect-ratio:16/9;height:auto!important}
+ .arena-game-card.dls .game-art{aspect-ratio:16/9;height:auto!important}
+}
+
 </style>
 </head>
 
@@ -766,12 +793,12 @@ body{min-height:100vh;overflow-x:hidden}
   <section class="arena-section games-section" aria-labelledby="activeGamesTitle">
     <div class="arena-section-heading"><h2 id="activeGamesTitle">ACTIVE GAMES</h2><a href="games.html">View All <span>›</span></a></div>
     <div class="arena-games-grid">
-      <a class="arena-game-card cod" href="challenges.html?game=Call%20of%20Duty%20Mobile"><div class="game-art"><span>CALL OF DUTY</span><b>MOBILE</b></div><strong>Call of Duty Mobile</strong></a>
-      <a class="arena-game-card blood" href="challenges.html?game=Blood%20Strike"><div class="game-art"><span>BLOOD</span><b>STRIKE</b></div><strong>Blood Strike</strong></a>
-      <a class="arena-game-card efootball" href="challenges.html?game=eFootball"><div class="game-art"><span>eFOOTBALL</span><b>YOUR GAME</b></div><strong>eFootball</strong></a>
-      <a class="arena-game-card freefire" href="challenges.html?game=Free%20Fire"><div class="game-art"><span>FREE FIRE</span><b>BOOYAH!</b></div><strong>Free Fire</strong></a>
+      <a class="arena-game-card cod" href="challenges.html?game=Call%20of%20Duty%20Mobile"><div class="game-art"><img src="assets/images/games/call-of-duty-mobile-art.svg" alt="Call of Duty Mobile game artwork" loading="lazy"><span>CALL OF DUTY</span><b>MOBILE</b></div><strong>Call of Duty Mobile</strong></a>
+      <a class="arena-game-card blood" href="challenges.html?game=Blood%20Strike"><div class="game-art"><img src="assets/images/games/blood-strike-art.svg" alt="Blood Strike game artwork" loading="lazy"><span>BLOOD</span><b>STRIKE</b></div><strong>Blood Strike</strong></a>
+      <a class="arena-game-card efootball" href="challenges.html?game=eFootball"><div class="game-art"><img src="assets/images/games/efootball-art.svg" alt="eFootball game artwork" loading="lazy"><span>eFOOTBALL</span><b>YOUR GAME</b></div><strong>eFootball</strong></a>
+      <a class="arena-game-card freefire" href="challenges.html?game=Free%20Fire"><div class="game-art"><img src="assets/images/games/free-fire-art.svg" alt="Free Fire game artwork" loading="lazy"><span>FREE FIRE</span><b>BOOYAH!</b></div><strong>Free Fire</strong></a>
       <a class="arena-game-card dls" href="challenges.html?game=Dream%20League%20Soccer"><div class="game-art"><img src="assets/images/games/dls-2027.jpg" alt="Dream League Soccer 2027 DLS 27 artwork" loading="lazy"></div><strong>Dream League Soccer 2027</strong></a>
-      <a class="arena-game-card pubg" href="challenges.html?game=PUBG%20Mobile"><div class="game-art"><span>PUBG</span><b>MOBILE</b></div><strong>PUBG Mobile</strong></a>
+      <a class="arena-game-card pubg" href="challenges.html?game=PUBG%20Mobile"><div class="game-art"><img src="assets/images/games/pubg-mobile-art.svg" alt="PUBG Mobile game artwork" loading="lazy"><span>PUBG</span><b>MOBILE</b></div><strong>PUBG Mobile</strong></a>
     </div>
     <a class="coming-soon-banner" href="games.html"><span class="coming-icon">⌘</span><span><strong>MORE GAMES COMING SOON</strong><small>Stay tuned. Bigger battles ahead.</small></span><b>›</b></a>
   </section>
