@@ -531,6 +531,208 @@
 
 
     .live-announcement-feed{margin:20px 0 18px}.live-announcement-feed .feed-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}.live-announcement-feed h2{font-size:15px;margin:0}.live-announcement-feed .feed-head a{font-size:10px;color:#c5a9ff;font-weight:800}.live-announcement{overflow:hidden;border:1px solid #514078;border-radius:14px;background:linear-gradient(125deg,#191532,#111126);margin:10px 0}.live-announcement.spotlight{background:linear-gradient(125deg,#32205d,#17234a);border-color:#8063c7}.live-announcement.breaking{background:linear-gradient(125deg,#3b172f,#171126);border-color:#87426e}.live-announcement.celebration{background:linear-gradient(125deg,#34234c,#142a39);border-color:#6e64a4}.live-announcement.minimal{background:#101326;border-color:#343b59}.live-announcement img{width:100%;max-height:220px;object-fit:cover;display:block}.live-announcement-copy{padding:16px}.live-announcement-copy small{color:#c4a5ff;font-size:9px;font-weight:900;letter-spacing:1.4px}.live-announcement-copy h3{margin:8px 0;color:#fff;line-height:1.3}.live-announcement-copy p{margin:0;color:#d0cde0;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}.live-announcement-copy a{display:inline-block;margin-top:12px;padding:9px 12px;border-radius:8px;background:linear-gradient(120deg,#8b5cf6,#397bff);font-size:10px;font-weight:900;color:#fff}.announcement-feed-empty{padding:15px;border:1px dashed #343451;border-radius:10px;color:#9999b5;font-size:11px;text-align:center}
+
+/* =========================================================
+   IGEE ARENA — responsive product layout
+   Phone / iOS / Android: compact touch-first navigation
+   Tablet: adaptive content grid
+   Desktop / wide screens: full sidebar workspace
+   ========================================================= */
+html{min-width:320px;scroll-behavior:smooth}
+body{min-height:100vh;overflow-x:hidden}
+.dashboard.arena-shell{width:100%;max-width:1480px;padding-left:clamp(14px,2.2vw,34px);padding-right:clamp(14px,2.2vw,34px)}
+.arena-topbar{min-width:0}
+.arena-brand{flex-shrink:0}
+.arena-top-actions{flex-shrink:0}
+.arena-wallet{max-width:min(46vw,260px)}
+.arena-wallet strong{overflow:hidden;text-overflow:ellipsis}
+.arena-games-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.arena-game-card{min-width:0}
+.arena-game-card .game-art{min-height:90px}
+.arena-challenge-card{min-width:0}
+.arena-challenge-side{min-width:105px}
+.arena-bottom-nav{padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}
+.arena-shortcuts a{touch-action:manipulation}
+.arena-game-card:hover{border-color:#6c5ac2;box-shadow:0 12px 28px #0007,0 0 0 1px #8b5cf622}
+.arena-section-heading{scroll-margin-top:90px}
+
+/* Larger phones and compact tablets */
+@media(min-width:600px){
+ .dashboard.arena-shell{padding-bottom:44px}
+ .arena-topbar{min-height:88px}
+ .arena-shortcuts{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;overflow:visible}
+ .arena-shortcuts>a{flex:initial}
+ .arena-games-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+ .arena-game-card .game-art{height:clamp(125px,17vw,190px);min-height:125px}
+ .arena-game-card .game-art span{font-size:clamp(19px,2vw,27px)}
+ .arena-game-card>strong{font-size:12px;padding:11px 7px}
+ .arena-challenge-card{padding:16px;gap:18px}
+ .arena-challenge-host{font-size:11px}
+ .arena-challenge-game strong{font-size:14px}
+ .arena-prize{margin-top:13px}
+ .arena-bottom-nav{display:none}
+ body{padding-bottom:0}
+}
+
+/* Desktop workspace: persistent left navigation and wide content canvas */
+@media(min-width:1100px){
+ body{background:radial-gradient(ellipse at 78% 0%,#17204a 0,transparent 36%),#070a17}
+ .dashboard.arena-shell{
+  max-width:1600px;min-height:100vh;padding:0 34px 54px;
+  display:grid;grid-template-columns:236px minmax(0,1fr);
+  grid-template-rows:88px auto auto auto auto;column-gap:30px;align-content:start;
+ }
+ .arena-topbar{
+  grid-column:1/-1;grid-row:1;position:sticky;top:0;z-index:40;
+  min-height:88px;padding:13px 0;background:#070a17ed;
+  border-bottom:1px solid #27314e;backdrop-filter:blur(18px)
+ }
+ .arena-brand-mark{font-size:32px}
+ .arena-brand-copy strong{font-size:24px}
+ .arena-brand-copy small{font-size:9px}
+ .arena-top-actions{gap:12px}
+ .arena-search{width:46px;height:46px}
+ .arena-wallet{height:48px;padding:0 14px}
+ .arena-wallet strong{font-size:15px}
+ .arena-notifications{display:block}
+ .arena-shortcuts{
+  grid-column:1;grid-row:2 / span 4;align-self:start;
+  position:sticky;top:108px;display:flex!important;flex-direction:column;
+  align-items:stretch;gap:7px;margin:22px 0 0;padding:14px;
+  border:1px solid #252e4b;border-radius:18px;
+  background:linear-gradient(165deg,#11172b,#0b1020);
+  box-shadow:0 16px 40px #0003;overflow:visible;white-space:normal
+ }
+ .arena-shortcuts>a{width:100%;flex:initial;display:flex;flex-direction:row;justify-content:flex-start;gap:13px;padding:10px 11px;border-radius:11px}
+ .arena-shortcuts a:hover{background:#1a2040}
+ .arena-shortcuts a>span,.arena-shortcuts span{width:38px;height:38px;flex:0 0 38px;border-radius:11px;font-size:19px}
+ .arena-shortcuts svg{width:20px;height:20px}
+ .arena-shortcuts small{font-size:12px;font-weight:700;color:#d9deef}
+ .arena-section.games-section{grid-column:2;grid-row:2;margin-top:22px;min-width:0}
+ .arena-games-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+ .arena-game-card{border-radius:16px}
+ .arena-game-card .game-art{height:clamp(150px,13vw,205px);padding:17px}
+ .arena-game-card .game-art span{font-size:clamp(21px,1.7vw,29px)}
+ .arena-game-card .game-art b{font-size:10px}
+ .arena-game-card>strong{font-size:13px;min-height:44px}
+ .arena-game-card.dls .game-art{height:clamp(150px,13vw,205px)}
+ .coming-soon-banner{padding:17px;border-radius:15px}
+ .coming-soon-banner strong{font-size:14px}
+ .coming-soon-banner small{font-size:11px}
+ .dashboard.arena-shell>a[href="my-matches.html"]{
+  grid-column:2;grid-row:3;margin:18px 0 0!important;padding:17px 19px!important;border-radius:15px!important
+ }
+ .dashboard.arena-shell>a[href="my-matches.html"] strong{font-size:14px!important}
+ .dashboard.arena-shell>a[href="my-matches.html"] small{font-size:11px!important}
+ .arena-section.challenge-section{grid-column:2;grid-row:4;margin-top:26px;min-width:0}
+ .arena-section-heading{margin-bottom:16px}
+ .arena-section-heading h2{font-size:18px;letter-spacing:.6px}
+ .challenge-filter-pills{gap:9px;padding-bottom:15px}
+ .challenge-filter-pills span{padding:9px 16px;font-size:12px}
+ .arena-challenge-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+ .arena-challenge-card{grid-template-columns:minmax(0,1fr) 112px;padding:16px;border-radius:16px}
+ .arena-challenge-host{font-size:10px}
+ .arena-duel-row{gap:8px}
+ .arena-avatar{width:39px;height:39px;flex-basis:39px}
+ .arena-player-name{font-size:11px}
+ .arena-vs{width:32px;height:32px}
+ .arena-prize{gap:12px}
+ .arena-challenge-side{min-width:0}
+ .arena-join{padding:11px 13px;font-size:10px}
+ .live-announcement-feed{grid-column:2;grid-row:5;margin:28px 0 0}
+ .live-announcement-feed h2{font-size:17px}
+ .live-announcement{display:grid;grid-template-columns:minmax(220px,34%) minmax(0,1fr);align-items:stretch}
+ .live-announcement img,.live-announcement video{height:100%;min-height:180px;max-height:260px;object-fit:cover}
+ .live-announcement-copy{padding:22px}
+ .arena-bottom-nav{display:none!important}
+ .arena-hidden-profile,.arena-signout{display:none!important}
+}
+
+/* Wide desktop / ultrawide monitors */
+@media(min-width:1500px){
+ .dashboard.arena-shell{grid-template-columns:252px minmax(0,1fr);column-gap:36px;padding-left:42px;padding-right:42px}
+ .arena-games-grid{gap:19px}
+ .arena-game-card .game-art{height:210px}
+ .arena-challenge-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:17px}
+}
+
+/* Tablet landscape and portrait: keep a clear horizontal workspace */
+@media(min-width:700px) and (max-width:1099px){
+ .dashboard.arena-shell{max-width:1040px;padding-left:24px;padding-right:24px}
+ .arena-shortcuts{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;overflow:visible}
+ .arena-shortcuts>a{flex:initial}
+ .arena-games-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+ .arena-game-card .game-art{height:clamp(125px,17vw,175px)}
+ .arena-challenge-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .arena-challenge-card{grid-template-columns:minmax(0,1fr) 100px}
+ .arena-bottom-nav{display:none!important}
+ body{padding-bottom:0}
+}
+
+/* Android and iPhone portrait: safe areas, thumb-friendly controls */
+@media(max-width:699px){
+ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+ .dashboard.arena-shell{padding-left:clamp(12px,3.5vw,18px);padding-right:clamp(12px,3.5vw,18px)}
+ .arena-topbar{min-height:66px;padding:9px 0}
+ .arena-brand-mark{font-size:24px}
+ .arena-brand-copy strong{font-size:18px}
+ .arena-brand-copy small{font-size:7px;letter-spacing:.8px}
+ .arena-top-actions{gap:7px}
+ .arena-search{width:38px;height:40px;border-radius:11px;font-size:25px}
+ .arena-wallet{height:40px;gap:5px;padding:0 7px;border-radius:11px}
+ .arena-wallet strong{font-size:clamp(10px,2.8vw,13px)}
+ .wallet-symbol{font-size:15px}
+ .wallet-plus{width:21px;height:21px;font-size:16px}
+ .arena-shortcuts{display:flex!important;gap:4px;margin-top:8px;padding:7px 0 10px}
+ .arena-shortcuts>a{flex:0 0 clamp(53px,16vw,68px)}
+ .arena-shortcuts a>span,.arena-shortcuts span{width:37px;height:37px;border-radius:11px;font-size:18px}
+ .arena-shortcuts small{font-size:8px}
+ .arena-section{margin-top:19px}
+ .arena-section.games-section{margin-top:11px}
+ .arena-section-heading h2{font-size:13px}
+ .arena-game-card .game-art{height:clamp(82px,22vw,120px);padding:9px}
+ .arena-game-card .game-art span{font-size:clamp(14px,3.8vw,19px)}
+ .arena-game-card .game-art b{font-size:7px;letter-spacing:1.2px}
+ .arena-game-card.dls .game-art{height:clamp(105px,28vw,145px)}
+ .arena-game-card>strong{font-size:9px;min-height:32px;padding:7px 4px}
+ .coming-soon-banner{padding:11px}
+ .coming-soon-banner strong{font-size:11px}
+ .coming-soon-banner small{font-size:9px}
+ .arena-challenge-card{grid-template-columns:minmax(0,1fr) 82px;gap:7px;padding:10px}
+ .arena-challenge-side{min-width:0;gap:9px}
+ .arena-players-count{font-size:8px;padding:3px 5px}
+ .arena-join{white-space:normal;padding:9px 7px;font-size:9px}
+ .arena-bottom-nav{display:grid!important;min-height:62px}
+ .arena-bottom-nav a,.arena-bottom-nav button{min-height:45px}
+ .arena-bottom-nav span{font-size:21px}
+ .arena-bottom-nav small{font-size:9px}
+}
+
+/* Very narrow phones */
+@media(max-width:360px){
+ .arena-top-actions{gap:5px}
+ .arena-wallet{max-width:53vw}
+ .arena-wallet .wallet-symbol{display:none}
+ .arena-games-grid{gap:7px}
+ .arena-game-card .game-art{height:76px}
+ .arena-game-card.dls .game-art{height:98px}
+ .arena-challenge-card{grid-template-columns:minmax(0,1fr) 70px;padding:8px}
+ .arena-duel-row{grid-template-columns:minmax(0,1fr) 23px minmax(0,1fr);gap:3px}
+ .arena-vs{width:23px;height:23px;font-size:8px}
+ .arena-avatar{width:28px;height:28px;flex-basis:28px}
+ .arena-player-name{font-size:8px}
+ .arena-prize{gap:7px}
+}
+
+/* Landscape phones: don't let the bottom bar cover challenge actions */
+@media(max-width:900px) and (orientation:landscape){
+ body{padding-bottom:calc(62px + env(safe-area-inset-bottom))}
+ .arena-bottom-nav{grid-template-columns:repeat(5,minmax(0,1fr));padding-top:4px;padding-bottom:calc(4px + env(safe-area-inset-bottom))}
+ .arena-bottom-nav a,.arena-bottom-nav button{min-height:38px}
+ .arena-shortcuts{overflow-x:auto}
+ .arena-games-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+
 </style>
 </head>
 
