@@ -13,7 +13,7 @@ import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 class EfootballRoomOcr(
     private val onResult: (EfootballRoomDetails?) -> Unit,
     private val onError: (Exception) -> Unit,
-    private val onDlsFinalResult: ((DlsFinalResult) -> Unit)? = null
+    private val onDlsFinalResult: ((DlsFinalResult, Float) -> Unit)? = null
 ) {
     private val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
 
@@ -22,7 +22,15 @@ class EfootballRoomOcr(
         return recognizer.process(input)
             .addOnSuccessListener { text ->
                 onResult(EfootballRoomTextParser.parse(text.text))
-                DlsFinalResultParser.parse(text.text)?.let { onDlsFinalResult?.invoke(it) }
+                DlsFinalResultParser.parse(text.text)?.let { result ->
+                    // Use ML Kit's measured line confidence instead of a hard-coded 0.99.
+                    // Confidence measures OCR readability only, not screenshot authenticity.
+                    val lineConfidences = text.textBlocks.flatMap { it.lines }
+                        .mapNotNull { line -> line.confidence.takeIf { it >= 0f } }
+                    val confidence = if (lineConfidences.isEmpty()) 0f
+                        else lineConfidences.average().toFloat().coerceIn(0f, 1f)
+                    onDlsFinalResult?.invoke(result, confidence)
+                }
             }
             .addOnFailureListener { error -> onError(error) }
             .addOnCompleteListener { image.close() }
