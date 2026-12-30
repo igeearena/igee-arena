@@ -33,13 +33,52 @@
 
 /* Compact, modern IGEE ARENA match-lobby styling */
 .card{padding:17px;border-radius:16px;border:1px solid #2b3150;background:linear-gradient(145deg,#14192e,#0c1020);box-shadow:0 12px 28px #0004}.game{font-size:15px;letter-spacing:-.2px}.meta{line-height:1.55}.amount{font-size:15px}.open{min-height:46px;display:flex;align-items:center;justify-content:center;border-radius:11px;letter-spacing:.35px}
+
+/* IGEE ARENA premium confirmation dialog */
+.confirm-backdrop{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(3,4,15,.78);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
+.confirm-backdrop.is-open{display:flex}
+.confirm-dialog{width:min(100%,440px);border:1px solid #39345f;border-radius:22px;padding:24px;background:linear-gradient(155deg,#17172d 0%,#0d1021 75%);box-shadow:0 28px 90px #0009,0 0 0 1px #ffffff08;animation:dialog-in .2s ease-out}
+@keyframes dialog-in{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+.confirm-brand{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px}
+.confirm-brand-mark{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:900;letter-spacing:.7px}
+.confirm-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:14px;background:linear-gradient(135deg,#39265f,#1c3769);border:1px solid #62508c;color:#d2bdff;font-size:20px}
+.confirm-tag{font-size:9px;font-weight:900;letter-spacing:1px;color:#d5baff;background:#2b2044;border:1px solid #59427c;border-radius:30px;padding:7px 9px}
+.confirm-dialog h2{font-size:24px;letter-spacing:-.6px;margin:0 0 9px;color:#fff}
+.confirm-lead{margin:0;color:#b8bad0;font-size:13px;line-height:1.65}
+.confirm-refund{display:flex;gap:12px;margin:20px 0 15px;padding:15px;border:1px solid #343052;border-radius:15px;background:#1a1a30}
+.confirm-refund-icon{flex:0 0 34px;height:34px;display:grid;place-items:center;border-radius:11px;background:#292044;color:#c5a7ff;font-size:17px}
+.confirm-refund strong{display:block;color:#f2edff;font-size:12px;margin:1px 0 5px}
+.confirm-refund p{margin:0;color:#b5b2c9;font-size:12px;line-height:1.55}
+.confirm-warning{display:flex;gap:8px;align-items:flex-start;color:#a8a7bd;font-size:11px;line-height:1.55;margin:0 0 20px}
+.confirm-warning span{color:#bda0ff;font-size:15px;line-height:1}
+.confirm-actions{display:grid;grid-template-columns:1fr 1.35fr;gap:10px}
+.confirm-actions button{min-height:47px;border-radius:12px;padding:10px 12px;font-size:11px;font-weight:900;letter-spacing:.25px;cursor:pointer}
+.confirm-keep{border:1px solid #41405e;background:#25243b;color:#e5e2f3}
+.confirm-submit{border:1px solid #8c4665;background:linear-gradient(110deg,#713653,#56305f);color:#fff;box-shadow:0 7px 18px #4e234533}
+.confirm-actions button:disabled{opacity:.55;cursor:wait}
+.confirm-feedback{display:none;margin:0 0 14px;padding:10px 12px;border-radius:10px;background:#291b2a;border:1px solid #684052;color:#ffc0cb;font-size:12px;line-height:1.5}
+.confirm-dialog:focus{outline:none}
+@media(max-width:420px){.confirm-dialog{padding:20px;border-radius:19px}.confirm-dialog h2{font-size:22px}.confirm-actions{grid-template-columns:1fr}.confirm-actions button{min-height:45px}}
+@media(prefers-reduced-motion:reduce){.confirm-dialog{animation:none}}
 </style>
 </head>
 <body><main class="wrap">
 <header class="top"><a class="brand" href="dashboard.html"><span class="mark">IA</span><span>IGEE ARENA</span></a><a href="dashboard.html">MY DASHBOARD →</a></header>
 <section class="hero"><div class="eyebrow">YOUR COMPETITION HUB</div><h1>MY MATCHES</h1><p>Find your joined challenges, check match status and open the correct game's private match room.</p></section>
 <section class="list" id="myMatchesList"><div class="loading">Loading your matches…</div></section>
-</main><footer class="bottom"><a href="challenges.html">FIND A CHALLENGE</a>　·　<a href="dashboard.html">HOME</a></footer>
+</main>
+<div class="confirm-backdrop" id="cancelMatchModal" aria-hidden="true">
+ <section class="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="cancelModalTitle" aria-describedby="cancelModalDescription" tabindex="-1">
+  <div class="confirm-brand"><div class="confirm-brand-mark"><span class="confirm-icon" aria-hidden="true">◇</span><span>IGEE ARENA</span></div><span class="confirm-tag">CONFIRM ACTION</span></div>
+  <h2 id="cancelModalTitle">Cancel this match?</h2>
+  <p class="confirm-lead" id="cancelModalDescription">You're about to close this match. Please review what happens before you continue.</p>
+  <div class="confirm-refund"><span class="confirm-refund-icon" aria-hidden="true">↻</span><div><strong>Automatic wallet refunds</strong><p>All stakes reserved from both players will be returned to their respective available wallet balances.</p></div></div>
+  <p class="confirm-warning"><span aria-hidden="true">ⓘ</span><span>Once cancellation is confirmed, this match cannot be reopened. Both players' match status will be updated.</span></p>
+  <p class="confirm-feedback" id="cancelModalFeedback" role="alert"></p>
+  <div class="confirm-actions"><button class="confirm-keep" type="button" id="keepMatchButton">KEEP MATCH</button><button class="confirm-submit" type="button" id="confirmCancelButton">CONFIRM CANCELLATION</button></div>
+ </section>
+</div>
+<footer class="bottom"><a href="challenges.html">FIND A CHALLENGE</a>　·　<a href="dashboard.html">HOME</a></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="js/supabase.js"></script>
 <script>
 (function(){
@@ -63,22 +102,50 @@
    return '<article class="card" data-match-id="'+esc(m.id)+'"><div class="row"><div class="game">'+esc(m.game_name||"Game match")+'</div><span class="pill">'+esc(state)+'</span></div><div class="meta">Match ID: '+esc(String(m.id).slice(0,8).toUpperCase())+' · '+(m.player_one_id===uid?"You created this match":"You joined this match")+'</div><div class="amount">Entry amount: '+money(m.stake_amount)+'</div><a class="open" href="'+url+'">OPEN '+(isE?"eFOOTBALL":"DLS")+' MATCH ROOM</a>'+(canClose?'<div class="actions"><button class="close-match" type="button" data-close-match="'+esc(m.id)+'">CLOSE MATCH &amp; REFUND STAKE</button></div><div class="card-note">Only available before the match starts. The reserved stakes will be returned to the participating wallets.</div>':'')+'</article>';
   }).join("");
  }
- root.addEventListener("click",async event=>{
+ const modal=document.getElementById("cancelMatchModal");
+ const dialog=modal.querySelector(".confirm-dialog");
+ const keepButton=document.getElementById("keepMatchButton");
+ const confirmButton=document.getElementById("confirmCancelButton");
+ const feedback=document.getElementById("cancelModalFeedback");
+ let pendingButton=null,pendingMatchId=null,submitting=false;
+ function closeCancelModal(){
+  if(submitting)return;
+  modal.classList.remove("is-open");modal.setAttribute("aria-hidden","true");
+  pendingButton=null;pendingMatchId=null;feedback.style.display="none";feedback.textContent="";
+ }
+ function openCancelModal(button){
+  pendingButton=button;pendingMatchId=button.getAttribute("data-close-match");
+  feedback.style.display="none";feedback.textContent="";
+  confirmButton.disabled=false;keepButton.disabled=false;confirmButton.textContent="CONFIRM CANCELLATION";
+  modal.classList.add("is-open");modal.setAttribute("aria-hidden","false");dialog.focus();
+ }
+ root.addEventListener("click",event=>{
   const button=event.target.closest("[data-close-match]");
-  if(!button)return;
-  const id=button.getAttribute("data-close-match");
-  if(!confirm("Close this match before it starts? Any reserved stakes for both players will be refunded to their available wallet balances. This cannot be undone."))return;
-  button.disabled=true;button.textContent="CLOSING & REFUNDING…";
+  if(button)openCancelModal(button);
+ });
+ keepButton.addEventListener("click",closeCancelModal);
+ modal.addEventListener("click",event=>{if(event.target===modal)closeCancelModal()});
+ document.addEventListener("keydown",event=>{if(event.key==="Escape"&&modal.classList.contains("is-open"))closeCancelModal()});
+ confirmButton.addEventListener("click",async()=>{
+  if(submitting||!pendingButton||!pendingMatchId)return;
+  submitting=true;confirmButton.disabled=true;keepButton.disabled=true;
+  confirmButton.textContent="CANCELLING MATCH…";
+  pendingButton.disabled=true;pendingButton.textContent="CLOSING & REFUNDING…";
   try{
-   const {data,error}=await client.rpc("cancel_unstarted_arena_match",{p_match_id:id});
+   const {data,error}=await client.rpc("cancel_unstarted_arena_match",{p_match_id:pendingMatchId});
    if(error)throw error;
    if(data!==true)throw new Error("The match was not closed. Refresh and check its status.");
-   alert("Match closed. Reserved stakes have been returned to the participating wallets.");
+   feedback.style.display="block";feedback.style.background="#142b25";feedback.style.borderColor="#28634e";feedback.style.color="#a7f3cf";
+   feedback.textContent="Match cancelled successfully. Reserved stakes have been returned to both players' available wallets.";
+   confirmButton.textContent="CANCELLED";
    await load();
+   setTimeout(()=>{modal.classList.remove("is-open");modal.setAttribute("aria-hidden","true");feedback.style.display="none";},1100);
   }catch(error){
-   alert(error.message||"Could not close this match. Please refresh and try again.");
-   button.disabled=false;button.textContent="CLOSE MATCH & REFUND STAKE";
-  }
+   feedback.style.display="block";feedback.style.background="#291b2a";feedback.style.borderColor="#684052";feedback.style.color="#ffc0cb";
+   feedback.textContent=error.message||"Could not close this match. Please try again.";
+   pendingButton.disabled=false;pendingButton.textContent="CLOSE MATCH & REFUND STAKE";
+   confirmButton.disabled=false;keepButton.disabled=false;confirmButton.textContent="TRY AGAIN";
+  }finally{submitting=false}
  });
  load().catch(e=>{root.innerHTML='<div class="empty">Unable to load your matches. Please refresh.</div>';console.error(e)});
 })();
