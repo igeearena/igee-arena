@@ -651,12 +651,18 @@
         <strong style="display:block;margin-bottom:12px;color:#d4c5ff;font-size:12px;">UPLOAD YOUR ORIGINAL SCREENSHOT</strong>
         <label for="dlsResultEvidence">UPLOAD ORIGINAL FULL-TIME SCREENSHOT</label>
         <input id="dlsResultEvidence" type="file" accept="image/jpeg,image/png,image/webp">
-        <img id="dlsEvidencePreview" class="preview-image" alt="Selected DLS result evidence preview">
-        <p class="dls-code-help">JPG, PNG or WebP · Maximum 5 MB. The original file is stored privately.</p>
+        <img id="dlsEvidencePreview" class="preview-image" alt="Your current DLS result screenshot">
+        <button class="secondary-btn" id="changeDlsEvidence" type="button" hidden>CHANGE / UPDATE SCREENSHOT</button>
+        <p class="dls-code-help">JPG, PNG or WebP · Maximum 5 MB. You can replace your screenshot any time before settlement. The original file is stored privately.</p>
       </div>
       <button class="primary-btn" id="submitDlsResult" type="button">SUBMIT RESULT SCREENSHOT</button>
       <div class="status-box" id="dlsHybridStatus" role="status" aria-live="polite">Loading your match verification status…</div>
       <div id="dlsHybridOpponentStatus" class="status-box">Waiting for opponent screenshot…</div>
+      <div id="dlsEvidenceDeadline" class="timer" hidden style="margin-top:12px;">
+        <span>OPPONENT SUBMISSION WINDOW</span>
+        <strong id="dlsEvidenceTimer">02:00</strong>
+        <p id="dlsEvidenceTimerNote" style="color:#aaaac5;font-size:11px;">Waiting for the other player's original screenshot.</p>
+      </div>
       <div class="warning-box" style="margin-top:12px;"><strong>Payout protection:</strong> Uploading a screenshot does not itself release funds. The current OCR backend can extract text but cannot yet reliably map the score to the two players or authenticate an image. Until those checks are implemented and validated, evidence that cannot be safely verified stays in administrator review.</div>
     </section>
 
