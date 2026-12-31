@@ -48,14 +48,17 @@
     const rows = data || [];
     const mine = rows.find(x => x.player_id === userId);
     const other = rows.find(x => x.player_id !== userId);
+    const playerIds = [userId, other?.player_id].filter(Boolean);
     const { data: profiles, error: profileError } = await db.from("profiles")
-      .select("dls_game_name").in("id", [userId, other?.player_id].filter(Boolean));
+      .select("id,dls_game_name").in("id", playerIds);
     if (profileError) throw profileError;
-    const myTeam = (profiles || []).find(x => x.dls_game_name && userId === userId)?.dls_game_name;
-    if (myTeam) {
-      say(teamStatus, "Your saved DLS team name: " + myTeam + ". This is reused automatically for your DLS matches.", false);
-    } else {
-      say(teamStatus, "Your DLS team name is missing. Open Settings → My In-Game Names and save it before creating or joining a DLS match.", true);
+    const myTeam = (profiles || []).find(x => x.id === userId)?.dls_game_name;
+    const opponentTeam = other ? (profiles || []).find(x => x.id === other.player_id)?.dls_game_name : null;
+    say(teamStatus, myTeam
+      ? "Your saved DLS team name: " + myTeam + ". This is reused automatically for your DLS matches."
+      : "Your DLS team name is missing. Open Settings → My In-Game Names and save it before creating or joining a DLS match.", !myTeam);
+    if (other && !opponentTeam) {
+      say(opponentStatus, "Your opponent has not added a DLS team name in Settings yet. They must add it before score comparison can proceed.", true);
     }
     say(ownStatus, mine
       ? (String(mine.ocr_model_version || "").includes("OCR.space")
