@@ -105,8 +105,9 @@
         contentType: file.type, upsert: false, cacheControl: "3600"
       });
       if (upload.error) throw upload.error;
-      // The legacy RPC requires score columns. Zero placeholders are never treated as
-      // a player claim; the current verifier marks OCR-only output for manual review.
+      // The legacy database RPC still has required score columns. These zero values
+      // are storage placeholders only; they are not shown as player claims and must
+      // never authorize settlement. Trusted OCR score mapping is not implemented yet.
       const result = await db.rpc("submit_dls_hybrid_result", {
         p_match_id: matchId,
         p_player_score: 0,
