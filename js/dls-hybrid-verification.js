@@ -15,15 +15,6 @@
   const teamStatus = document.getElementById("dlsAccountTeamStatus");
   if (!db || !submitBtn || !ownStatus || !fileInput || !preview || !teamStatus) return;
 
-  // Retry OCR on evidence already stored; no second upload is required.
-  const retryBtn = document.createElement("button");
-  retryBtn.type = "button";
-  retryBtn.id = "retryDlsVerification";
-  retryBtn.className = submitBtn.className;
-  retryBtn.textContent = "RETRY AI VERIFICATION";
-  retryBtn.hidden = true;
-  submitBtn.insertAdjacentElement("afterend", retryBtn);
-
   let userId = null;
   let busy = false;
   let previewUrl = null;
@@ -97,15 +88,12 @@
       say(opponentStatus, "Your opponent has not added a DLS team name in Settings yet. They must add it before score comparison can proceed.", true);
     }
     say(ownStatus, mine
-      ? (String(mine.ocr_model_version || "").includes("OCR.space")
-        ? "Your screenshot is saved and OCR text extraction has run. IGEE AI will compare both players’ team-anchored scorelines and settle automatically when they agree. OCR cannot conclusively prove that an image was never edited."
-        : "Your screenshot is saved. Verification status: " + String(mine.ocr_status || "pending").replace(/_/g, " ").toUpperCase() + ".")
+      ? "Your screenshot is saved. " + (other ? "Both screenshots are received and awaiting administrator review." : "Waiting for your opponent to submit their screenshot.")
       : "You have not submitted your final DLS screenshot yet.", false);
     say(opponentStatus, other
-      ? "Your opponent has submitted a screenshot. Verification status: " + String(other.ocr_status || "pending").replace(/_/g, " ").toUpperCase() + "."
+      ? "Your opponent has submitted a screenshot. Both submissions will be sent to the administrator for manual review."
       : "Waiting for your opponent to submit their own final DLS screenshot.", false);
     submitBtn.textContent = mine ? "UPDATE SCREENSHOT" : "SUBMIT RESULT SCREENSHOT";
-    retryBtn.hidden = !(mine && !mine.ocr_model_version && mine.ocr_status === "pending");
     if (changeBtn) changeBtn.hidden = !mine;
   }
 
@@ -147,34 +135,11 @@
     const seconds = Math.ceil(remaining / 1000);
     if (timerText) timerText.textContent = String(Math.floor(seconds / 60)).padStart(2,"0") + ":" + String(seconds % 60).padStart(2,"0");
     if (timerNote) timerNote.textContent = opponentHasSubmitted
-      ? "Both screenshots are submitted. AI score comparison is running."
+      ? "Both screenshots are submitted. Your result is waiting for administrator review."
       : remaining > 0
         ? "The other player has until this timer reaches zero to submit their screenshot."
         : "Two-minute submission window ended. The match is flagged for timeout adjudication; payout is withheld unless the submitted evidence passes the required checks.";
   }
-
-  retryBtn.addEventListener("click", async () => {
-    if (busy || !myEvidencePath) return;
-    busy = true;
-    retryBtn.disabled = true;
-    retryBtn.textContent = "CHECKING SAVED SCREENSHOT…";
-    try {
-      say(ownStatus, "Starting verification on your already-uploaded screenshot…", false);
-      const verification = await db.functions.invoke("dls-evidence-verifier", { body: { match_id: matchId } });
-      if (verification.error) {
-        say(ownStatus, "The saved screenshot is still stored, but verification could not finish: " + (verification.error.message || "Please retry."), true);
-      } else {
-        say(ownStatus, verification.data?.reason || "Saved screenshot checked. Refreshing match status…", false);
-      }
-      await refresh();
-    } catch (error) {
-      say(ownStatus, error.message || "Could not retry screenshot verification.", true);
-    } finally {
-      busy = false;
-      retryBtn.disabled = false;
-      retryBtn.textContent = "RETRY AI VERIFICATION";
-    }
-  });
 
   submitBtn.addEventListener("click", async () => {
     if (busy) return;
@@ -207,7 +172,7 @@
         p_evidence_size_bytes: file.size
       });
       if (result.error) throw result.error;
-      say(ownStatus, "Screenshot uploaded. IGEE AI is reading the final score and checking the opponent submission…", false);
+      say(ownStatus, "Screenshot submitted. Waiting for administrator review.", false);
       const verification = await db.functions.invoke("dls-evidence-verifier", { body: { match_id: matchId } });
       if (verification.error) {
         say(ownStatus, "Your screenshot is saved, but automatic score verification could not finish. No payout was made; please try again shortly.", true);
