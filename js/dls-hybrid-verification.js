@@ -89,7 +89,7 @@
     }
     say(ownStatus, mine
       ? (String(mine.ocr_model_version || "").includes("OCR.space")
-        ? "Your screenshot is saved. Text extraction ran, but score-to-player mapping and image authenticity are not verified. The result remains in administrator review; no payout has been made."
+        ? "Your screenshot is saved and OCR text extraction has run. IGEE AI will compare both players’ team-anchored scorelines and settle automatically when they agree. OCR cannot conclusively prove that an image was never edited."
         : "Your screenshot is saved. Verification status: " + String(mine.ocr_status || "pending").replace(/_/g, " ").toUpperCase() + ".")
       : "You have not submitted your final DLS screenshot yet.", false);
     say(opponentStatus, other
@@ -174,12 +174,12 @@
         p_evidence_size_bytes: file.size
       });
       if (result.error) throw result.error;
-      say(ownStatus, "Screenshot uploaded. Checking the stored image and extracting visible text…", false);
+      say(ownStatus, "Screenshot uploaded. IGEE AI is reading the final score and checking the opponent submission…", false);
       const verification = await db.functions.invoke("dls-evidence-verifier", { body: { match_id: matchId } });
       if (verification.error) {
-        say(ownStatus, "Your screenshot is saved, but the check could not finish. It remains pending administrator review. No payout was made.", true);
+        say(ownStatus, "Your screenshot is saved, but automatic score verification could not finish. No payout was made; please try again shortly.", true);
       } else {
-        say(ownStatus, verification.data?.reason || "Screenshot checked. Automatic payout is not enabled until score-to-player mapping and image verification are reliable.", false);
+        say(ownStatus, verification.data?.reason || "Screenshot checked. " + (verification.data?.automatic_payout ? "Both scorelines agree and the winner’s game balance has been credited automatically." : (verification.data?.reason || "Waiting for the opponent’s screenshot and score comparison.")), false);
       }
       await refresh();
     } catch (error) {
