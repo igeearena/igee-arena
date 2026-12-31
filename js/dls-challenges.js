@@ -205,7 +205,7 @@
         p_rules: document.getElementById("rules").value.trim() || null
       });
       if (error) throw error;
-      showMessage("DLS challenge sent. The other player has been notified. No stake is moved until they accept; acceptance reserves the same amount from both wallets.", false);
+      showMessage("DLS challenge sent. The other player has been notified. No stake is moved until they accept; acceptance reserves the same amount from both game balances.", false);
       form.reset();
       await load();
     } catch (error) {
