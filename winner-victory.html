@@ -1,10 +1,65 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080817"><title>Victory | IGEE ARENA</title><link rel="stylesheet" href="css/style.css">
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080817">
+<title>Congratulations | IGEE ARENA</title><link rel="stylesheet" href="css/style.css">
 <style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#29204b 0,#080817 58%);color:#fff;font-family:Arial,sans-serif;display:grid;place-items:center;padding:22px}.victory{width:min(100%,510px);text-align:center;background:linear-gradient(160deg,#17142d,#0d1020);border:1px solid #4b3b72;border-radius:24px;padding:30px 22px;box-shadow:0 25px 80px #0008}.logo{width:116px;height:116px;object-fit:contain;border-radius:22px;background:#fff;padding:5px;box-shadow:0 0 35px #8b5cf655}.brand{margin:17px 0 5px;font-weight:950;letter-spacing:2px;font-size:22px}.tagline{color:#c9b8ff;font-size:12px;font-weight:800;letter-spacing:1.2px}.rule{height:1px;background:linear-gradient(90deg,transparent,#5b477e,transparent);margin:24px 0}.won{color:#35e28a;font-weight:1000;font-size:clamp(30px,8vw,43px);margin:8px 0;text-shadow:0 0 22px #18a95a35}.amount{font-size:clamp(34px,9vw,48px);font-weight:950;margin:13px 0;color:#fff}.caption{font-size:13px;color:#b7b4ca;line-height:1.6}.match{font-size:11px;color:#8986a0;overflow-wrap:anywhere;margin:16px 0 22px}.continue{display:block;width:100%;padding:16px 18px;border:0;border-radius:12px;background:linear-gradient(110deg,#8b5cf6,#397bff);color:white;text-decoration:none;font-size:13px;font-weight:950;letter-spacing:.5px}.status{font-size:13px;color:#c7c2d9;line-height:1.6}.error{color:#ffb2b2}
-</style></head><body><main class="victory">
-<img class="logo" src="assets/igee-arena-logo.jpg" alt="IGEE ARENA logo"><div class="brand">IGEE ARENA</div><div class="tagline">YOUR SKILL. YOUR GLORY.</div><div class="rule"></div><div class="won">YOU HAVE WON!</div><div class="caption">Congratulations. Your match result has been approved.</div><div class="amount" id="winAmount">Loading credited amount…</div><div class="caption">has been credited to your Available Balance.</div><div class="match" id="matchRef"></div><a class="continue" href="dashboard.html">CONTINUE TO DASHBOARD</a><p class="status" id="status" role="status">Verifying your match credit…</p>
-</main><script src="js/supabase.js"></script><script>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;overflow-x:hidden;background:radial-gradient(ellipse at 50% 0%,#38235f 0,#11102a 36%,#080817 72%);color:#fff;font-family:Arial,sans-serif;display:grid;place-items:center;padding:22px}
+.victory{position:relative;isolation:isolate;overflow:hidden;width:min(100%,510px);text-align:center;background:linear-gradient(155deg,#20183e,#101329 68%);border:1px solid #7253a6;border-radius:26px;padding:28px 22px 24px;box-shadow:0 25px 90px #0009,0 0 45px #8b5cf633;animation:cardIn .85s cubic-bezier(.2,.8,.2,1) both}
+.victory:before{content:"";position:absolute;z-index:-1;inset:-50%;background:conic-gradient(from 0deg,transparent,#8b5cf622,transparent,#397bff22,transparent);animation:rotateGlow 12s linear infinite}
+.logo{width:108px;height:108px;object-fit:contain;border-radius:22px;background:#fff;padding:5px;box-shadow:0 0 35px #8b5cf677;animation:logoPop 1s .2s both}
+.brand{margin:15px 0 4px;font-weight:950;letter-spacing:2px;font-size:22px}.tagline{color:#c9b8ff;font-size:12px;font-weight:800;letter-spacing:1.2px}
+.rule{height:1px;background:linear-gradient(90deg,transparent,#a88aff,transparent);margin:22px 0}
+.congrats{font-size:clamp(27px,7vw,38px);font-weight:1000;letter-spacing:.5px;margin:6px 0 0;background:linear-gradient(90deg,#fff,#d7c4ff,#fff);background-clip:text;-webkit-background-clip:text;color:transparent;animation:shine 2.5s ease-in-out infinite}
+.celebrate{font-size:clamp(44px,12vw,62px);line-height:1.25;display:block;filter:drop-shadow(0 0 15px #ffcf5c88);animation:bounce 1.25s ease-in-out infinite}
+.won{color:#43f09b;font-weight:1000;font-size:clamp(23px,6vw,31px);margin:9px 0;text-shadow:0 0 22px #18a95a55;animation:glow 1.8s ease-in-out infinite}
+.amount{font-size:clamp(35px,10vw,50px);font-weight:1000;margin:12px 0;color:#fff;text-shadow:0 0 24px #8b5cf699;overflow-wrap:anywhere}
+.caption{font-size:13px;color:#c4c0d8;line-height:1.6}.match{font-size:11px;color:#8986a0;overflow-wrap:anywhere;margin:15px 0 18px}
+.continue{display:block;width:100%;padding:16px 18px;border:0;border-radius:12px;background:linear-gradient(110deg,#8b5cf6,#397bff);color:white;text-decoration:none;font-size:13px;font-weight:950;letter-spacing:.5px;box-shadow:0 8px 24px #397bff33;transition:transform .2s}.continue:active{transform:scale(.98)}
+.sound{margin:0 auto 13px;padding:11px 15px;border:1px solid #8b75bb;border-radius:999px;background:#ffffff0c;color:#e8ddff;font-size:12px;font-weight:800;cursor:pointer}
+.status{font-size:12px;color:#c7c2d9;line-height:1.6;margin:14px 0 0}.error{color:#ffb2b2}
+.confetti{position:fixed;z-index:5;top:-14px;width:8px;height:13px;border-radius:2px;pointer-events:none;animation:fall var(--dur) linear var(--delay) infinite;transform:rotate(var(--rot));opacity:.9}
+@keyframes cardIn{from{opacity:0;transform:translateY(28px) scale(.94)}to{opacity:1;transform:none}}
+@keyframes logoPop{0%{transform:scale(.5) rotate(-18deg);opacity:0}70%{transform:scale(1.12) rotate(5deg)}100%{transform:scale(1) rotate(0);opacity:1}}
+@keyframes bounce{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-9px) rotate(3deg)}}
+@keyframes glow{0%,100%{text-shadow:0 0 12px #18a95a44}50%{text-shadow:0 0 30px #35e28a99}}
+@keyframes shine{0%,100%{filter:brightness(1)}50%{filter:brightness(1.5)}}
+@keyframes rotateGlow{to{transform:rotate(360deg)}}
+@keyframes fall{to{transform:translate3d(var(--drift),110vh,0) rotate(760deg)}}
+@media(prefers-reduced-motion:reduce){*,*:before{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<main class="victory">
+<img class="logo" src="assets/igee-arena-logo.jpg" alt="IGEE ARENA logo">
+<div class="brand">IGEE ARENA</div><div class="tagline">YOUR SKILL. YOUR GLORY.</div>
+<div class="rule"></div>
+<div class="congrats">CONGRATULATIONS!</div>
+<span class="celebrate" aria-label="trophy and celebration">🏆🎉</span>
+<div class="won">YOU HAVE WON!</div>
+<div class="amount" id="winAmount">Checking your reward…</div>
+<div class="caption">has been credited to your Available Balance.</div>
+<div class="match" id="matchRef"></div>
+<button class="sound" id="soundButton" type="button">🔊 PLAY VICTORY SOUND</button>
+<a class="continue" href="dashboard.html">CONTINUE TO DASHBOARD</a>
+<p class="status" id="status" role="status">Verifying your match credit…</p>
+</main>
+<script src="js/supabase.js"></script>
+<script>
+(function(){
+ const colors=["#a78bfa","#38bdf8","#34d399","#fbbf24","#fb7185","#ffffff"];
+ for(let i=0;i<64;i++){const p=document.createElement("i");p.className="confetti";p.style.left=(Math.random()*100)+"vw";p.style.background=colors[i%colors.length];p.style.setProperty("--dur",(3.2+Math.random()*4)+"s");p.style.setProperty("--delay",(-Math.random()*7)+"s");p.style.setProperty("--rot",(Math.random()*180)+"deg");p.style.setProperty("--drift",((Math.random()-.5)*180)+"px");document.body.appendChild(p)}
+ const button=document.getElementById("soundButton");let audioContext;
+ function playVictorySound(){
+  try{const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)throw Error("Audio is not supported on this device.");audioContext=audioContext||new Ctx();if(audioContext.state==="suspended")audioContext.resume();
+   const now=audioContext.currentTime;const notes=[523.25,659.25,783.99,1046.5];
+   notes.forEach((freq,i)=>{const osc=audioContext.createOscillator(),gain=audioContext.createGain();osc.type="triangle";osc.frequency.setValueAtTime(freq,now+i*.13);gain.gain.setValueAtTime(.0001,now+i*.13);gain.gain.exponentialRampToValueAtTime(.16,now+i*.13+.025);gain.gain.exponentialRampToValueAtTime(.0001,now+i*.13+.48);osc.connect(gain);gain.connect(audioContext.destination);osc.start(now+i*.13);osc.stop(now+i*.13+.5)});
+   button.textContent="🎵 PLAY VICTORY SOUND AGAIN";
+  }catch(e){button.textContent="Sound unavailable on this device"}
+ }
+ button.addEventListener("click",playVictorySound);
+})();
 (async function(){
  const status=document.getElementById("status"),amount=document.getElementById("winAmount"),matchId=new URLSearchParams(location.search).get("match_id");
  try{
@@ -19,4 +74,5 @@
   amount.textContent="₦"+credited.toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});document.getElementById("matchRef").textContent="MATCH · "+matchId;status.textContent="Your winnings are confirmed in your Available Balance. Well played!";
  }catch(e){amount.textContent="";status.className="status error";status.textContent=e.message||"We could not verify this result."}
 })();
-</script></body></html>
+</script>
+</body></html>
