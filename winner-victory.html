@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080817"><title>Victory | IGEE ARENA</title><link rel="stylesheet" href="css/style.css">
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#29204b 0,#080817 58%);color:#fff;font-family:Arial,sans-serif;display:grid;place-items:center;padding:22px}.victory{width:min(100%,510px);text-align:center;background:linear-gradient(160deg,#17142d,#0d1020);border:1px solid #4b3b72;border-radius:24px;padding:30px 22px;box-shadow:0 25px 80px #0008}.logo{width:116px;height:116px;object-fit:contain;border-radius:22px;background:#fff;padding:5px;box-shadow:0 0 35px #8b5cf655}.brand{margin:17px 0 5px;font-weight:950;letter-spacing:2px;font-size:22px}.tagline{color:#c9b8ff;font-size:12px;font-weight:800;letter-spacing:1.2px}.rule{height:1px;background:linear-gradient(90deg,transparent,#5b477e,transparent);margin:24px 0}.won{color:#35e28a;font-weight:1000;font-size:clamp(30px,8vw,43px);margin:8px 0;text-shadow:0 0 22px #18a95a35}.amount{font-size:clamp(34px,9vw,48px);font-weight:950;margin:13px 0;color:#fff}.caption{font-size:13px;color:#b7b4ca;line-height:1.6}.match{font-size:11px;color:#8986a0;overflow-wrap:anywhere;margin:16px 0 22px}.continue{display:block;width:100%;padding:16px 18px;border:0;border-radius:12px;background:linear-gradient(110deg,#8b5cf6,#397bff);color:white;text-decoration:none;font-size:13px;font-weight:950;letter-spacing:.5px}.status{font-size:13px;color:#c7c2d9;line-height:1.6}.error{color:#ffb2b2}
+</style></head><body><main class="victory">
+<img class="logo" src="assets/igee-arena-logo.jpg" alt="IGEE ARENA logo"><div class="brand">IGEE ARENA</div><div class="tagline">YOUR SKILL. YOUR GLORY.</div><div class="rule"></div><div class="won">YOU HAVE WON!</div><div class="caption">Congratulations. Your match result has been approved.</div><div class="amount" id="winAmount">Loading credited amount…</div><div class="caption">has been credited to your Available Balance.</div><div class="match" id="matchRef"></div><a class="continue" href="dashboard.html">CONTINUE TO DASHBOARD</a><p class="status" id="status" role="status">Verifying your match credit…</p>
+</main><script src="js/supabase.js"></script><script>
+(async function(){
+ const status=document.getElementById("status"),amount=document.getElementById("winAmount"),matchId=new URLSearchParams(location.search).get("match_id");
+ try{
+  const db=window.igeeSupabase;if(!db)throw Error("Wallet connection is unavailable. Please return to your dashboard.");
+  const auth=await db.auth.getUser();if(auth.error||!auth.data.user)throw Error("Please sign in to view your result.");
+  const user=auth.data.user;if(!matchId)throw Error("Match reference is missing.");
+  const mr=await db.from("arena_matches").select("id,winner_id,match_status,result_status,funding_status").eq("id",matchId).single();if(mr.error)throw mr.error;
+  const match=mr.data;if(match.winner_id!==user.id||match.match_status!=="completed"||match.result_status!=="approved"||match.funding_status!=="settled")throw Error("This match has not been confirmed as your completed win.");
+  const wr=await db.from("real_wallet_accounts").select("id").eq("user_id",user.id).eq("currency","NGN").single();if(wr.error)throw wr.error;
+  const lr=await db.from("real_wallet_ledger").select("amount,available_delta,transaction_type").eq("wallet_id",wr.data.id).eq("match_id",matchId).eq("transaction_type","match_win").single();if(lr.error)throw lr.error;
+  const credited=Number(lr.data.available_delta==null?lr.data.amount:lr.data.available_delta);if(!Number.isFinite(credited)||credited<=0)throw Error("The wallet credit could not be confirmed. Please contact support.");
+  amount.textContent="₦"+credited.toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});document.getElementById("matchRef").textContent="MATCH · "+matchId;status.textContent="Your winnings are confirmed in your Available Balance. Well played!";
+ }catch(e){amount.textContent="";status.className="status error";status.textContent=e.message||"We could not verify this result."}
+})();
+</script></body></html>
