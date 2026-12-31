@@ -284,7 +284,7 @@ async function updateAdminNotifications(){
   ["vip_membership_payment_requests",q=>q.eq("status","pending_review")],
   ["arena_matches",q=>q.in("match_status",["awaiting_result","under_review"])],
   ["arena_tournament_entries",q=>q.eq("payment_status","pending")],
-  ["arena_matches",q=>q.eq("match_status","under_review").eq("result_status","evidence_review")]
+  ["arena_matches",q=>q.eq("match_status","under_review").eq("result_status","evidence_review").ilike("game_name","%dream league soccer%")]
  ];
  const results=await Promise.all(specs.map(([table,build])=>count(table,build)));
  const [deposits,withdrawals,appeals,vip,matches,tournamentEntries,dlsReviews]=results;
