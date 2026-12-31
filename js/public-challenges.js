@@ -54,8 +54,8 @@
        const leave=make("button","btn secondary",isCreator?"CLOSE CHALLENGE":"LEAVE CHALLENGE");leave.type="button";
        leave.addEventListener("click",async()=>{
          const promptText = isCreator
-           ? "Close this challenge? If nobody has joined, your reserved stake will be returned to your available wallet balance."
-           : "Leave this open challenge? Your reserved stake will be returned to your available wallet balance.";
+           ? "Close this challenge? If nobody has joined, your reserved stake will be returned to your available game balance."
+           : "Leave this open challenge? Your reserved stake will be returned to your available game balance.";
          if(!confirm(promptText))return;
          leave.disabled=true;leave.textContent=isCreator?"CLOSING…":"LEAVING…";
          try{
@@ -63,7 +63,7 @@
            const {data,error}=await client.rpc(rpcName,{p_challenge_id:r.challenge_id});
            if(error)throw error;
            if(data===false)throw new Error("The challenge could not be closed. Refresh and check its status.");
-           alert(isCreator?"Challenge closed. Your reserved stake has been returned to your available wallet balance.":"You left the challenge and your stake reservation was released.");
+           alert(isCreator?"Challenge closed. Your reserved stake has been returned to your available game balance.":"You left the challenge and your stake reservation was released.");
            await load();
          }catch(e){alert(e.message||"Could not close challenge.");leave.disabled=false;leave.textContent=isCreator?"CLOSE CHALLENGE":"LEAVE CHALLENGE"}
        });
@@ -93,7 +93,7 @@
       chosenStake=Number(String(answer).replace(/[₦,\s]/g,""));
       if(!Number.isSafeInteger(chosenStake)||chosenStake<500||chosenStake>50000000){alert("Enter a whole Naira amount between ₦500 and ₦50,000,000.");return;}
     }
-    if(!confirm("Join challenge "+code+"? Your stake of "+(chosenStake?"₦"+chosenStake.toLocaleString("en-NG"):"the displayed amount")+" will be reserved from your available wallet balance."))return;
+    if(!confirm("Join challenge "+code+"? Your stake of "+(chosenStake?"₦"+chosenStake.toLocaleString("en-NG"):"the displayed amount")+" will be reserved from your available game balance."))return;
    busy=true;button.disabled=true;button.textContent="JOINING…";
    try{
      const {data,error}=await client.rpc("join_public_challenge",chosenStake===null?{p_match_code:code}:{p_match_code:code,p_stake_amount:chosenStake});
