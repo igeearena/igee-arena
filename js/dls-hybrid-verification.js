@@ -21,6 +21,7 @@
   let myEvidencePath = null;
   let firstSubmittedAt = null;
   let timerInterval = null;
+  let opponentHasSubmitted = false;
   const MAX_BYTES = 5 * 1024 * 1024;
   const say = (el, message, error) => {
     if (!el) return;
@@ -73,6 +74,7 @@
     } else if (changeBtn) changeBtn.hidden = true;
     updateDeadline();
     const other = rows.find(x => x.player_id !== userId);
+    opponentHasSubmitted = Boolean(other);
     const playerIds = [userId, other?.player_id].filter(Boolean);
     const { data: profiles, error: profileError } = await db.from("profiles")
       .select("id,dls_game_name").in("id", playerIds);
@@ -134,11 +136,7 @@
     const remaining = Math.max(0, deadline - Date.now());
     const seconds = Math.ceil(remaining / 1000);
     if (timerText) timerText.textContent = String(Math.floor(seconds / 60)).padStart(2,"0") + ":" + String(seconds % 60).padStart(2,"0");
-    const { data: submissions } = await db.from("dls_hybrid_result_submissions")
-      .select("player_id").eq("match_id", matchId);
-    const bothSubmitted = (submissions || []).some(x => x.player_id === userId) &&
-      (submissions || []).some(x => x.player_id !== userId);
-    if (timerNote) timerNote.textContent = bothSubmitted
+    if (timerNote) timerNote.textContent = opponentHasSubmitted
       ? "Both screenshots are submitted. AI score comparison is running."
       : remaining > 0
         ? "The other player has until this timer reaches zero to submit their screenshot."
