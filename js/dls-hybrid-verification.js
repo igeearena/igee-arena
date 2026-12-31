@@ -8,11 +8,16 @@
   const submitBtn = document.getElementById("submitDlsResult");
   const ownStatus = document.getElementById("dlsHybridStatus");
   const opponentStatus = document.getElementById("dlsHybridOpponentStatus");
-  if (!db || !submitBtn || !ownStatus || !fileInput || !preview) return;
+  const teamInput = document.getElementById("dlsTeamName");
+  const saveTeamBtn = document.getElementById("saveDlsTeamName");
+  const teamStatus = document.getElementById("dlsTeamNameStatus");
+  if (!db || !submitBtn || !ownStatus || !fileInput || !preview || !teamInput || !saveTeamBtn || !teamStatus) return;
 
   let userId = null;
   let busy = false;
   let previewUrl = null;
+  let savedTeamName = "";
+  let teamNameSaving = false;
   const MAX_BYTES = 5 * 1024 * 1024;
   const say = (el, message, error) => {
     if (!el) return;
@@ -47,6 +52,24 @@
     const rows = data || [];
     const mine = rows.find(x => x.player_id === userId);
     const other = rows.find(x => x.player_id !== userId);
+    const { data: teams, error: teamError } = await db.from("dls_match_team_identities")
+      .select("player_id,team_name").eq("match_id", matchId);
+    if (teamError) throw teamError;
+    const myTeam = (teams || []).find(x => x.player_id === userId);
+    const opponentTeam = (teams || []).find(x => x.player_id !== userId);
+    if (myTeam) {
+      savedTeamName = myTeam.team_name;
+      if (document.activeElement !== teamInput) teamInput.value = myTeam.team_name;
+      say(teamStatus, "Saved team identity: " + myTeam.team_name, false);
+    } else {
+      savedTeamName = "";
+      say(teamStatus, "Save the exact DLS club/team name you used before submitting your screenshot.", false);
+    }
+    if (opponentTeam) {
+      say(opponentStatus, "Opponent team identity saved: " + opponentTeam.team_name + ". " + (other ? "Opponent screenshot submitted." : "Waiting for opponent screenshot."), false);
+    } else if (!other) {
+      say(opponentStatus, "Waiting for your opponent to register their DLS team name and submit their own final screenshot.", false);
+    }
     say(ownStatus, mine
       ? (String(mine.ocr_model_version || "").includes("OCR.space")
         ? "Your screenshot is saved. Text extraction ran, but score-to-player mapping and image authenticity are not verified. The result remains in administrator review; no payout has been made."
@@ -78,6 +101,8 @@
       ["in_progress", "awaiting_result", "under_review"].includes(match.match_status);
     fileInput.disabled = !unlocked;
     submitBtn.disabled = !unlocked;
+    teamInput.disabled = !unlocked;
+    saveTeamBtn.disabled = !unlocked;
     if (!unlocked) {
       say(ownStatus, "Screenshot submission opens after the funded match has started. Finish the match first.", false);
       say(opponentStatus, "Waiting for the match to start.", false);
@@ -86,8 +111,37 @@
     await refresh();
   }
 
+  saveTeamBtn.addEventListener("click", async () => {
+    if (teamNameSaving) return;
+    const teamName = teamInput.value.trim();
+    if (teamName.length < 2 || teamName.length > 60) {
+      say(teamStatus, "Enter the exact DLS team name (2–60 characters).", true);
+      return;
+    }
+    teamNameSaving = true;
+    saveTeamBtn.disabled = true;
+    saveTeamBtn.textContent = "SAVING TEAM…";
+    try {
+      const { data, error } = await db.rpc("set_dls_match_team_name", { p_match_id: matchId, p_team_name: teamName });
+      if (error) throw error;
+      savedTeamName = data?.team_name || teamName;
+      say(teamStatus, "Team identity saved: " + savedTeamName, false);
+      await refresh();
+    } catch (error) {
+      say(teamStatus, error.message || "Could not save your DLS team name.", true);
+    } finally {
+      teamNameSaving = false;
+      saveTeamBtn.disabled = false;
+      saveTeamBtn.textContent = "SAVE MY DLS TEAM NAME";
+    }
+  });
+
   submitBtn.addEventListener("click", async () => {
     if (busy) return;
+    if (!savedTeamName) {
+      say(teamStatus, "Save your exact DLS team name before uploading your screenshot.", true);
+      return;
+    }
     const file = selectedFile();
     if (!file || !["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size <= 0 || file.size > MAX_BYTES) {
       say(ownStatus, "Choose the original full-time screenshot (JPG, PNG or WebP, maximum 5 MB).", true);
