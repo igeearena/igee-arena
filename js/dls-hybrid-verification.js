@@ -15,6 +15,15 @@
   const teamStatus = document.getElementById("dlsAccountTeamStatus");
   if (!db || !submitBtn || !ownStatus || !fileInput || !preview || !teamStatus) return;
 
+  // Retry OCR on evidence already stored; no second upload is required.
+  const retryBtn = document.createElement("button");
+  retryBtn.type = "button";
+  retryBtn.id = "retryDlsVerification";
+  retryBtn.className = submitBtn.className;
+  retryBtn.textContent = "RETRY AI VERIFICATION";
+  retryBtn.hidden = true;
+  submitBtn.insertAdjacentElement("afterend", retryBtn);
+
   let userId = null;
   let busy = false;
   let previewUrl = null;
@@ -96,6 +105,7 @@
       ? "Your opponent has submitted a screenshot. Verification status: " + String(other.ocr_status || "pending").replace(/_/g, " ").toUpperCase() + "."
       : "Waiting for your opponent to submit their own final DLS screenshot.", false);
     submitBtn.textContent = mine ? "UPDATE SCREENSHOT" : "SUBMIT RESULT SCREENSHOT";
+    retryBtn.hidden = !(mine && !mine.ocr_model_version && mine.ocr_status === "pending");
     if (changeBtn) changeBtn.hidden = !mine;
   }
 
@@ -142,6 +152,29 @@
         ? "The other player has until this timer reaches zero to submit their screenshot."
         : "Two-minute submission window ended. The match is flagged for timeout adjudication; payout is withheld unless the submitted evidence passes the required checks.";
   }
+
+  retryBtn.addEventListener("click", async () => {
+    if (busy || !myEvidencePath) return;
+    busy = true;
+    retryBtn.disabled = true;
+    retryBtn.textContent = "CHECKING SAVED SCREENSHOT…";
+    try {
+      say(ownStatus, "Starting verification on your already-uploaded screenshot…", false);
+      const verification = await db.functions.invoke("dls-evidence-verifier", { body: { match_id: matchId } });
+      if (verification.error) {
+        say(ownStatus, "The saved screenshot is still stored, but verification could not finish: " + (verification.error.message || "Please retry."), true);
+      } else {
+        say(ownStatus, verification.data?.reason || "Saved screenshot checked. Refreshing match status…", false);
+      }
+      await refresh();
+    } catch (error) {
+      say(ownStatus, error.message || "Could not retry screenshot verification.", true);
+    } finally {
+      busy = false;
+      retryBtn.disabled = false;
+      retryBtn.textContent = "RETRY AI VERIFICATION";
+    }
+  });
 
   submitBtn.addEventListener("click", async () => {
     if (busy) return;
