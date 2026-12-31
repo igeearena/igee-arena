@@ -46,16 +46,22 @@ async function load(){
   matches=new Map((m.data||[]).map(x=>[String(x.id),x]));
  }
  profiles=new Map();
- // Use the existing super-admin-only RPC; it returns each match participant's real profile fields.
- await Promise.all([...matches.values()].map(async match=>{
-  const {data:people,error:peopleError}=await db.rpc("admin_get_dls_match_players",{p_match_id:match.id});
-  if(peopleError)throw peopleError;
-  (people||[]).forEach(person=>{
-   const profile={id:person.user_id,player_id:person.player_id,full_name:person.full_name,nickname:person.nickname};
-   profiles.set(String(person.user_id).toLowerCase(),profile);
-   if(person.player_id!==null&&person.player_id!==undefined)profiles.set(String(person.player_id),profile);
-  });
- }));
+ // Submission player_id values are profile UUIDs. Read the two submitted participants directly.
+ const profileIds=[...new Set(rows.map(x=>String(x.player_id||"")).filter(Boolean))];
+ if(profileIds.length){
+  const p=await db.from("profiles").select("id,player_id,full_name,nickname,avatar_path").in("id",profileIds);
+  if(p.error)throw p.error;
+  for(const profile of (p.data||[])){
+   profiles.set(String(profile.id).toLowerCase(),profile);
+   if(profile.player_id!==null&&profile.player_id!==undefined)profiles.set(String(profile.player_id),profile);
+  }
+  await Promise.all([...new Set(profiles.values())].map(async profile=>{
+   if(profile.avatar_path){
+    const signed=await db.storage.from("profile-photos").createSignedUrl(profile.avatar_path,900);
+    if(!signed.error&&signed.data?.signedUrl)profile.avatar_url=signed.data.signedUrl;
+   }
+  }));
+ }
  render();
  $("message").textContent=rows.length+" submissions across "+mids.length+" matches · refreshed "+new Date().toLocaleTimeString();
 }
