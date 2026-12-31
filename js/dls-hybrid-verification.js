@@ -88,10 +88,10 @@
       say(opponentStatus, "Your opponent has not added a DLS team name in Settings yet. They must add it before score comparison can proceed.", true);
     }
     say(ownStatus, mine
-      ? "Your screenshot is saved. " + (other ? "Both screenshots are received and awaiting administrator review." : "Waiting for your opponent to submit their screenshot.")
+      ? "Your screenshot is saved. " + (other ? "Both screenshots are received and awaiting administrator review. If approved, the winner will be credited within one hour." : "Waiting for your opponent to submit their screenshot.")
       : "You have not submitted your final DLS screenshot yet.", false);
     say(opponentStatus, other
-      ? "Your opponent has submitted a screenshot. Both submissions will be sent to the administrator for manual review."
+      ? "Your opponent has submitted a screenshot. Both submissions are with the administrator for manual review. If approved, the winner will be credited within one hour."
       : "Waiting for your opponent to submit their own final DLS screenshot.", false);
     submitBtn.textContent = mine ? "UPDATE SCREENSHOT" : "SUBMIT RESULT SCREENSHOT";
     if (changeBtn) changeBtn.hidden = !mine;
