@@ -10,7 +10,7 @@
  const message=document.getElementById("createMessage");
  const tabs=[...document.querySelectorAll(".tab")];
  if(!client||!list||!form)return;
- let userId=null,visibilityFilter="all",busy=false,refreshTimer=null,currentSearchCode=null;
+ let userId=null,visibilityFilter="all",busy=false,refreshTimer=null,currentSearchCode=null,simulatorAvailable=0;
  const invitedFriendId=new URLSearchParams(location.search).get("friend_id");
  if(invitedFriendId){document.getElementById("visibility").value="friends";document.getElementById("visibility").disabled=true;}
  function showMessage(text,error){message.style.display="block";message.textContent=text;message.classList.toggle("error",!!error)}
@@ -19,6 +19,7 @@
  const payoutPreview=document.getElementById("payoutPreview");
  const stakeInput=document.getElementById("createStake");
  function formatNaira(value){return "₦"+Number(value||0).toLocaleString("en-NG",{maximumFractionDigits:0})}
+ async function loadSimulatorBalance(){const el=document.getElementById("simulatorAvailableBalance");if(!el)return;try{const {data,error}=await client.rpc("get_my_arena_simulator_balance");if(error)throw error;simulatorAvailable=Number(data&&data.available_balance||0);el.textContent=formatNaira(simulatorAvailable);el.title="Reserved: "+formatNaira(data&&data.reserved_balance||0);}catch(e){el.textContent="Unavailable";console.error("Could not load simulator balance",e)}}
  function updatePayoutPreview(){const stake=Number(stakeInput&&stakeInput.value||0);if(payoutPreview)payoutPreview.textContent=formatNaira(Number.isSafeInteger(stake)&&stake>0?Math.floor(stake*1.8):0)}
  if(stakeInput){stakeInput.addEventListener("input",updatePayoutPreview);document.querySelectorAll(".stake-preset").forEach(button=>button.addEventListener("click",()=>{stakeInput.value=button.dataset.stake;updatePayoutPreview()}))}
  document.querySelectorAll(".game-category").forEach(button=>button.addEventListener("click",()=>{gameFilter.value=button.dataset.game||"";document.querySelectorAll(".game-category").forEach(item=>item.classList.toggle("active",item===button));load().catch(e=>showEmpty(e.message))}));
@@ -64,7 +65,7 @@
            if(error)throw error;
            if(data===false)throw new Error("The challenge could not be closed. Refresh and check its status.");
            alert(isCreator?"Challenge closed. Your reserved stake has been returned to your available game balance.":"You left the challenge and your stake reservation was released.");
-           await load();
+           await loadSimulatorBalance();await load();
          }catch(e){alert(e.message||"Could not close challenge.");leave.disabled=false;leave.textContent=isCreator?"CLOSE CHALLENGE":"LEAVE CHALLENGE"}
        });
        actions.append(leave);
@@ -121,14 +122,14 @@
      const {data,error}=await client.rpc("create_public_challenge",{p_game_name:game,p_stake_amount:stake,p_visibility:document.getElementById("visibility").value,p_rules:document.getElementById("challengeRules").value.trim()||null,p_invited_player_id:invitedFriendId||null});
      if(error)throw error;
      showMessage((invitedFriendId?"Friend-only challenge invitation sent. ":"Challenge published. ")+"Match ID: "+data.match_code,false);
-     form.reset();await load();
+     form.reset();await loadSimulatorBalance();await load();
    }catch(err){showMessage(err.message||"Could not publish challenge.",true)}
    finally{busy=false;createButton.disabled=false;createButton.textContent="PUBLISH CHALLENGE"}
  });
  async function initialize(){
    const {data,error}=await client.auth.getUser();if(error)throw error;
    if(!data.user){showEmpty("Please sign in to use Challenge Arena.");form.querySelectorAll("input,select,button").forEach(x=>x.disabled=true);return}
-   userId=data.user.id;await load();
+   userId=data.user.id;await loadSimulatorBalance();await load();
  }
  searchButton.addEventListener("click",async()=>{const code=search.value.trim().toUpperCase();if(!code){await load(null);return}if(!/^IG[A-Z0-9]{6}$/.test(code)){showEmpty("Enter a valid 8-character Match ID beginning with IG.");return}try{await load(code)}catch(e){showEmpty(e.message||"Could not search for that Match ID.")}});
  search.addEventListener("input",()=>{search.value=search.value.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,8)});
@@ -143,6 +144,6 @@
    if(initialCode)return load(initialCode.toUpperCase());
    if(challengeId){const {data:code,error}=await client.rpc("get_public_challenge_match_code",{p_challenge_id:challengeId});if(error)throw error;search.value=code;return load(code)}
  }).catch(e=>{console.error(e);showEmpty(e.message||"Unable to load challenges.")});
- refreshTimer=window.setInterval(()=>{if(!document.hidden&&userId)load().catch(console.error)},15000);
+ refreshTimer=window.setInterval(()=>{if(!document.hidden&&userId){load().catch(console.error);loadSimulatorBalance()}},15000);
  window.addEventListener("beforeunload",()=>clearInterval(refreshTimer));
 })();
