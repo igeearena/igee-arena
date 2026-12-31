@@ -45,24 +45,15 @@ async function load(){
   if(m.error)throw m.error;
   matches=new Map((m.data||[]).map(x=>[String(x.id),x]));
  }
- const ids=[...new Set([
-  ...rows.map(x=>String(x.player_id||"")),
-  ...[...matches.values()].flatMap(m=>[String(m.player_one_id||""),String(m.player_two_id||"")])
- ].filter(Boolean))];
  profiles=new Map();
- if(ids.length){
-  const p=await db.from("profiles").select("id,player_id,nickname,full_name,avatar_path").in("id",ids);
-  if(p.error)throw p.error;
-  for(const x of (p.data||[])){
-   profiles.set(String(x.id).toLowerCase(),x);
-   if(x.player_id!==null&&x.player_id!==undefined)profiles.set(String(x.player_id),x);
+ for(const matchId of mids){
+  const result=await db.rpc("admin_get_dls_match_players",{p_match_id:matchId});
+  if(result.error)throw result.error;
+  for(const p of (result.data||[])){
+   const profile={id:p.user_id,player_id:p.player_id,full_name:p.full_name,nickname:p.nickname};
+   profiles.set(String(p.user_id).toLowerCase(),profile);
+   if(p.player_id!==null&&p.player_id!==undefined)profiles.set(String(p.player_id),profile);
   }
-  await Promise.all([...new Set(profiles.values())].map(async profile=>{
-   if(profile.avatar_path){
-    const {data,error}=await db.storage.from("profile-photos").createSignedUrl(profile.avatar_path,900);
-    if(!error&&data?.signedUrl)profile.avatar_url=data.signedUrl;
-   }
-  }));
  }
  render();
  $("message").textContent=rows.length+" submissions across "+mids.length+" matches · refreshed "+new Date().toLocaleTimeString();
@@ -71,7 +62,7 @@ function render(){const q=$("search").value.trim().toLowerCase(),s=$("status").v
 async function openEvidence(id){const x=rows.find(r=>r.id===id);if(!x||x.evidence_bucket!=="match-evidence"){$("message").textContent="Unexpected evidence bucket. Do not open.";return}const {data,error}=await db.storage.from("match-evidence").createSignedUrl(x.evidence_path,180);if(error){$("message").textContent="Could not open private evidence: "+error.message;return}window.open(data.signedUrl,"_blank","noopener,noreferrer")}
 async function settleMatch(id,button){
  const select=[...document.querySelectorAll("[data-winner-select]")].find(el=>el.dataset.winnerSelect===id);const winnerId=select?.value;
- if(!winnerId){$("message").textContent="Select the winner after inspecting both screenshots.";return}
+ if(!winnerId){$("message").textContent="Choose the player you want to credit first.";alert("Choose the player you want to credit first.");return}
  const note=prompt("Confirm that you personally inspected BOTH original screenshots and selected the correct winner. Enter your administrator review note:");
  if(note===null)return;
  if(note.trim().length<5){$("message").textContent="Enter a review note of at least 5 characters.";return}
