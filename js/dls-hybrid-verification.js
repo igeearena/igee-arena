@@ -138,7 +138,7 @@
       ? "Both screenshots are submitted. Your result is waiting for administrator review."
       : remaining > 0
         ? "The other player has until this timer reaches zero to submit their screenshot."
-        : "Two-minute submission window ended. The match is flagged for timeout adjudication; payout is withheld unless the submitted evidence passes the required checks.";
+        : "Submission time ended. Submitted screenshots will be reviewed by an administrator; payout stays on hold until a decision.";
   }
 
   submitBtn.addEventListener("click", async () => {
@@ -172,13 +172,7 @@
         p_evidence_size_bytes: file.size
       });
       if (result.error) throw result.error;
-      say(ownStatus, "Screenshot submitted. Waiting for administrator review.", false);
-      const verification = await db.functions.invoke("dls-evidence-verifier", { body: { match_id: matchId } });
-      if (verification.error) {
-        say(ownStatus, "Your screenshot is saved, but automatic score verification could not finish. No payout was made; please try again shortly.", true);
-      } else {
-        say(ownStatus, verification.data?.reason || "Screenshot checked. " + (verification.data?.automatic_payout ? "Both scorelines agree and the winner’s game balance has been credited automatically." : (verification.data?.reason || "Waiting for the opponent’s screenshot and score comparison.")), false);
-      }
+      say(ownStatus, "Screenshot submitted. Your result will be reviewed by the IGEE ARENA administrator. If approved, the winner will be credited within one hour.", false);
       await refresh();
     } catch (error) {
       if (uploadedPath) {
