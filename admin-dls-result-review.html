@@ -46,21 +46,15 @@ async function load(){
   matches=new Map((m.data||[]).map(x=>[String(x.id),x]));
  }
  profiles=new Map();
- // Submission player_id values are profile UUIDs. Read the two submitted participants directly.
- const profileIds=[...new Set(rows.map(x=>String(x.player_id||"")).filter(Boolean))];
- if(profileIds.length){
-  const p=await db.from("profiles").select("id,player_id,full_name,nickname,avatar_path").in("id",profileIds);
-  if(p.error)throw p.error;
-  for(const profile of (p.data||[])){
-   profiles.set(String(profile.id).toLowerCase(),profile);
-   if(profile.player_id!==null&&profile.player_id!==undefined)profiles.set(String(profile.player_id),profile);
+ // Use the existing SECURITY DEFINER admin RPC: browser profile reads are restricted by RLS.
+ for(const matchId of mids){
+  const result=await db.rpc("admin_get_dls_match_players",{p_match_id:matchId});
+  if(result.error)throw result.error;
+  for(const profile of (result.data||[])){
+   const normalized={id:profile.user_id,player_id:profile.player_id,full_name:profile.full_name,nickname:profile.nickname};
+   profiles.set(String(profile.user_id).toLowerCase(),normalized);
+   profiles.set(String(profile.player_id),normalized);
   }
-  await Promise.all([...new Set(profiles.values())].map(async profile=>{
-   if(profile.avatar_path){
-    const signed=await db.storage.from("profile-photos").createSignedUrl(profile.avatar_path,900);
-    if(!signed.error&&signed.data?.signedUrl)profile.avatar_url=signed.data.signedUrl;
-   }
-  }));
  }
  render();
  $("message").textContent=rows.length+" submissions across "+mids.length+" matches · refreshed "+new Date().toLocaleTimeString();
