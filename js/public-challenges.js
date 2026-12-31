@@ -88,10 +88,10 @@
     let chosenStake=null;
     if(challenge&&challenge.creator_id===null&&Number(challenge.players_joined)===0){
       const suggested=String(Number(challenge.stake_amount));
-      const answer=window.prompt("Set your stake for this IGEE ARENA challenge (₦500–₦50,000,000). The winner receives 90% of the combined stakes.",suggested);
+      const answer=window.prompt("Set your stake for this IGEE ARENA challenge (₦1,000–₦50,000,000). The winner receives 90% of the combined stakes.",suggested);
       if(answer===null)return;
       chosenStake=Number(String(answer).replace(/[₦,\s]/g,""));
-      if(!Number.isSafeInteger(chosenStake)||chosenStake<500||chosenStake>50000000){alert("Enter a whole Naira amount between ₦500 and ₦50,000,000.");return;}
+      if(!Number.isSafeInteger(chosenStake)||chosenStake<1000||chosenStake>50000000){alert("Enter a whole Naira amount between ₦1,000 and ₦50,000,000.");return;}
     }
     if(!confirm("Join challenge "+code+"? Your stake of "+(chosenStake?"₦"+chosenStake.toLocaleString("en-NG"):"the displayed amount")+" will be reserved from your available game balance."))return;
    busy=true;button.disabled=true;button.textContent="JOINING…";
@@ -115,7 +115,7 @@
    e.preventDefault();if(busy)return;
    const game=document.getElementById("createGame").value;
    const stake=Number(document.getElementById("createStake").value);
-   if(!Number.isSafeInteger(stake)||stake<500||stake>50000000){showMessage("Enter a whole Naira stake between ₦500 and ₦50,000,000.",true);return}
+   if(!Number.isSafeInteger(stake)||stake<1000||stake>50000000){showMessage("Enter a whole Naira stake between ₦1,000 and ₦50,000,000.",true);return}
    busy=true;createButton.disabled=true;createButton.textContent="PUBLISHING…";message.style.display="none";
    try{
      const {data,error}=await client.rpc("create_public_challenge",{p_game_name:game,p_stake_amount:stake,p_visibility:document.getElementById("visibility").value,p_rules:document.getElementById("challengeRules").value.trim()||null,p_invited_player_id:invitedFriendId||null});
