@@ -646,18 +646,9 @@
       <h2 style="margin:15px 0 8px;">Upload your final DLS result</h2>
       <p style="color:#aaaac5;font-size:12px;line-height:1.7;">After full-time, each player uploads the original result-screen screenshot from their own signed-in IGEE ARENA account. Do not type or declare a score. IGEE ARENA stores both submissions. Score mapping and screenshot authenticity checks must pass before any automatic payout can be enabled.</p>
       <div class="rule-card"><strong>Important:</strong> Upload the complete, unedited DLS full-time result screen. Conflicting, unreadable or suspicious evidence is held for administrator review. No player confirmation is required in this submission step.</div>
-      <div class="rule-card" style="margin-top:14px;">
-        <strong>Step 1 — Register your DLS team</strong>
-        <p style="margin:7px 0;color:#c5c5dd;">Enter the exact club/team name shown for your side in Dream League Soccer. Your opponent must register their own team name too. IGEE AI will use these identities when comparing the two result screenshots.</p>
-        <div class="field" style="margin:12px 0 8px;">
-          <label for="dlsTeamName">YOUR DLS TEAM / CLUB NAME</label>
-          <input id="dlsTeamName" type="text" maxlength="60" autocomplete="off" placeholder="Example: Real Madrid">
-        </div>
-        <button class="secondary-btn" id="saveDlsTeamName" type="button">SAVE MY DLS TEAM NAME</button>
-        <div class="status-box" id="dlsTeamNameStatus" role="status" aria-live="polite">Loading team identity…</div>
-      </div>
+      <div class="rule-card" id="dlsAccountTeamStatus">Loading your saved DLS team name from account settings…</div>
       <div class="upload-box">
-        <strong style="display:block;margin-bottom:12px;color:#d4c5ff;font-size:12px;">STEP 2 — UPLOAD YOUR ORIGINAL SCREENSHOT</strong>
+        <strong style="display:block;margin-bottom:12px;color:#d4c5ff;font-size:12px;">UPLOAD YOUR ORIGINAL SCREENSHOT</strong>
         <label for="dlsResultEvidence">UPLOAD ORIGINAL FULL-TIME SCREENSHOT</label>
         <input id="dlsResultEvidence" type="file" accept="image/jpeg,image/png,image/webp">
         <img id="dlsEvidencePreview" class="preview-image" alt="Selected DLS result evidence preview">
@@ -680,7 +671,7 @@
   <script src="js/supabase.js"></script><script src="js/player-access.js"></script>
   <script src="js/dls-match-coordination.js?v=20261230-ready3"></script>
   <script src="js/match-room-countdown.js?v=20261230-countdown3"></script>
-  <script src="js/dls-hybrid-verification.js?v=20261231-screenshot2"></script>
+  <script src="js/dls-hybrid-verification.js?v=20261231-account-gamenames1"></script>
   <script>
     document.getElementById("year").textContent =
       new Date().getFullYear();
