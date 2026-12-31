@@ -55,7 +55,14 @@
     const rows = data || [];
     const mine = rows.find(x => x.player_id === userId);
     myEvidencePath = mine?.evidence_path || null;
-    firstSubmittedAt = rows.map(x => Date.parse(x.submitted_at)).filter(Number.isFinite).sort((a,b)=>a-b)[0] || null;
+    const { data: evidenceClock, error: clockError } = await db.from("arena_matches")
+      .select("evidence_window_started_at,evidence_deadline_at")
+      .eq("id", matchId).maybeSingle();
+    if (clockError) throw clockError;
+    firstSubmittedAt = evidenceClock?.evidence_window_started_at
+      ? Date.parse(evidenceClock.evidence_window_started_at) : null;
+    window.__igeeDlsEvidenceDeadline = evidenceClock?.evidence_deadline_at
+      ? Date.parse(evidenceClock.evidence_deadline_at) : null;
     if (mine && myEvidencePath) {
       const signed = await db.storage.from(mine.evidence_bucket || "match-evidence").createSignedUrl(myEvidencePath, 300);
       if (!signed.error && signed.data?.signedUrl && !selectedFile()) {
@@ -123,10 +130,19 @@
   function updateDeadline() {
     if (!deadlineBox || !firstSubmittedAt) { if (deadlineBox) deadlineBox.hidden = true; return; }
     deadlineBox.hidden = false;
-    const remaining = Math.max(0, 120000 - (Date.now() - firstSubmittedAt));
+    const deadline = Number(window.__igeeDlsEvidenceDeadline || (firstSubmittedAt + 120000));
+    const remaining = Math.max(0, deadline - Date.now());
     const seconds = Math.ceil(remaining / 1000);
     if (timerText) timerText.textContent = String(Math.floor(seconds / 60)).padStart(2,"0") + ":" + String(seconds % 60).padStart(2,"0");
-    if (timerNote) timerNote.textContent = remaining > 0 ? "Time for the other player to upload their screenshot. A timeout is not yet proof of a genuine win; the match remains protected from automatic payout without verified evidence." : "Submission window ended. The match is awaiting secure result adjudication; no coins are released from a single screenshot alone.";
+    const { data: submissions } = await db.from("dls_hybrid_result_submissions")
+      .select("player_id").eq("match_id", matchId);
+    const bothSubmitted = (submissions || []).some(x => x.player_id === userId) &&
+      (submissions || []).some(x => x.player_id !== userId);
+    if (timerNote) timerNote.textContent = bothSubmitted
+      ? "Both screenshots are submitted. AI score comparison is running."
+      : remaining > 0
+        ? "The other player has until this timer reaches zero to submit their screenshot."
+        : "Two-minute submission window ended. The match is flagged for timeout adjudication; payout is withheld unless the submitted evidence passes the required checks.";
   }
 
   submitBtn.addEventListener("click", async () => {
