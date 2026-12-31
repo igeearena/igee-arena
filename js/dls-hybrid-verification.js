@@ -6,6 +6,10 @@
   const fileInput = document.getElementById("dlsResultEvidence");
   const preview = document.getElementById("dlsEvidencePreview");
   const submitBtn = document.getElementById("submitDlsResult");
+  const changeBtn = document.getElementById("changeDlsEvidence");
+  const deadlineBox = document.getElementById("dlsEvidenceDeadline");
+  const timerText = document.getElementById("dlsEvidenceTimer");
+  const timerNote = document.getElementById("dlsEvidenceTimerNote");
   const ownStatus = document.getElementById("dlsHybridStatus");
   const opponentStatus = document.getElementById("dlsHybridOpponentStatus");
   const teamStatus = document.getElementById("dlsAccountTeamStatus");
@@ -14,6 +18,9 @@
   let userId = null;
   let busy = false;
   let previewUrl = null;
+  let myEvidencePath = null;
+  let firstSubmittedAt = null;
+  let timerInterval = null;
   const MAX_BYTES = 5 * 1024 * 1024;
   const say = (el, message, error) => {
     if (!el) return;
@@ -42,11 +49,22 @@
   async function refresh() {
     if (!matchId || !userId) return;
     const { data, error } = await db.from("dls_hybrid_result_submissions")
-      .select("player_id,ocr_status,ocr_model_version,submitted_at")
+      .select("player_id,ocr_status,ocr_model_version,submitted_at,evidence_bucket,evidence_path")
       .eq("match_id", matchId);
     if (error) throw error;
     const rows = data || [];
     const mine = rows.find(x => x.player_id === userId);
+    myEvidencePath = mine?.evidence_path || null;
+    firstSubmittedAt = rows.map(x => Date.parse(x.submitted_at)).filter(Number.isFinite).sort((a,b)=>a-b)[0] || null;
+    if (mine && myEvidencePath) {
+      const signed = await db.storage.from(mine.evidence_bucket || "match-evidence").createSignedUrl(myEvidencePath, 300);
+      if (!signed.error && signed.data?.signedUrl && !selectedFile()) {
+        preview.src = signed.data.signedUrl;
+        preview.style.display = "block";
+        if (changeBtn) changeBtn.hidden = false;
+      }
+    } else if (changeBtn) changeBtn.hidden = true;
+    updateDeadline();
     const other = rows.find(x => x.player_id !== userId);
     const playerIds = [userId, other?.player_id].filter(Boolean);
     const { data: profiles, error: profileError } = await db.from("profiles")
@@ -68,7 +86,8 @@
     say(opponentStatus, other
       ? "Your opponent has submitted a screenshot. Verification status: " + String(other.ocr_status || "pending").replace(/_/g, " ").toUpperCase() + "."
       : "Waiting for your opponent to submit their own final DLS screenshot.", false);
-    submitBtn.textContent = mine ? "REPLACE MY SCREENSHOT" : "SUBMIT RESULT SCREENSHOT";
+    submitBtn.textContent = mine ? "UPDATE SCREENSHOT" : "SUBMIT RESULT SCREENSHOT";
+    if (changeBtn) changeBtn.hidden = !mine;
   }
 
   async function init() {
@@ -97,6 +116,17 @@
       return;
     }
     await refresh();
+  }
+
+  if (changeBtn) changeBtn.addEventListener("click", () => fileInput.click());
+
+  function updateDeadline() {
+    if (!deadlineBox || !firstSubmittedAt) { if (deadlineBox) deadlineBox.hidden = true; return; }
+    deadlineBox.hidden = false;
+    const remaining = Math.max(0, 120000 - (Date.now() - firstSubmittedAt));
+    const seconds = Math.ceil(remaining / 1000);
+    if (timerText) timerText.textContent = String(Math.floor(seconds / 60)).padStart(2,"0") + ":" + String(seconds % 60).padStart(2,"0");
+    if (timerNote) timerNote.textContent = remaining > 0 ? "Time for the other player to upload their screenshot. A timeout is not yet proof of a genuine win; the match remains protected from automatic payout without verified evidence." : "Submission window ended. The match is awaiting secure result adjudication; no coins are released from a single screenshot alone.";
   }
 
   submitBtn.addEventListener("click", async () => {
@@ -162,5 +192,6 @@
     say(opponentStatus, "Opponent submission status is unavailable until this match is loaded.", true);
   });
   window.setInterval(() => refresh().catch(error => console.warn("DLS result status refresh failed:", error)), 7000);
-  window.addEventListener("beforeunload", () => { if (previewUrl) URL.revokeObjectURL(previewUrl); });
+  timerInterval = window.setInterval(updateDeadline, 250);
+  window.addEventListener("beforeunload", () => { if (previewUrl) URL.revokeObjectURL(previewUrl); if (timerInterval) clearInterval(timerInterval); });
 })();
