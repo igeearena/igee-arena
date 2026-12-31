@@ -642,24 +642,20 @@
 
     <h2 class="section-title">MATCH RESULT & EVIDENCE</h2>
     <section class="panel" id="dlsHybridVerification">
-      <span class="match-status">HYBRID RESULT VERIFICATION</span>
-      <h2 style="margin:15px 0 8px;">Submit your final DLS score</h2>
-      <p style="color:#aaaac5;font-size:12px;line-height:1.7;">After the match ends, each player must submit the final score and an original screenshot of the full-time result screen. IGEE ARENA compares both players' submissions. Conflicting, suspicious or unclear evidence is held for administrator review.</p>
-      <div class="rule-card"><strong>Important:</strong> Do not upload edited, cropped or AI-generated screenshots. Keep the original result screen visible, including the game identity and final score. Each player submits from their own signed-in account.</div>
-      <div class="field"><label for="dlsMyScore">Your score</label><input id="dlsMyScore" type="number" min="0" max="99" inputmode="numeric" placeholder="e.g. 3"></div>
-      <div class="field"><label for="dlsOpponentScore">Opponent's score</label><input id="dlsOpponentScore" type="number" min="0" max="99" inputmode="numeric" placeholder="e.g. 1"></div>
+      <span class="match-status">SCREENSHOT RESULT SUBMISSION</span>
+      <h2 style="margin:15px 0 8px;">Upload your final DLS result</h2>
+      <p style="color:#aaaac5;font-size:12px;line-height:1.7;">After full-time, each player uploads the original result-screen screenshot from their own signed-in IGEE ARENA account. Do not type or declare a score. IGEE ARENA stores both submissions for comparison.</p>
+      <div class="rule-card"><strong>Important:</strong> Upload the complete, unedited DLS full-time result screen. Conflicting, unreadable or suspicious evidence is held for administrator review. No player confirmation is required in this submission step.</div>
       <div class="upload-box">
         <label for="dlsResultEvidence">UPLOAD ORIGINAL FULL-TIME SCREENSHOT</label>
         <input id="dlsResultEvidence" type="file" accept="image/jpeg,image/png,image/webp">
         <img id="dlsEvidencePreview" class="preview-image" alt="Selected DLS result evidence preview">
         <p class="dls-code-help">JPG, PNG or WebP · Maximum 5 MB. The original file is stored privately.</p>
       </div>
-      <button class="primary-btn" id="submitDlsResult" type="button">SUBMIT SCORE & SCREENSHOT</button>
+      <button class="primary-btn" id="submitDlsResult" type="button">SUBMIT RESULT SCREENSHOT</button>
       <div class="status-box" id="dlsHybridStatus" role="status" aria-live="polite">Loading your match verification status…</div>
-      <div id="dlsHybridOpponentStatus" class="status-box">Waiting for opponent submission status…</div>
-      <button class="primary-btn" id="confirmDlsVerifiedResult" type="button" disabled>CONFIRM VERIFIED FINAL SCORE</button>
-      <div class="dls-code-help">This button unlocks only after both screenshots pass trusted OCR and show the same non-tied final score. Both players must confirm before the secure settlement function can release the winner payout.</div>
-      <div class="warning-box" style="margin-top:12px;"><strong>Settlement protection:</strong> No wallet payout is made from a player's claim alone. A result must pass the configured verification checks; a mismatch or suspicious image goes to admin review. The 10% platform fee is applied only during an eligible settlement.</div>
+      <div id="dlsHybridOpponentStatus" class="status-box">Waiting for opponent screenshot…</div>
+      <div class="warning-box" style="margin-top:12px;"><strong>Payout protection:</strong> Uploading a screenshot does not itself release funds. The current OCR backend can extract text but cannot yet reliably map the score to the two players or authenticate an image. Until those checks are implemented and validated, evidence that cannot be safely verified stays in administrator review.</div>
     </section>
 
     <footer class="footer">
@@ -673,7 +669,7 @@
   <script src="js/supabase.js"></script><script src="js/player-access.js"></script>
   <script src="js/dls-match-coordination.js?v=20261230-ready3"></script>
   <script src="js/match-room-countdown.js?v=20261230-countdown3"></script>
-  <script src="js/dls-hybrid-verification.js?v=20261230-hybrid9"></script>
+  <script src="js/dls-hybrid-verification.js?v=20261231-screenshot1"></script>
   <script>
     document.getElementById("year").textContent =
       new Date().getFullYear();
