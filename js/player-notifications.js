@@ -62,7 +62,10 @@
           if (error) {
             console.error("Could not mark notification as read:", error);
           }
-          if (row.match_id) {
+          if (row.match_id && row.notification_type === "match_result_approved") {
+            window.location.href = "winner-victory.html?match_id=" +
+              encodeURIComponent(row.match_id);
+          } else if (row.match_id) {
             window.location.href = "match-room.html?match_id=" +
               encodeURIComponent(row.match_id);
           } else if (row.challenge_id) {
