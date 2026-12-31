@@ -292,7 +292,13 @@ document.addEventListener("DOMContentLoaded", () => {
             nickname: gameName,
             phone: phone,
             country_code: countryInput.value,
-            country_name: selectedCountry.name
+            country_name: selectedCountry.name,
+            Dream League Soccer: document.getElementById("dlsGameName")?.value.trim() || null,
+            eFootball: document.getElementById("efootballGameName")?.value.trim() || null,
+            Call of Duty Mobile: document.getElementById("codMobileGameName")?.value.trim() || null,
+            Free Fire: document.getElementById("freeFireGameName")?.value.trim() || null,
+            PUBG Mobile: document.getElementById("pubgMobileGameName")?.value.trim() || null,
+            Blood Strike: document.getElementById("bloodStrikeGameName")?.value.trim() || null
           }
         }
       });
@@ -413,7 +419,13 @@ document.addEventListener("DOMContentLoaded", () => {
         .from("profiles")
         .update({
           country_code: countryInput.value,
-          country_name: selectedCountry.name
+          country_name: selectedCountry.name,
+          Dream League Soccer: document.getElementById("dlsGameName")?.value.trim() || null,
+          eFootball: document.getElementById("efootballGameName")?.value.trim() || null,
+          Call of Duty Mobile: document.getElementById("codMobileGameName")?.value.trim() || null,
+          Free Fire: document.getElementById("freeFireGameName")?.value.trim() || null,
+          PUBG Mobile: document.getElementById("pubgMobileGameName")?.value.trim() || null,
+          Blood Strike: document.getElementById("bloodStrikeGameName")?.value.trim() || null
         })
         .eq("id", user.id);
 
