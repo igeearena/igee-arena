@@ -91,8 +91,6 @@
       ["in_progress", "awaiting_result", "under_review"].includes(match.match_status);
     fileInput.disabled = !unlocked;
     submitBtn.disabled = !unlocked;
-    teamInput.disabled = !unlocked;
-    saveTeamBtn.disabled = !unlocked;
     if (!unlocked) {
       say(ownStatus, "Screenshot submission opens after the funded match has started. Finish the match first.", false);
       say(opponentStatus, "Waiting for the match to start.", false);
