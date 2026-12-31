@@ -111,6 +111,22 @@
     await refresh();
   }
 
+  async function verifySavedScreenshot() {
+    if (!matchId || !userId) return;
+    const { data: saved, error: savedError } = await db.from("dls_hybrid_result_submissions")
+      .select("id").eq("match_id", matchId).eq("player_id", userId).maybeSingle();
+    if (savedError) throw savedError;
+    if (!saved) return;
+    say(ownStatus, "Team name saved. Rechecking your existing screenshot with the updated score reader…", false);
+    const verification = await db.functions.invoke("dls-evidence-verifier", { body: { match_id: matchId } });
+    if (verification.error) {
+      say(ownStatus, "Your screenshot is still saved, but the recheck could not finish. No payout was made.", true);
+      return;
+    }
+    say(ownStatus, verification.data?.reason || "Screenshot rechecked. Automatic payout remains disabled pending reliable verification.", false);
+    await refresh();
+  }
+
   saveTeamBtn.addEventListener("click", async () => {
     if (teamNameSaving) return;
     const teamName = teamInput.value.trim();
@@ -127,6 +143,7 @@
       savedTeamName = data?.team_name || teamName;
       say(teamStatus, "Team identity saved: " + savedTeamName, false);
       await refresh();
+      await verifySavedScreenshot();
     } catch (error) {
       say(teamStatus, error.message || "Could not save your DLS team name.", true);
     } finally {
