@@ -69,14 +69,14 @@ document.getElementById("playerSearchButton").addEventListener("click",loadPlaye
 document.getElementById("playerRefreshButton").addEventListener("click",()=>{search.value="";loadPlayers();});
 search.addEventListener("keydown",event=>{if(event.key==="Enter")loadPlayers();});
 const detailsModal=document.getElementById("playerDetailsModal");
-const detailLabels=[["player_id","PLAYER ID"],["gaming_name","GAMING NAME"],["real_name","REAL NAME"],["phone","PHONE NUMBER"],["email","EMAIL"],["country","COUNTRY"],["current_game","CURRENTLY PLAYING"]];
+const detailLabels=[["player_id","PLAYER ID"],["gaming_name","GAMING NAME"],["real_name","REAL NAME"],["phone","PHONE NUMBER"],["email","EMAIL"],["country","COUNTRY"],["current_game","CURRENTLY PLAYING"],["display_balance","AVAILABLE BALANCE"],["display_reserved","RESERVED FOR MATCHES"]];
 const openPlayerDetails=async userId=>{
 const subtitle=document.getElementById("playerDetailsSubtitle"),grid=document.getElementById("playerDetailsGrid");
 detailsModal.hidden=false;subtitle.textContent="Loading secure player details…";grid.innerHTML="";
 const {data,error}=await supabase.rpc("get_admin_player_details",{p_user_id:userId});
 if(error||!Array.isArray(data)||!data.length){subtitle.textContent="Could not load player details: "+(error?.message||"Player not found.");return;}
 const player=data[0];subtitle.textContent="Private account information";
-grid.innerHTML=detailLabels.map(([key,label])=>'<div class="detail-field"><small>'+label+'</small><strong>'+escapeHtml(player[key]||"Not provided")+'</strong></div>').join("");
+const symbol=player.currency_symbol||"¤";grid.innerHTML=detailLabels.map(([key,label])=>{const isBalance=key==="display_balance"||key==="display_reserved";const raw=player[key];const value=isBalance?symbol+Number(raw||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}):(raw||"Not provided");return '<div class="detail-field"><small>'+label+'</small><strong>'+escapeHtml(value)+'</strong></div>';}).join("");
 };
 document.getElementById("closePlayerDetails").addEventListener("click",()=>{detailsModal.hidden=true;});
 detailsModal.addEventListener("click",event=>{if(event.target===detailsModal)detailsModal.hidden=true;});
