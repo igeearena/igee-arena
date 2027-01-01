@@ -51,7 +51,7 @@
      const copy=make("button","btn secondary","COPY MATCH ID");copy.type="button";copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(r.match_code);copy.textContent="COPIED"}catch(_){search.value=r.match_code;search.focus();search.select()}});
      actions.append(copy);
      const alreadyJoined=r.player_one_id===userId||r.player_two_id===userId;
-     if(!alreadyJoined && r.created_by===null && Number(r.players_joined)===0){
+     if(!alreadyJoined && r.creator_id===null && Number(r.players_joined)===0){
        const stakeEdit=make("button","btn secondary","EDIT STAKE & JOIN");
        stakeEdit.type="button";
        stakeEdit.addEventListener("click",()=>joinChallenge(r.match_code,stakeEdit,r));
