@@ -39,7 +39,7 @@
 .toolbar{display:grid;grid-template-columns:1fr;gap:12px;margin:18px 0}.searchbar,.field input,.field select,.field textarea{width:100%;padding:13px;border:1px solid #39305f;border-radius:8px;background:#09091a;color:#fff;font-size:13px}
 .searchrow{display:flex;gap:8px}.searchrow button,.btn{border:0;border-radius:8px;padding:12px 15px;background:linear-gradient(120deg,#8b5cf6,#397bff);color:white;font-size:12px;font-weight:900;cursor:pointer}
 .searchrow button{white-space:nowrap}.game-picker{display:none!important}
-.game-category-strip{display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;padding:5px 1px 12px;margin:8px 0 15px;scrollbar-width:thin;scrollbar-color:#6651a6 transparent}
+.game-category-search{margin:8px 0 4px}.game-category-search .searchbar{min-height:43px;border-radius:11px}.game-category-strip{display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;padding:5px 1px 12px;margin:8px 0 15px;scrollbar-width:thin;scrollbar-color:#6651a6 transparent}
 .game-category{flex:0 0 auto;min-height:40px;padding:0 15px;border:1px solid #343653;border-radius:22px;background:#111126;color:#c8c6dc;font-size:10px;font-weight:900;letter-spacing:.35px;white-space:nowrap;cursor:pointer}
 .game-category.active{border-color:#8b5cf6;background:linear-gradient(120deg,#7446d6,#397bff);color:#fff;box-shadow:0 5px 16px #6d4bc444}
 .stake-presets{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}
@@ -88,6 +88,7 @@
 <select id="gameFilter" aria-hidden="true" tabindex="-1"><option value="">All active games</option><option value="Dream League Soccer">Dream League Soccer</option><option>Call of Duty Mobile</option><option>Free Fire</option><option>PUBG Mobile</option><option>Blood Strike</option><option>eFootball</option></select>
 </div>
 
+<div class="game-category-search"><input id="gameCategorySearch" class="searchbar" type="search" placeholder="Search games: DLS, eFootball, PUBG, Free Fire…" aria-label="Search game categories"></div>
 <nav class="game-category-strip" id="gameCategoryStrip" aria-label="Filter challenges by game">
 <button class="game-category active" type="button" data-game="">ALL GAMES</button>
 <button class="game-category" type="button" data-game="Dream League Soccer">DLS</button>
@@ -97,7 +98,7 @@
 <button class="game-category" type="button" data-game="PUBG Mobile">PUBG</button>
 <button class="game-category" type="button" data-game="Free Fire">FREE FIRE</button>
 </nav>
-<div class="section-head"><h2>OPEN CHALLENGES</h2><button id="refreshButton" class="btn secondary" type="button">REFRESH</button></div>
+<div class="section-head"><h2>LIVE CHALLENGES</h2><button id="refreshButton" class="btn secondary" type="button">REFRESH</button></div>
 <div class="tabs" role="group" aria-label="Challenge type"><button class="tab active" data-filter="all" type="button">ALL OPEN</button><button class="tab" data-filter="public" type="button">PUBLIC</button><button class="tab" data-filter="friends" type="button">FRIENDS</button></div>
 <section id="challengeList" class="challenge-list" aria-live="polite"><div class="empty">Loading available challenges…</div></section>
 
@@ -126,7 +127,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/supabase.js"></script><script src="js/player-access.js"></script>
 <script src="js/my-spectator-rooms.js"></script>
-<script src="js/public-challenges.js?v=20261228-dls-waiting-note"></script>
+<script src="js/public-challenges.js?v=20270102-game-category-search"></script>
 <script>
 (() => {
   const game = new URLSearchParams(location.search).get("game") || "";
