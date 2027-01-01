@@ -90,14 +90,14 @@ async function openEvidence(id){const x=rows.find(r=>r.id===id);if(!x||!x.eviden
 async function settleMatch(id,button){
  const choice=[...document.querySelectorAll("[data-winner-choice]")].find(el=>el.dataset.winnerChoice===id&&el.checked);const winnerId=choice?.value;
  if(!winnerId){$("message").textContent="Choose the player you want to credit first.";alert("Choose the player you want to credit first.");return}
- const confirmation=prompt("FINAL CONFIRMATION\\n\\nYou selected this player to receive 90% of the total match pot.\\n\\nBoth original screenshots must already have been inspected.\\n\\nType YES and tap OK once to confirm.");
+ const confirmation=prompt("FINAL CONFIRMATION\\n\\nYou selected this player to receive 90% of the total match pot.\\n\\nBoth original match evidence files must already have been inspected.\\n\\nType YES and tap OK once to confirm.");
  if(confirmation===null)return;
  if(confirmation.trim().toUpperCase()!=="YES"){$("message").textContent="Not confirmed. Type YES exactly to continue.";return}
- const note="Administrator confirmed both original screenshots and selected the winner.";
+ const note="Administrator confirmed both original match evidence files and selected the winner.";
  button.disabled=true;button.textContent="PROCESSING...";
  $("message").textContent="Processing administrator approval. Please wait and do not refresh.";
  try{
-  const {data,error}=await db.rpc("admin_review_settle_dls_match",{p_match_id:id,p_winner_id:winnerId,p_admin_note:note});
+  const {data,error}=await db.rpc("admin_review_settle_match_result",{p_match_id:id,p_winner_id:winnerId,p_admin_note:note});
   if(error)throw error;
   if(data?.status==="settled"){
    $("message").textContent="SETTLED SUCCESSFULLY — Winner credited ₦"+Number(data.payout).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2})+" to Available Balance. IGEE service fee: ₦"+Number(data.fee).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2})+". Match status: SETTLED.";button.textContent="PAID · MATCH SETTLED";button.disabled=true;
