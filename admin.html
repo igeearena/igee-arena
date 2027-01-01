@@ -71,7 +71,7 @@
 <a class="nav-link active" href="admin.html"><span class="nav-icon">▦</span>Overview</a>
 <a class="nav-link" href="admin-vip.html"><span class="nav-icon">★</span>VIP Membership Payments</a>
 <div class="nav-group" id="playersGroup"><button class="nav-toggle" type="button" aria-expanded="false" onclick="(function(b){var g=b.closest('.nav-group');var o=g.classList.toggle('open');b.setAttribute('aria-expanded',String(o))})(this)"><span class="nav-icon">♙</span>Player Management<span class="nav-chevron">›</span></button><div class="nav-submenu"><a href="admin-players.html">All Players</a><a href="admin-appeals.html">Reports & Appeals</a></div></div>
-<div class="nav-group"><button class="nav-toggle" type="button" aria-expanded="false" onclick="(function(b){var g=b.closest('.nav-group');var o=g.classList.toggle('open');b.setAttribute('aria-expanded',String(o))})(this)"><span class="nav-icon">⚔</span>Match Operations<span class="nav-chevron">›</span></button><div class="nav-submenu"><a href="admin-match-control.html">Match Control</a><a href="admin-dls-result-review.html">DLS Result Reviews</a><a href="admin-match-history.html">Match History</a></div></div>
+<div class="nav-group"><button class="nav-toggle" type="button" aria-expanded="false" onclick="(function(b){var g=b.closest('.nav-group');var o=g.classList.toggle('open');b.setAttribute('aria-expanded',String(o))})(this)"><span class="nav-icon">⚔</span>Match Operations<span class="nav-chevron">›</span></button><div class="nav-submenu"><a href="admin-match-control.html">Match Control</a><a href="admin-dls-result-review.html">Match Results Evidence</a><a href="admin-match-history.html">Match History</a></div></div>
 <div class="nav-group"><button class="nav-toggle" type="button" aria-expanded="false" onclick="(function(b){var g=b.closest('.nav-group');var o=g.classList.toggle('open');b.setAttribute('aria-expanded',String(o))})(this)"><span class="nav-icon">▤</span>Wallet & Finance<span class="nav-chevron">›</span></button><div class="nav-submenu"><a href="admin-finance.html">Wallet & Finance Overview</a><a href="admin-finance.html">Deposits & Withdrawals</a><a href="admin-finance.html">Platform Service Fees</a></div></div>
 <div class="nav-group"><button class="nav-toggle" type="button" aria-expanded="false" onclick="(function(b){var g=b.closest('.nav-group');var o=g.classList.toggle('open');b.setAttribute('aria-expanded',String(o))})(this)"><span class="nav-icon">◎</span>Country Analytics<span class="nav-chevron">›</span></button><div class="nav-submenu"><a href="#country-users">Users by Country</a><a href="#country-revenue">Revenue by Country</a></div></div>
 <div class="nav-group"><button class="nav-toggle" type="button" aria-expanded="false" onclick="(function(b){var g=b.closest('.nav-group');var o=g.classList.toggle('open');b.setAttribute('aria-expanded',String(o))})(this)"><span class="nav-icon">▣</span>Payments<span class="nav-chevron">›</span></button><div class="nav-submenu"><a href="admin-payment-providers.html">Payment Providers</a><a href="admin-currencies-countries.html">Currencies & Countries</a></div></div>
@@ -116,7 +116,7 @@
 <div class="section-title" id="country-revenue"><h2>COUNTRY REVENUE & CURRENCY TOTALS</h2><span>Wallet and payment records</span></div>
 <section class="panel"><h3>Country collections & total</h3><p class="panel-subtitle">Recorded platform fees and treasury balances are shown by currency. Country attribution appears when player profiles have a saved country.</p><div class="revenue-country-list" id="countryRevenueList"><div class="admin-empty">Loading currency totals…</div></div><p class="empty-note" id="revenueNote">Player wallet balances are not platform revenue. Successful deposit records are separate from player balances. Country-level revenue cannot be assigned while all player country fields are empty.</p></section>
 <div class="section-title"><h2>QUICK ACCESS</h2><span>Frequently used admin workspaces</span></div>
-<section class="quick-links"><a class="quick-link" href="admin-dls-result-review.html"><span class="quick-icon">⚖</span><b>DLS Result Reviews</b><span>Inspect both screenshots, choose the winner and approve payouts manually.</span></a><a class="quick-link" href="admin-players.html"><span class="quick-icon">♙</span><b>Player Management</b><span>Search, review, freeze and restore accounts.</span></a><a class="quick-link" href="admin-appeals.html"><span class="quick-icon">🛡</span><b>Reports & Appeals</b><span>Review player appeals and decisions.</span></a><a class="quick-link" href="admin-staff.html"><span class="quick-icon">♟</span><b>Staff Management</b><span>Create staff accounts, assign permissions and suspend access.</span></a><a class="quick-link" href="admin-tournaments.html"><span class="quick-icon">🏆</span><b>Tournaments & Announcements</b><span>Create tournaments and publish updates to every player dashboard.</span></a></section>
+<section class="quick-links"><a class="quick-link" href="admin-dls-result-review.html"><span class="quick-icon">⚖</span><b>Match Results Evidence</b><span>Inspect submitted match evidence, select the winner and settle pending results.</span></a><a class="quick-link" href="admin-players.html"><span class="quick-icon">♙</span><b>Player Management</b><span>Search, review, freeze and restore accounts.</span></a><a class="quick-link" href="admin-appeals.html"><span class="quick-icon">🛡</span><b>Reports & Appeals</b><span>Review player appeals and decisions.</span></a><a class="quick-link" href="admin-staff.html"><span class="quick-icon">♟</span><b>Staff Management</b><span>Create staff accounts, assign permissions and suspend access.</span></a><a class="quick-link" href="admin-tournaments.html"><span class="quick-icon">🏆</span><b>Tournaments & Announcements</b><span>Create tournaments and publish updates to every player dashboard.</span></a></section>
 <section class="panel" id="adminActivity" style="margin-top:16px"><h3>Recent administrator activity</h3><p class="panel-subtitle">Secure audit history of administrative actions.</p><div id="adminActivityList" aria-live="polite"><p class="admin-empty">Loading secure activity log…</p></div></section>
 <footer class="admin-footer">IGEE ARENA • RESTRICTED ADMINISTRATOR AREA</footer>
 </div>
@@ -223,13 +223,17 @@ async function loadSimulatorFinancials(){
  document.getElementById("simActiveMatches").textContent=Number(d.active_reserved_matches||0).toLocaleString()+" active matches · locked until settlement or refund";
 }
 async function loadMatchFinancials(){
- const {data,error}=await db.from("arena_matches").select("id,player_one_id,player_two_id,stake_amount,currency,match_status,funding_status");
- if(error)throw error;
- const rows=data||[],active=rows.filter(x=>x.funding_status==="reserved"&&["scheduled","in_progress","awaiting_result","under_review"].includes(x.match_status));
- const settled=rows.filter(x=>x.funding_status==="settled");
- const sums=items=>items.reduce((acc,x)=>{const c=x.currency||"NGN";acc[c]=(acc[c]||0)+Number(x.stake_amount||0)*2;return acc},{});
+ const columns="id,player_one_id,player_two_id,stake_amount,currency,match_status,funding_status";
+ const [activeResult,settledResult]=await Promise.all([
+  db.from("arena_matches").select(columns).eq("funding_status","reserved").in("match_status",["scheduled","in_progress","awaiting_result","under_review"]),
+  db.from("arena_matches").select(columns).eq("funding_status","settled")
+ ]);
+ if(activeResult.error)throw activeResult.error;
+ if(settledResult.error)throw settledResult.error;
+ const active=activeResult.data||[],settled=settledResult.data||[];
+ const sums=items=>items.reduce((acc,x)=>{const currency=x.currency||"NGN";acc[currency]=(acc[currency]||0)+Number(x.stake_amount||0)*2;return acc},{});
  const players=items=>items.reduce((n,x)=>n+(x.player_one_id?1:0)+(x.player_two_id?1:0),0);
- const fmtMoney=o=>{const a=Object.entries(o);return a.length?a.map(([c,v])=>money(v,c)).join(" · "):"₦0"};
+ const fmtMoney=totals=>{const entries=Object.entries(totals);return entries.length?entries.map(([currency,value])=>money(value,currency)).join(" · "):"₦0";};
  document.getElementById("metricMatchValue").textContent=fmtMoney(sums(active));
  document.getElementById("metricActiveMatchNote").textContent=active.length.toLocaleString()+" active matches · "+players(active).toLocaleString()+" player slots";
  document.getElementById("metricSettledValue").textContent=fmtMoney(sums(settled));
@@ -284,7 +288,7 @@ async function updateAdminNotifications(){
   ["vip_membership_payment_requests",q=>q.eq("status","pending_review")],
   ["arena_matches",q=>q.in("match_status",["awaiting_result","under_review"])],
   ["arena_tournament_entries",q=>q.eq("payment_status","pending")],
-  ["arena_matches",q=>q.eq("match_status","under_review").eq("result_status","evidence_review").ilike("game_name","%dream league soccer%")]
+  ["arena_matches",q=>q.eq("match_status","under_review").eq("result_status","evidence_review")]
  ];
  const results=await Promise.all(specs.map(([table,build])=>count(table,build)));
  const [deposits,withdrawals,appeals,vip,matches,tournamentEntries,dlsReviews]=results;
