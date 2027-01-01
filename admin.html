@@ -274,33 +274,59 @@ async function updateAdminNotifications(){
  };
  function setBadge(el,key,count){
   if(!el)return;let badge=el.querySelector('[data-notification="'+key+'"]');
-  if(!badge){badge=document.createElement("span");badge.className="nav-notification";badge.dataset.notification=key;badge.setAttribute("aria-label","Items needing attention");el.appendChild(badge);}
-  const n=Number(count||0);badge.textContent=n>99?"99+":String(n);badge.hidden=n<=0;
+  const n=Number(count||0);
+  if(n<=0){if(badge)badge.remove();return;}
+  if(!badge){badge=document.createElement("span");badge.className="nav-notification";badge.dataset.notification=key;badge.setAttribute("aria-label","Matches requiring administrator attention");el.appendChild(badge);}
+  badge.textContent=String(n);badge.title=n.toLocaleString()+" pending item"+(n===1?"":"s");
  }
  async function count(table,build){
   let q=db.from(table).select("id",{count:"exact",head:true});q=build(q);
   const {count:n,error}=await q;if(error){console.warn("Admin notification count unavailable for "+table,error);return null;}return Number(n||0);
+ }
+ // Count actual result-evidence MATCHES, not players and not stale arena_matches
+ // status flags. Two participants/submissions for one match still count as one.
+ async function countPendingEvidenceMatches(){
+  const [dls,generic]=await Promise.all([
+   db.from("dls_hybrid_result_submissions").select("match_id").limit(2000),
+   db.from("match_result_submissions").select("id,match_id").limit(2000)
+  ]);
+  if(dls.error)throw dls.error;if(generic.error)throw generic.error;
+  const matchIds=new Set((dls.data||[]).map(x=>String(x.match_id||"")).filter(Boolean));
+  const genericSubs=generic.data||[];
+  const submissionIds=genericSubs.map(x=>x.id).filter(Boolean);
+  if(submissionIds.length){
+   const evidence=await db.from("match_evidence").select("submission_id").in("submission_id",submissionIds);
+   if(evidence.error)throw evidence.error;
+   const evidencedIds=new Set((evidence.data||[]).map(x=>String(x.submission_id)));
+   genericSubs.forEach(x=>{if(evidencedIds.has(String(x.id))&&x.match_id)matchIds.add(String(x.match_id));});
+  }
+  if(!matchIds.size)return 0;
+  const {data,error}=await db.from("arena_matches").select("id,match_status,funding_status").in("id",[...matchIds]);
+  if(error)throw error;
+  return (data||[]).filter(m=>m.funding_status==="reserved"&&!["completed","cancelled","settled","refunded"].includes(String(m.match_status||"").toLowerCase())).length;
  }
  const specs=[
   ["manual_deposit_requests",q=>q.eq("status","pending_review")],
   ["real_wallet_withdrawals",q=>q.in("status",["pending_review","approved","processing"])],
   ["player_appeals",q=>q.neq("status","approved").neq("status","rejected")],
   ["vip_membership_payment_requests",q=>q.eq("status","pending_review")],
-  ["arena_matches",q=>q.in("match_status",["awaiting_result","under_review"])],
-  ["arena_tournament_entries",q=>q.eq("payment_status","pending")],
-  ["arena_matches",q=>q.eq("match_status","under_review").eq("result_status","evidence_review")]
+  ["arena_tournament_entries",q=>q.eq("payment_status","pending")]
  ];
  const results=await Promise.all(specs.map(([table,build])=>count(table,build)));
- const [deposits,withdrawals,appeals,vip,matches,tournamentEntries,dlsReviews]=results;
+ const [deposits,withdrawals,appeals,vip,tournamentEntries]=results;
+ let pendingEvidenceMatches=null;
+ try{pendingEvidenceMatches=await countPendingEvidenceMatches();}catch(error){console.warn("Pending match evidence notification count unavailable",error);}
  if(vip!==null)setBadge(targets.vip,"vip",vip);
  if(appeals!==null)setBadge(targets.players,"appeals",appeals);
- if(matches!==null)setBadge(targets.matches,"matches",matches);
+ if(pendingEvidenceMatches!==null){
+  setBadge(targets.matches,"matches",pendingEvidenceMatches);
+  setBadge(targets.dls,"dls-review",pendingEvidenceMatches);
+ }
  if(deposits!==null&&withdrawals!==null){
   const financeTotal=deposits+withdrawals;setBadge(targets.wallet,"wallet",financeTotal);setBadge(targets.finance,"finance",financeTotal);
  }
  if(deposits!==null&&vip!==null)setBadge(targets.payments,"payments",deposits+vip);
  if(tournamentEntries!==null)setBadge(targets.tournaments,"tournaments",tournamentEntries);
- if(dlsReviews!==null)setBadge(targets.dls,"dls-review",dlsReviews);
 }
 async function boot(){if(!db)return deny();const {data:s,error:e}=await db.auth.getSession();if(e||!s.session)return deny();const {data:ok,error:r}=await db.rpc("has_admin_role",{p_allowed_roles:["super_admin","admin"]});if(r||ok!==true)return deny();const user=s.session.user,meta=user.user_metadata||{};document.getElementById("adminTopName").textContent=meta.full_name||meta.name||"IGEE ARENA Administrator";if(meta.avatar_url)document.getElementById("adminTopAvatar").src=meta.avatar_url;const {data:staffCounts}=await db.rpc("get_admin_staff_counts");if(staffCounts){document.getElementById("metricStaff").textContent=Number(staffCounts.total_staff||0).toLocaleString();document.getElementById("metricActiveStaff").textContent=Number(staffCounts.active_staff||0).toLocaleString()}const today=new Date(),start=new Date(today);start.setDate(today.getDate()-29);const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");document.getElementById("dateFrom").value=iso(start);document.getElementById("dateTo").value=iso(today);setupFeeFilters();updateAdminNotifications().catch(err=>console.error("Admin notifications",err));const notificationRefresh=window.setInterval(()=>updateAdminNotifications().catch(()=>{}),30000);window.addEventListener("focus",()=>updateAdminNotifications().catch(()=>{}));loadMatchFinancials().catch(err=>console.error("Match financial summary",err));loadSimulatorFinancials().catch(err=>console.error("Simulator financial summary",err));loadManualDepositTotals().catch(err=>{document.getElementById("depositRecordNote").textContent="Deposit totals unavailable: "+err.message});loadWalletTotals().catch(err=>console.error("Wallet totals",err));document.getElementById("applyDateRange").addEventListener("click",()=>{if(document.getElementById("dateFrom").value>document.getElementById("dateTo").value){alert("The start date must be before the end date.");return}loadMetrics().catch(err=>alert(err.message))});try{await loadMetrics()}catch(err){const note=document.getElementById("countryNote");note.textContent="Dashboard metrics are temporarily unavailable: "+(err?.message||"Unknown error")+". Please refresh or contact the platform administrator.";document.getElementById("playerGrowthChart").textContent="Registration trend unavailable.";document.getElementById("countryDistribution").innerHTML='<p class="admin-empty">Country statistics unavailable. Please refresh.</p>';["metricPlayers","metricActivePlayers","metricWallet","metricDeposits","metricTreasury","metricFees","metricMatches","usagePlayers","usageChallenges","usageMatches","usageWorld","usagePrivate","usageVisits"].forEach(id=>document.getElementById(id).textContent="Unavailable")}loadManualDepositTotals().catch(err=>{document.getElementById("depositRecordNote").textContent="Deposit totals unavailable: "+err.message});loadCountryDistribution().catch(err=>{document.getElementById("countryDistribution").innerHTML='<p class="admin-empty">Country totals unavailable: '+esc(err.message)+'</p>'});const countryRefresh=window.setInterval(()=>loadCountryDistribution().catch(()=>{}),60000);const metricRefresh=window.setInterval(()=>{loadMetrics().catch(()=>{});loadMatchFinancials().catch(()=>{});loadSimulatorFinancials().catch(()=>{});loadManualDepositTotals().catch(()=>{});loadWalletTotals().catch(()=>{});},60000);window.addEventListener("beforeunload",()=>window.clearInterval(metricRefresh));const {data:logs,error:le}=await db.rpc("get_admin_activity_logs",{p_limit:15,p_offset:0});if(le){activity.innerHTML='<p class="admin-empty">The activity log is temporarily unavailable. Admin access remains verified.</p>';return}renderLogs(logs)}
 boot().catch(err=>{console.error("IGEE ARENA admin dashboard startup error; verified session retained:",err);if(activity)activity.innerHTML='<p class="admin-empty">Your administrator session is still active, but part of the dashboard could not finish loading. Refresh this page to retry. Check the browser console if the problem continues.</p>';});
