@@ -6,9 +6,9 @@
 </style></head><body><main class="page">
 <header class="header"><a href="index.html" class="brand"><span class="brand-mark">IA</span><span>IGEE <b style="color:#b99aff">ARENA</b></span></a><a href="dashboard.html" class="back-link">MY DASHBOARD →</a></header>
 <section class="hero"><span class="eyebrow">RISE ABOVE THE COMPETITION</span><h1>ARENA TOURNAMENTS</h1><p>Discover official competitions, explore upcoming events and get ready to represent your game. Tournament details and updates published by IGEE ARENA appear here.</p><span class="hero-chip">OFFICIAL IGEE ARENA EVENTS</span><a href="tournament-create.html" style="display:inline-block;margin:16px 0 0;padding:12px 16px;border-radius:8px;background:linear-gradient(120deg,#8b5cf6,#397bff);color:#fff;font-size:10px;font-weight:900">CREATE YOUR TOURNAMENT →</a></section>
-<h2 class="section-title">EXPLORE TOURNAMENTS</h2><div class="filter-tabs"><button class="filter-btn active" data-filter="all">ALL</button><button class="filter-btn" data-filter="upcoming">UPCOMING</button><button class="filter-btn" data-filter="registration_open">REGISTRATION OPEN</button><button class="filter-btn" data-filter="live">LIVE</button><button class="filter-btn" data-filter="completed">COMPLETED</button></div>
+<div class="filter-tabs" style="margin-top:10px"><button class="filter-btn active" id="showAnnouncements" type="button">ANNOUNCEMENTS</button><button class="filter-btn" id="showTournaments" type="button">TOURNAMENTS</button></div><section id="announcementsPanel"><h2 class="section-title">OFFICIAL ANNOUNCEMENTS</h2><div class="tournament-grid" id="announcementGrid"><div class="empty-state">Loading official announcements…</div></div></section><section id="tournamentsPanel" hidden><h2 class="section-title">EXPLORE TOURNAMENTS</h2><div class="filter-tabs"><button class="filter-btn active" data-filter="all">ALL</button><button class="filter-btn" data-filter="upcoming">UPCOMING</button><button class="filter-btn" data-filter="registration_open">REGISTRATION OPEN</button><button class="filter-btn" data-filter="live">LIVE</button><button class="filter-btn" data-filter="completed">COMPLETED</button></div>
 <section class="tournament-grid" id="tournamentGrid" aria-live="polite"><div class="empty-state">Loading official tournaments…</div></section><div class="message" id="message" role="status"></div>
-<footer class="footer"><p>IGEE ARENA — COMPETE WITH SKILL. WIN WITH HONOUR.</p><p>© <span id="year"></span> IGEE ARENA</p></footer></main>
+</section><footer class="footer"><p>IGEE ARENA — COMPETE WITH SKILL. WIN WITH HONOUR.</p><p>© <span id="year"></span> IGEE ARENA</p></footer></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="js/supabase.js"></script><script src="js/player-access.js"></script>
 <script>
 (()=>{"use strict";const db=window.igeeSupabase;let all=[];document.getElementById("year").textContent=new Date().getFullYear();const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));const url=p=>p?db.storage.from("igee-arena-promotions").getPublicUrl(p).data.publicUrl:"";const date=v=>v?new Date(v).toLocaleString():"To be announced";const money=(v,c)=>{if(v===null||v===undefined)return "Free / To be announced";const sym={NGN:"₦",GHS:"GH₵",ZAR:"R",USD:"$",KES:"KSh"}[c]||c+" ";return sym+Number(v).toLocaleString()};
@@ -17,4 +17,34 @@ grid.querySelectorAll("[data-register-paid]").forEach(b=>b.addEventListener("cli
 async function load(){const {data,error}=await db.from("arena_tournaments").select("*").neq("status","draft").order("starts_at",{ascending:true,nullsFirst:false}).limit(100);if(error){document.getElementById("tournamentGrid").innerHTML='<div class="empty-state">Tournament listings are temporarily unavailable. Please refresh shortly.</div>';return}all=data||[];render()}
 document.querySelectorAll(".filter-btn").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".filter-btn").forEach(x=>x.classList.toggle("active",x===b));render(b.dataset.filter)}));load();
 })();
-</script></body></html>
+</script>
+<style>
+#announcementGrid .announcement-card{overflow:hidden;background:linear-gradient(125deg,#191532,#111126);border:1px solid #514078;border-radius:14px}
+#announcementGrid img,#announcementGrid video{display:block;width:100%;max-height:260px;object-fit:cover}
+#announcementGrid .announcement-copy{padding:16px}
+#announcementGrid small{color:#c4a5ff;font-size:9px;font-weight:900;letter-spacing:1px}
+#announcementGrid h3{margin:9px 0;line-height:1.35}
+#announcementGrid p{margin:0;color:#d0cde0;font-size:12px;line-height:1.7;white-space:pre-wrap}
+#announcementGrid a{display:inline-block;margin-top:12px;padding:10px 13px;border-radius:8px;background:linear-gradient(120deg,#8b5cf6,#397bff);font-size:10px;font-weight:900}
+</style>
+<script>
+(function(){
+ const db=window.igeeSupabase,grid=document.getElementById("announcementGrid");
+ const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ document.getElementById("showAnnouncements").addEventListener("click",()=>{document.getElementById("announcementsPanel").hidden=false;document.getElementById("tournamentsPanel").hidden=true;document.getElementById("showAnnouncements").classList.add("active");document.getElementById("showTournaments").classList.remove("active")});
+ document.getElementById("showTournaments").addEventListener("click",()=>{document.getElementById("announcementsPanel").hidden=true;document.getElementById("tournamentsPanel").hidden=false;document.getElementById("showTournaments").classList.add("active");document.getElementById("showAnnouncements").classList.remove("active")});
+ async function load(){
+  const {data,error}=await db.from("arena_announcements").select("title,body,style_key,font_size,title_font_family,title_color,banner_path,external_link,created_at").eq("status","published").or("publish_at.is.null,publish_at.lte."+new Date().toISOString()).order("created_at",{ascending:false}).limit(100);
+  if(error){grid.innerHTML='<div class="empty-state">Official announcements are temporarily unavailable. Please refresh.</div>';return}
+  if(!data||!data.length){grid.innerHTML='<div class="empty-state">📢<br><strong>No announcements yet</strong><p>Official IGEE ARENA news and updates will appear here.</p></div>';return}
+  grid.innerHTML=data.map(a=>{
+   const media=a.banner_path?db.storage.from("igee-arena-promotions").getPublicUrl(a.banner_path).data.publicUrl:"";
+   const video=/\.(mp4|webm)(?:$|\?)/i.test(a.banner_path||"");
+   const visual=media?(video?'<video src="'+esc(media)+'" controls playsinline preload="metadata"></video>':'<img src="'+esc(media)+'" alt="'+esc(a.title)+'">'):"";
+   return '<article class="announcement-card">'+visual+'<div class="announcement-copy"><small>IGEE ARENA ADMINISTRATOR · '+esc((a.style_key||"update").toUpperCase())+'</small><h3 style="font-size:'+Math.min(32,Math.max(14,Number(a.font_size||16)))+'px;font-family:'+esc(a.title_font_family||"Arial")+';color:'+esc(a.title_color||"#fff")+'">'+esc(a.title)+'</h3><p>'+esc(a.body||"")+'</p>'+(a.external_link?'<a href="'+esc(a.external_link)+'" target="_blank" rel="noopener">LEARN MORE ↗</a>':"")+'</div></article>';
+  }).join("");
+ }
+ load();
+})();
+</script>
+</body></html>
