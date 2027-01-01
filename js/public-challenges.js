@@ -23,6 +23,8 @@
  function updatePayoutPreview(){const stake=Number(stakeInput&&stakeInput.value||0);if(payoutPreview)payoutPreview.textContent=formatNaira(Number.isSafeInteger(stake)&&stake>0?Math.floor(stake*1.8):0)}
  if(stakeInput){stakeInput.addEventListener("input",updatePayoutPreview);document.querySelectorAll(".stake-preset").forEach(button=>button.addEventListener("click",()=>{stakeInput.value=button.dataset.stake;updatePayoutPreview()}))}
  document.querySelectorAll(".game-category").forEach(button=>button.addEventListener("click",()=>{gameFilter.value=button.dataset.game||"";document.querySelectorAll(".game-category").forEach(item=>item.classList.toggle("active",item===button));load().catch(e=>showEmpty(e.message))}));
+ const categorySearch=document.getElementById("gameCategorySearch");
+ if(categorySearch){categorySearch.addEventListener("input",()=>{const term=categorySearch.value.trim().toLowerCase();document.querySelectorAll("#gameCategoryStrip .game-category").forEach(button=>{const label=(button.textContent+" "+(button.dataset.game||"")).toLowerCase();button.hidden=!!term&&!label.includes(term)});});}
 
  function addMeta(parent,label,value){const box=make("div");box.append(make("small","",label),make("strong","",value));parent.append(box)}
  function render(rows){
