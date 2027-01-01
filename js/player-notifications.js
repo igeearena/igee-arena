@@ -53,7 +53,7 @@
 
       item.append(heading, body, time);
       item.addEventListener("click", async () => {
-        if (row.match_id || row.challenge_id || row.public_challenge_id || row.notification_type === "friend_request" || row.notification_type === "friend_request_accepted") {
+        if (row.match_id || row.challenge_id || row.public_challenge_id || row.notification_type === "friend_request" || row.notification_type === "friend_request_accepted" || row.notification_type === "arena_announcement" || row.notification_type === "arena_tournament") {
           const { error } = await client
             .from("player_notifications")
             .update({ read_at: new Date().toISOString() })
@@ -76,6 +76,8 @@
               encodeURIComponent(row.public_challenge_id);
           } else if (row.notification_type === "friend_request" || row.notification_type === "friend_request_accepted") {
             window.location.href = "friends.html";
+          } else if (row.notification_type === "arena_announcement" || row.notification_type === "arena_tournament") {
+            window.location.href = "tournaments.html";
           }
         }
       });
