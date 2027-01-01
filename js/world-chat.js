@@ -83,9 +83,9 @@
       content.append(quote);
     }
     const bubble = el("div", "message-bubble");
-    const urlPattern = /(https?:\\/\\/[^\\s]+)/g;
+    const urlPattern = /(https?:\/\/[^\s]+)/g;
     String(row.body || "").split(urlPattern).forEach(part => {
-      if (/^https?:\\/\\//i.test(part)) {
+      if (/^https?:\/\//i.test(part)) {
         const link = document.createElement("a");
         link.href = part;
         link.target = "_blank";
