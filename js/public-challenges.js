@@ -51,6 +51,20 @@
      const copy=make("button","btn secondary","COPY MATCH ID");copy.type="button";copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(r.match_code);copy.textContent="COPIED"}catch(_){search.value=r.match_code;search.focus();search.select()}});
      actions.append(copy);
      const alreadyJoined=r.player_one_id===userId||r.player_two_id===userId;
+     if(!alreadyJoined && r.created_by===null && Number(r.players_joined)===0){
+       const stakeEdit=make("button","btn secondary","EDIT STAKE & JOIN");
+       stakeEdit.type="button";
+       stakeEdit.addEventListener("click",()=>joinChallenge(r.match_code,stakeEdit,r));
+       actions.append(stakeEdit);
+     } else if(!alreadyJoined){
+       const join=make("button","btn","JOIN CHALLENGE");join.type="button";join.addEventListener("click",()=>joinChallenge(r.match_code,join,r));actions.append(join);
+     }
+     if(r.creator_id===userId && Number(r.players_joined)===1 && r.status==="open"){
+       const share=make("button","btn secondary","SEND TO WORLD CHAT");
+       share.type="button";
+       share.addEventListener("click",()=>shareChallengeToWorldChat(r,share));
+       actions.append(share);
+     }
      if(alreadyJoined){
        actions.append(make("span","muted",Number(r.players_joined)===2?"Both players joined — opening match room":"You joined — waiting for the second player to secure their stake"));
        const isCreator = r.creator_id === userId;
@@ -71,8 +85,6 @@
          }catch(e){alert(e.message||"Could not close challenge.");leave.disabled=false;leave.textContent=isCreator?"CLOSE CHALLENGE":"LEAVE CHALLENGE"}
        });
        actions.append(leave);
-     }else{
-       const join=make("button","btn","JOIN CHALLENGE");join.type="button";join.addEventListener("click",()=>joinChallenge(r.match_code,join,r));actions.append(join);
      }
      card.append(top,meta,actions);list.append(card);
    });
@@ -86,15 +98,36 @@
    if(error)throw error;
    render(data||[]);
  }
+
+ async function shareChallengeToWorldChat(challenge,button){
+   if(!userId||challenge.creator_id!==userId||Number(challenge.players_joined)!==1)return;
+   if(!confirm("Share this challenge with everyone in IGEE ARENA World Chat?"))return;
+   button.disabled=true;button.textContent="SENDING…";
+   try{
+     const gameName=String(challenge.game_name||"IGEE ARENA");
+     const stake=Number(challenge.stake_amount||0);
+     const joinUrl=new URL("challenges.html",location.href);
+     joinUrl.searchParams.set("match_id",challenge.match_code);
+     const body="⚔️ LIVE IGEE ARENA CHALLENGE\nGAME: "+gameName+"\nENTRY STAKE: ₦"+stake.toLocaleString("en-NG")+" per player\nMATCH ID: "+challenge.match_code+"\nPLAYERS: 1/2 — OPPONENT NEEDED\nWINNER PAYOUT: ₦"+Math.floor(stake*1.8).toLocaleString("en-NG")+" (after 10% service fee)\nJOIN CHALLENGE: "+joinUrl.href;
+     const {error}=await client.from("arena_world_messages").insert({sender_id:userId,body});
+     if(error)throw error;
+     button.textContent="SHARED TO WORLD CHAT";
+     button.disabled=true;
+   }catch(error){
+     console.error("Could not share challenge to World Chat",error);
+     alert(error.message||"Could not share this challenge. Please try again.");
+     button.disabled=false;button.textContent="SEND TO WORLD CHAT";
+   }
+ }
  async function joinChallenge(code,button,challenge){
    if(busy)return;
     let chosenStake=null;
     if(challenge&&challenge.creator_id===null&&Number(challenge.players_joined)===0){
       const suggested=String(Number(challenge.stake_amount));
-      const answer=window.prompt("Set your stake for this IGEE ARENA challenge (₦1,000–₦50,000,000). The winner receives 90% of the combined stakes.",suggested);
+      const answer=window.prompt("Choose your own entry stake for this open challenge (₦1,000–₦50,000,000). The amount you enter will be the stake for BOTH players.",suggested);
       if(answer===null)return;
       chosenStake=Number(String(answer).replace(/[₦,\s]/g,""));
-      if(!Number.isSafeInteger(chosenStake)||chosenStake<1000||chosenStake>50000000){alert("Enter a whole Naira amount between ₦1,000 and ₦50,000,000.");return;}
+      if(!Number.isSafeInteger(chosenStake)||chosenStake<1000||chosenStake>50000000){alert("Enter a whole Naira amount between ₦1,000 and ₦50,000,000. Both players must stake the same amount.");return;}
     }
     if(!confirm("Join challenge "+code+"? Your stake of "+(chosenStake?"₦"+chosenStake.toLocaleString("en-NG"):"the displayed amount")+" will be reserved from your available game balance."))return;
    busy=true;button.disabled=true;button.textContent="JOINING…";
