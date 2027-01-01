@@ -829,6 +829,7 @@ body{min-height:100vh;overflow-x:hidden}
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/supabase.js"></script>
+  <script src="js/win-celebration.js"></script>
 
   <script>
     "use strict";
@@ -900,6 +901,8 @@ body{min-height:100vh;overflow-x:hidden}
           const amount = Number(walletAccount?.available_balance || 0);
           walletBalanceEl.textContent = (currencySymbols[currency] || currency + " ") + amount.toLocaleString("en", {minimumFractionDigits:2, maximumFractionDigits:2});
         }
+
+        await window.igeeWinCelebration?.showPending(client, user.id);
 
         const fullName =
           profile.full_name ||
