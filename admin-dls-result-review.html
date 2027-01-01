@@ -78,16 +78,17 @@ async function openEvidence(id){const x=rows.find(r=>r.id===id);if(!x||x.evidenc
 async function settleMatch(id,button){
  const choice=[...document.querySelectorAll("[data-winner-choice]")].find(el=>el.dataset.winnerChoice===id&&el.checked);const winnerId=choice?.value;
  if(!winnerId){$("message").textContent="Choose the player you want to credit first.";alert("Choose the player you want to credit first.");return}
- const note=prompt("Confirm that you personally inspected BOTH original screenshots and selected the correct winner. Enter your administrator review note:");
- if(note===null)return;
- if(note.trim().length<5){$("message").textContent="Enter a review note of at least 5 characters.";return}
- if(!confirm("Settle this match now? The winner will receive 90% of the total pot in their IGEE ARENA wallet. This action cannot be reversed."))return;
- button.disabled=true;button.textContent="SETTLING...";
+ const confirmation=prompt("FINAL CONFIRMATION\\n\\nYou selected this player to receive 90% of the total match pot.\\n\\nBoth original screenshots must already have been inspected.\\n\\nType YES and tap OK once to confirm.");
+ if(confirmation===null)return;
+ if(confirmation.trim().toUpperCase()!=="YES"){$("message").textContent="Not confirmed. Type YES exactly to continue.";return}
+ const note="Administrator confirmed both original screenshots and selected the winner.";
+ button.disabled=true;button.textContent="PROCESSING...";
+ $("message").textContent="Processing administrator approval. Please wait and do not refresh.";
  try{
-  const {data,error}=await db.rpc("admin_review_settle_dls_match",{p_match_id:id,p_winner_id:winnerId,p_admin_note:note.trim()});
+  const {data,error}=await db.rpc("admin_review_settle_dls_match",{p_match_id:id,p_winner_id:winnerId,p_admin_note:note});
   if(error)throw error;
   if(data?.status==="settled"){
-   $("message").textContent="SETTLED — Winner: "+data.winner_id+" · Winner credit: ₦"+Number(data.payout).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2})+" · IGEE fee: ₦"+Number(data.fee).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
+   $("message").textContent="SETTLED SUCCESSFULLY — Winner credited ₦"+Number(data.payout).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2})+" to Available Balance. IGEE service fee: ₦"+Number(data.fee).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2})+". Match status: SETTLED.";button.textContent="PAID · MATCH SETTLED";button.disabled=true;
   }else if(data?.status==="already_settled"){
    $("message").textContent="This match was already settled. No second payment was made.";
   }else throw new Error("The server did not confirm settlement.");
