@@ -82,7 +82,22 @@
       });
       content.append(quote);
     }
-    const bubble = el("div", "message-bubble", row.body);
+    const bubble = el("div", "message-bubble");
+    const urlPattern = /(https?:\\/\\/[^\\s]+)/g;
+    String(row.body || "").split(urlPattern).forEach(part => {
+      if (/^https?:\\/\\//i.test(part)) {
+        const link = document.createElement("a");
+        link.href = part;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = part;
+        link.style.color = "#b9a0ff";
+        link.style.textDecoration = "underline";
+        bubble.append(link);
+      } else {
+        bubble.append(document.createTextNode(part));
+      }
+    });
     const time = el("div", "message-time", new Date(row.created_at).toLocaleString());
     content.append(bubble, time);
 
