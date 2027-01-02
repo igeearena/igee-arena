@@ -88,11 +88,11 @@
       say(opponentStatus, "Your opponent has not added a DLS team name in Settings yet. They must add it before score comparison can proceed.", true);
     }
     say(ownStatus, mine
-      ? "Your screenshot is saved. " + (other ? "Both screenshots are received and awaiting administrator review. If approved, the winner will be credited within one hour." : "Waiting for your opponent to submit their screenshot.")
+      ? "Your screenshot is saved. " + (other ? "Both screenshots are received and awaiting administrator review. If approved, the winner will be credited within one hour." : "Your screenshot is submitted. Your opponent has not submitted yet. An administrator can review and credit the winner after the one-hour countdown.")
       : "You have not submitted your final DLS screenshot yet.", false);
     say(opponentStatus, other
       ? "Your opponent has submitted a screenshot. Both submissions are with the administrator for manual review. If approved, the winner will be credited within one hour."
-      : "Waiting for your opponent to submit their own final DLS screenshot.", false);
+      : "Your screenshot is submitted. Your opponent has not submitted yet. The administrator can review and credit the winner when the one-hour countdown ends.", false);
     submitBtn.textContent = mine ? "UPDATE SCREENSHOT" : "SUBMIT RESULT SCREENSHOT";
     if (changeBtn) changeBtn.hidden = !mine;
   }
@@ -130,15 +130,15 @@
   function updateDeadline() {
     if (!deadlineBox || !firstSubmittedAt) { if (deadlineBox) deadlineBox.hidden = true; return; }
     deadlineBox.hidden = false;
-    const deadline = Number(window.__igeeDlsEvidenceDeadline || (firstSubmittedAt + 120000));
+    const deadline = Number(window.__igeeDlsEvidenceDeadline || (firstSubmittedAt + 3600000));
     const remaining = Math.max(0, deadline - Date.now());
     const seconds = Math.ceil(remaining / 1000);
     if (timerText) timerText.textContent = String(Math.floor(seconds / 60)).padStart(2,"0") + ":" + String(seconds % 60).padStart(2,"0");
     if (timerNote) timerNote.textContent = opponentHasSubmitted
       ? "Both screenshots are submitted. Your result is waiting for administrator review."
       : remaining > 0
-        ? "The other player has until this timer reaches zero to submit their screenshot."
-        : "Submission time ended. Submitted screenshots will be reviewed by an administrator; payout stays on hold until a decision.";
+        ? "Your screenshot is submitted. The administrator can review and credit the winner when this one-hour countdown reaches zero, even if your opponent does not upload."
+        : "One-hour waiting period ended. The administrator can now review your submitted screenshot and credit the winner even if the opponent did not upload.";
   }
 
   submitBtn.addEventListener("click", async () => {
